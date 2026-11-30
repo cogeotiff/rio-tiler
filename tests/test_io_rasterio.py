@@ -260,6 +260,18 @@ def test_invalid_band_index(src_path, options):
                 getattr(src, method)(*args, **options, **kwargs)
 
 
+def test_invalid_band_index_warped_alpha():
+    """The alpha band added by the WarpedVRT should not be reachable with indexes."""
+    with Reader(COGEO) as src:
+        assert src.dataset.count == 1
+        w, s, e, n = src.get_geographic_bounds(WGS84_CRS)
+        tile = src.tms.tile((w + e) / 2, (s + n) / 2, src.maxzoom)
+        with pytest.raises(
+            IndexError, match=r"band index 2 out of range \(not in \(1,\)\)"
+        ):
+            src.tile(tile.x, tile.y, tile.z, indexes=2)
+
+
 def test_tile_invalid_bounds():
     """Should raise an error with invalid tile."""
     with pytest.raises(TileOutsideBounds):
