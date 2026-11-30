@@ -2,10 +2,8 @@
 
 ## Unreleased
 
-* fix `rio_tiler.io.geotiff.Reader` silently reading the last band when `indexes=0` (or `b0` in expression) and raising a numpy error for out of range indexes. It now raises the same `IndexError` as rasterio (`band index {idx} out of range (not in (1, 2, ...))`)
-* fix `rio_tiler.reader.read` raising `IndexError: tuple index out of range` instead of rasterio's error message for out of range indexes. Indexes are now validated against the source dataset, so the alpha band added by the WarpedVRT (including the one used for datasets with GCPS) can't be read with `indexes`
-* fix `rio_tiler.experimental.rasterio.Reader` raising `IndexError: tuple index out of range` for out of range indexes on datasets with an alpha band (same fix as above)
-* **breaking** `rio_tiler.io.xarray.XarrayReader` raises `IndexError` (same message as rasterio) for out of range indexes, instead of `AssertionError` (`indexes=0`), `ValueError` (2D arrays) or numpy's `IndexError` (3D arrays). `indexes=0` no longer silently selects the last band when running with `python -O`
+* fix band indexes validation: all readers raise rasterio's `IndexError` (`band index {idx} out of range`) for out of range indexes (`indexes=0` used to silently return the last band with `rio_tiler.io.geotiff.Reader`)
+* **breaking** `rio_tiler.io.xarray.XarrayReader` raises `IndexError` instead of `AssertionError`/`ValueError` for invalid indexes
 
 ## [10.0.0a1](https://github.com/cogeotiff/rio-tiler/compare/9.4.13...10.0.0a1) (2026-11-27)
 
