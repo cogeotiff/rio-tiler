@@ -208,6 +208,56 @@ with XarrayReader(da) as src:
     img = src.tile(x, y, z)
 ```
 
+## Other Deprecated Code Removed
+
+### `MultiBandReader`
+
+`rio_tiler.io.base.MultiBandReader` (deprecated since 9.0) has been **removed** and is no longer exported in `rio_tiler.io`. Use `MultiBaseReader` and model each band file as an asset:
+
+```python
+# before (9.x)
+from rio_tiler.io import MultiBandReader
+
+class MyReader(MultiBandReader):
+    def _get_band_url(self, band: str) -> str:
+        ...
+
+with MyReader("my_dataset") as src:
+    img = src.tile(x, y, z, bands=["B01", "B02"])
+
+# now (10.x)
+from rio_tiler.io import MultiBaseReader
+
+class MyReader(MultiBaseReader):
+    def _get_asset_info(self, asset):
+        ...
+
+with MyReader("my_dataset") as src:
+    img = src.tile(x, y, z, assets=["B01", "B02"])
+```
+
+### `asset_indexes` in `MultiBaseReader`
+
+The `asset_indexes` option was removed in 9.0, but `MultiBaseReader`/`AsyncMultiBaseReader` methods still accepted it, dropped it and emitted a `DeprecationWarning`. It is no longer handled: like any other keyword argument it is forwarded to the asset reader, which will raise a `TypeError`. Use the asset options syntax instead:
+
+```python
+# before (9.x) - ignored with a DeprecationWarning
+img = src.tile(x, y, z, assets=["visual"], asset_indexes={"visual": (1, 2, 3)})
+
+# now (10.x)
+img = src.tile(x, y, z, assets=[{"name": "visual", "indexes": [1, 2, 3]}])
+```
+
+### `PixelSelectionMethod.lastbandhight`
+
+The `lastbandhight` typo alias has been **removed**. Use `PixelSelectionMethod.lastbandhigh` (or `PixelSelectionMethod["lastbandhigh"]`).
+
+### `chunk_size` in `async_mosaic_reader`
+
+The deprecated (and ignored) `chunk_size` option has been **removed** from `rio_tiler.mosaic.reader.async_mosaic_reader`. All assets are processed at once. Passing `chunk_size=` is now forwarded to the `reader` callable.
+
+The synchronous `mosaic_reader` and `mosaic_point_reader` still support `chunk_size`.
+
 ## Zarr Readers
 
 The zarr readers (`ArrayReader`, `AsyncArrayReader`, `GroupReader`, `AsyncGroupReader`) have been refactored to use **named dimensions**.
@@ -456,3 +506,5 @@ img = await run_sync(img.resize, 512, 512)
 11. **Catch `IndexError` for invalid `indexes`** - `XarrayReader` no longer raises `AssertionError`/`ValueError`
 
 12. **Replace `rio_tiler.experimental._zarr.ZarrReader`** - Use `rio_tiler.io.zarr.GroupReader`/`AsyncGroupReader` or `rio_tiler.io.XarrayReader`
+
+13. **Remove other deprecated usages** - `MultiBandReader` -> `MultiBaseReader`, `asset_indexes=` -> `assets=[{"name": ..., "indexes": [...]}]`, `PixelSelectionMethod.lastbandhight` -> `lastbandhigh`, drop `chunk_size=` from `async_mosaic_reader`

@@ -464,7 +464,7 @@ The `STACReader` has the same methods as the `Reader` (defined by the BaseReader
 
     # Using `assets=`
     with STACReader(stac_url, exclude_assets={"thumbnail"},) as stac:
-        # stac.tile(x, y, z, assets=?, expression=?, asset_expression=?, asset_indexes=?, **kwargs)
+        # stac.tile(x, y, z, assets=?, expression=?, **kwargs)
         img = stac.tile(
             145,
             103,
@@ -541,7 +541,7 @@ The `STACReader` has the same methods as the `Reader` (defined by the BaseReader
     ```python
     bbox = (23.8, 31.9, 24.1, 32.2)
     with STACReader(stac_url, exclude_assets={"thumbnail"},) as stac:
-        # stac.part((minx, miny, maxx, maxy), assets=?, expression=?, asset_expression=?, asset_indexes=?, **kwargs)
+        # stac.part((minx, miny, maxx, maxy), assets=?, expression=?, **kwargs)
         img = stac.part(bbox, assets=["B01", "B02"], max_size=128)
         assert img.count == 2  # each assets have one band
         print(img.band_descriptions)
@@ -567,7 +567,7 @@ The `STACReader` has the same methods as the `Reader` (defined by the BaseReader
         }
     }
     with STACReader(stac_url, exclude_assets={"thumbnail"},) as stac:
-        # stac.feature(feature, assets=?, expression=?, asset_expression=?, asset_indexes=?, **kwargs)
+        # stac.feature(feature, assets=?, expression=?, **kwargs)
         img = stac.feature(feat, assets=["B01", "B02"], max_size=128)
         assert img.count == 2  # each assets have one band
         print(img.band_descriptions)
@@ -578,7 +578,7 @@ The `STACReader` has the same methods as the `Reader` (defined by the BaseReader
 
     ```python
     with STACReader(stac_url, exclude_assets={"thumbnail"},) as stac:
-        # stac.preview(assets=?, expression=?, asset_expression=?, asset_indexes=?, **kwargs)
+        # stac.preview(assets=?, expression=?, **kwargs)
         img = stac.preview(assets=["B01", "B02"], max_size=128)
         assert img.count == 2  # each assets have one band
         print(img.band_descriptions)
@@ -589,7 +589,7 @@ The `STACReader` has the same methods as the `Reader` (defined by the BaseReader
 
     ```python
     with STACReader(stac_url, exclude_assets={"thumbnail"},) as stac:
-        # stac.point(lon, lat, assets=?, expression=?, asset_expression=?, asset_indexes=?, **kwargs)
+        # stac.point(lon, lat, assets=?, expression=?, **kwargs)
         data = stac.point(24.1, 31.9, assets=["B01", "B02"])
         print(data.data)
         >>> [
@@ -632,7 +632,7 @@ The `STACReader` has the same methods as the `Reader` (defined by the BaseReader
 
     ```python
     with STACReader(stac_url, exclude_assets={"thumbnail"},) as stac:
-        # stac.statistics(assets=?, asset_expression=?, asset_indexes=?, **kwargs)
+        # stac.statistics(assets=?, **kwargs)
         stats = stac.statistics(assets=["B01", "B02"], max_size=128)
 
     # stats will be in form or {"asset": {"band": BandStatistics(), ...}, ...}
@@ -673,7 +673,7 @@ The `merged_statistics` enable the use of `expression` to perform assets mixing 
 
     ```python
     with STACReader(stac_url, exclude_assets={"thumbnail"},) as stac:
-        # stac.statistics(assets=?, asset_expression=?, asset_indexes=?, **kwargs)
+        # stac.statistics(assets=?, **kwargs)
         stats = stac.merged_statistics(assets=["B01", "B02"], max_size=128)
 
     # stats will be in form or {"band": BandStatistics(), ...}
@@ -707,7 +707,7 @@ The `merged_statistics` enable the use of `expression` to perform assets mixing 
     }
 
     with STACReader(stac_url, exclude_assets={"thumbnail"},) as stac:
-        # stac.statistics(assets=?, asset_expression=?, asset_indexes=?, **kwargs)
+        # stac.statistics(assets=?, **kwargs)
         stats = stac.merged_statistics(assets=["B01", "B02"], expression="b1/b2", max_size=128)
 
     print(list(stats))

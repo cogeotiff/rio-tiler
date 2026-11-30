@@ -2,7 +2,6 @@
 
 import abc
 import contextlib
-import re
 import warnings
 from collections.abc import Sequence
 from functools import cached_property
@@ -20,17 +19,12 @@ from rio_tiler import tasks
 from rio_tiler.constants import WEB_MERCATOR_TMS
 from rio_tiler.errors import (
     AssetAsBandError,
-    ExpressionMixingWarning,
-    InvalidExpression,
     MissingAssets,
-    MissingBands,
     TileOutsideBounds,
 )
-from rio_tiler.expression import validate_expression
 from rio_tiler.models import BandStatistics, ImageData, Info, PointData
 from rio_tiler.types import AssetInfo, AssetType, AssetWithOptions, BBox, Indexes
 from rio_tiler.utils import (
-    CRS_to_uri,
     cast_to_sequence,
     has_undefined_extent,
     inherit_rasterio_env,
@@ -650,12 +644,6 @@ class MultiBaseReader(SpatialMixin, metaclass=abc.ABCMeta):
             rio_tiler.models.ImageData: ImageData instance with data, mask and tile spatial info.
 
         """
-        if kwargs.pop("asset_indexes", None):
-            warnings.warn(
-                "`asset_indexes` parameter is deprecated in `tile` method and will be ignored.",
-                DeprecationWarning,
-            )
-
         if not self.tile_exists(tile_x, tile_y, tile_z):
             raise TileOutsideBounds(
                 f"Tile(x={tile_x}, y={tile_y}, z={tile_z}) is outside bounds"
@@ -737,12 +725,6 @@ class MultiBaseReader(SpatialMixin, metaclass=abc.ABCMeta):
             rio_tiler.models.ImageData: ImageData instance with data, mask and tile spatial info.
 
         """
-        if kwargs.pop("asset_indexes", None):
-            warnings.warn(
-                "`asset_indexes` parameter is deprecated in `tile` method and will be ignored.",
-                DeprecationWarning,
-            )
-
         assets = cast_to_sequence(assets)
         if not assets and self.default_assets:
             warnings.warn(
@@ -817,12 +799,6 @@ class MultiBaseReader(SpatialMixin, metaclass=abc.ABCMeta):
             rio_tiler.models.ImageData: ImageData instance with data, mask and tile spatial info.
 
         """
-        if kwargs.pop("asset_indexes", None):
-            warnings.warn(
-                "`asset_indexes` parameter is deprecated in `tile` method and will be ignored.",
-                DeprecationWarning,
-            )
-
         assets = cast_to_sequence(assets)
         if not assets and self.default_assets:
             warnings.warn(
@@ -901,12 +877,6 @@ class MultiBaseReader(SpatialMixin, metaclass=abc.ABCMeta):
             PointData
 
         """
-        if kwargs.pop("asset_indexes", None):
-            warnings.warn(
-                "`asset_indexes` parameter is deprecated in `tile` method and will be ignored.",
-                DeprecationWarning,
-            )
-
         assets = cast_to_sequence(assets)
         if not assets and self.default_assets:
             warnings.warn(
@@ -977,12 +947,6 @@ class MultiBaseReader(SpatialMixin, metaclass=abc.ABCMeta):
             rio_tiler.models.ImageData: ImageData instance with data, mask and tile spatial info.
 
         """
-        if kwargs.pop("asset_indexes", None):
-            warnings.warn(
-                "`asset_indexes` parameter is deprecated in `tile` method and will be ignored.",
-                DeprecationWarning,
-            )
-
         assets = cast_to_sequence(assets)
         if not assets and self.default_assets:
             warnings.warn(
@@ -1255,12 +1219,6 @@ class AsyncMultiBaseReader(SpatialMixin, metaclass=abc.ABCMeta):
             rio_tiler.models.ImageData: ImageData instance with data, mask and tile spatial info.
 
         """
-        if kwargs.pop("asset_indexes", None):
-            warnings.warn(
-                "`asset_indexes` parameter is deprecated in `tile` method and will be ignored.",
-                DeprecationWarning,
-            )
-
         if not self.tile_exists(tile_x, tile_y, tile_z):
             raise TileOutsideBounds(
                 f"Tile(x={tile_x}, y={tile_y}, z={tile_z}) is outside bounds"
@@ -1342,12 +1300,6 @@ class AsyncMultiBaseReader(SpatialMixin, metaclass=abc.ABCMeta):
             rio_tiler.models.ImageData: ImageData instance with data, mask and tile spatial info.
 
         """
-        if kwargs.pop("asset_indexes", None):
-            warnings.warn(
-                "`asset_indexes` parameter is deprecated in `tile` method and will be ignored.",
-                DeprecationWarning,
-            )
-
         assets = cast_to_sequence(assets)
         if not assets and self.default_assets:
             warnings.warn(
@@ -1420,12 +1372,6 @@ class AsyncMultiBaseReader(SpatialMixin, metaclass=abc.ABCMeta):
             rio_tiler.models.ImageData: ImageData instance with data, mask and tile spatial info.
 
         """
-        if kwargs.pop("asset_indexes", None):
-            warnings.warn(
-                "`asset_indexes` parameter is deprecated in `tile` method and will be ignored.",
-                DeprecationWarning,
-            )
-
         assets = cast_to_sequence(assets)
         if not assets and self.default_assets:
             warnings.warn(
@@ -1502,12 +1448,6 @@ class AsyncMultiBaseReader(SpatialMixin, metaclass=abc.ABCMeta):
             PointData
 
         """
-        if kwargs.pop("asset_indexes", None):
-            warnings.warn(
-                "`asset_indexes` parameter is deprecated in `tile` method and will be ignored.",
-                DeprecationWarning,
-            )
-
         assets = cast_to_sequence(assets)
         if not assets and self.default_assets:
             warnings.warn(
@@ -1576,12 +1516,6 @@ class AsyncMultiBaseReader(SpatialMixin, metaclass=abc.ABCMeta):
             rio_tiler.models.ImageData: ImageData instance with data, mask and tile spatial info.
 
         """
-        if kwargs.pop("asset_indexes", None):
-            warnings.warn(
-                "`asset_indexes` parameter is deprecated in `tile` method and will be ignored.",
-                DeprecationWarning,
-            )
-
         assets = cast_to_sequence(assets)
         if not assets and self.default_assets:
             warnings.warn(
@@ -1630,500 +1564,6 @@ class AsyncMultiBaseReader(SpatialMixin, metaclass=abc.ABCMeta):
         img = await tasks.async_multi_arrays(assets, _reader, shape, **kwargs)
         img.band_names = [f"b{ix + 1}" for ix in range(img.array.shape[0])]
         if expression:
-            return img.apply_expression(expression)
-
-        return img
-
-
-@attr.s
-class MultiBandReader(SpatialMixin, metaclass=abc.ABCMeta):
-    """Multi Band Reader.
-
-    This Abstract Base Class Reader is suited for dataset that stores spectral bands as separate files  (e.g. Sentinel 2).
-
-    Attributes:
-        input (any): input data.
-        tms (morecantile.TileMatrixSet, optional): TileMatrixSet grid definition. Defaults to `WebMercatorQuad`.
-        minzoom (int, optional): Set dataset's minzoom.
-        maxzoom (int, optional): Set dataset's maxzoom.
-        reader_options (dict, option): options to forward to the reader. Defaults to `{}`.
-
-    """
-
-    input: Any = attr.ib()
-    tms: TileMatrixSet = attr.ib(default=WEB_MERCATOR_TMS)
-
-    minzoom: int | None = attr.ib(default=None)
-    maxzoom: int | None = attr.ib(default=None)
-
-    reader: type[BaseReader] = attr.ib(init=False)
-    reader_options: dict = attr.ib(factory=dict)
-
-    bands: Sequence[str] = attr.ib(init=False)
-    default_bands: Sequence[str] | None = attr.ib(init=False, default=None)
-
-    def __attrs_post_init__(self):
-        """deprecation warning."""
-        warnings.warn(
-            "MultiBandReader is deprecated and will be removed in a future release. "
-            "Please use MultiBaseReader instead.",
-            DeprecationWarning,
-        )
-
-    def __enter__(self):
-        """Support using with Context Managers."""
-        return self
-
-    def __exit__(self, exc_type, exc_value, traceback):
-        """Support using with Context Managers."""
-        pass
-
-    @abc.abstractmethod
-    def _get_band_url(self, band: str) -> str:
-        """Validate band name and construct url."""
-        ...
-
-    def parse_expression(self, expression: str) -> tuple:
-        """Parse rio-tiler band math expression."""
-        expression = validate_expression(expression)
-
-        input_bands = "|".join([rf"\b{band}\b" for band in self.bands])
-        _re = re.compile(input_bands.replace("\\\\", "\\"))
-
-        bands = tuple(set(re.findall(_re, expression)))
-        if not bands:
-            raise InvalidExpression(
-                f"Could not find any valid bands in '{expression}' expression."
-            )
-
-        return bands
-
-    def _expression_to_bidx(self, bands: Sequence[str], expression: str) -> str:
-        mapexpr = {b: f"b{idx + 1}" for idx, b in enumerate(bands)}
-        for b in bands:
-            _re = re.compile(rf"\b{b}\b")
-            expression = _re.sub(mapexpr[b], expression)
-        return expression
-
-    def info(
-        self,
-        bands: Sequence[str] | str | None = None,
-        **kwargs: Any,
-    ) -> Info:
-        """Return metadata from multiple bands.
-
-        Args:
-            bands (sequence of str or str, optional): band names to fetch info from. Required keyword argument.
-
-        Returns:
-            dict: Multiple bands info in form of {"band1": rio_tile.models.Info}.
-
-        """
-        if not bands:
-            warnings.warn(
-                "No `bands` option passed, will fetch info for all available bands.",
-                UserWarning,
-            )
-
-        bands = cast_to_sequence(bands or self.bands)
-
-        @inherit_rasterio_env
-        def _reader(band: str, **kwargs: Any) -> Info:
-            url = self._get_band_url(band)
-            with self.reader(url, tms=self.tms, **self.reader_options) as src:
-                return src.info()
-
-        bands_metadata = tasks.multi_values(bands, _reader, **kwargs)
-
-        meta = {
-            "bounds": self.bounds,
-            "crs": CRS_to_uri(self.crs) or self.crs.to_wkt(),
-        }
-
-        # We only keep the value for the first band.
-        meta["band_metadata"] = [
-            (band, bands_metadata[band].band_metadata[0][1])
-            for ix, band in enumerate(bands)
-        ]
-        meta["band_descriptions"] = [
-            (band, bands_metadata[band].band_descriptions[0][1])
-            for ix, band in enumerate(bands)
-        ]
-        meta["dtype"] = bands_metadata[bands[0]].dtype
-        meta["colorinterp"] = [
-            bands_metadata[band].colorinterp[0] for _, band in enumerate(bands)
-        ]
-        meta["nodata_type"] = bands_metadata[bands[0]].nodata_type
-        return Info.model_validate(meta)
-
-    def statistics(
-        self,
-        bands: Sequence[str] | str | None = None,
-        expression: str | None = None,
-        categorical: bool = False,
-        categories: list[float] | None = None,
-        percentiles: list[int] | None = None,
-        hist_options: dict | None = None,
-        max_size: int = 1024,
-        **kwargs: Any,
-    ) -> dict[str, BandStatistics]:
-        """Return array statistics for multiple assets.
-
-        Args:
-            bands (sequence of str or str): bands to fetch info from. Required keyword argument.
-            expression (str, optional): rio-tiler expression for the band list (e.g. b1/b2+b3).
-            categorical (bool): treat input data as categorical data. Defaults to False.
-            categories (list of numbers, optional): list of categories to return value for.
-            percentiles (list of numbers, optional): list of percentile values to calculate. Defaults to `[2, 98]`.
-            hist_options (dict, optional): Options to forward to numpy.histogram function.
-            max_size (int, optional): Limit the size of the longest dimension of the dataset read, respecting bounds X/Y aspect ratio. Defaults to 1024.
-            kwargs (optional): Options to forward to the `self.preview` method.
-
-        Returns:
-            dict: Multiple assets statistics in form of {"{band}/{expression}": rio_tiler.models.BandStatistics, ...}.
-
-        """
-        if not expression:
-            if not bands:
-                warnings.warn(
-                    "No `bands` option passed, will fetch statistics for all available bands.",
-                    UserWarning,
-                )
-            bands = cast_to_sequence(bands or self.bands)
-
-        data = self.preview(
-            bands=bands,
-            expression=expression,
-            max_size=max_size,
-            **kwargs,
-        )
-        return data.statistics(
-            categorical=categorical,
-            categories=categories,
-            percentiles=percentiles,
-            hist_options=hist_options,
-        )
-
-    def tile(
-        self,
-        tile_x: int,
-        tile_y: int,
-        tile_z: int,
-        bands: Sequence[str] | str | None = None,
-        expression: str | None = None,
-        **kwargs: Any,
-    ) -> ImageData:
-        """Read and merge Web Map tiles multiple bands.
-
-        Args:
-            tile_x (int): Tile's horizontal index.
-            tile_y (int): Tile's vertical index.
-            tile_z (int): Tile's zoom level index.
-            bands (sequence of str or str, optional): bands to fetch info from.
-            expression (str, optional): rio-tiler expression for the band list (e.g. b1/b2+b3).
-            kwargs (optional): Options to forward to the `self.reader.tile` method.
-
-        Returns:
-            rio_tiler.models.ImageData: ImageData instance with data, mask and tile spatial info.
-
-        """
-        if not self.tile_exists(tile_x, tile_y, tile_z):
-            raise TileOutsideBounds(
-                f"Tile(x={tile_x}, y={tile_y}, z={tile_z}) is outside bounds"
-            )
-
-        bands = cast_to_sequence(bands)
-        if bands and expression:
-            warnings.warn(
-                "Both expression and bands passed; expression will overwrite bands parameter.",
-                ExpressionMixingWarning,
-            )
-
-        if expression:
-            bands = self.parse_expression(expression)
-
-        if not bands and self.default_bands:
-            warnings.warn(
-                f"No bands/expression passed, defaults to {self.default_bands}",
-                UserWarning,
-            )
-            bands = self.default_bands
-
-        if not bands:
-            raise MissingBands(
-                "bands must be passed either via `expression` or `bands` options."
-            )
-
-        @inherit_rasterio_env
-        def _reader(band: str, *args: Any, **kwargs: Any) -> ImageData:
-            url = self._get_band_url(band)
-            with self.reader(url, tms=self.tms, **self.reader_options) as src:
-                data = src.tile(*args, **kwargs)
-                if data.metadata:
-                    data.metadata = {band: data.metadata}
-
-                # use `band` as name/description instead of band index
-                data.band_descriptions = [band]
-                return data
-
-        img = tasks.multi_arrays(bands, _reader, tile_x, tile_y, tile_z, **kwargs)
-        img.band_names = [f"b{ix + 1}" for ix in range(img.array.shape[0])]
-        if expression:
-            expression = self._expression_to_bidx(
-                cast(list[str], img.band_descriptions), expression
-            )
-            return img.apply_expression(expression)
-
-        return img
-
-    def part(
-        self,
-        bbox: BBox,
-        bands: Sequence[str] | str | None = None,
-        expression: str | None = None,
-        **kwargs: Any,
-    ) -> ImageData:
-        """Read and merge parts from multiple bands.
-
-        Args:
-            bbox (tuple): Output bounds (left, bottom, right, top) in target crs.
-            bands (sequence of str or str, optional): bands to fetch info from.
-            expression (str, optional): rio-tiler expression for the band list (e.g. b1/b2+b3).
-            kwargs (optional): Options to forward to the 'self.reader.part' method.
-
-        Returns:
-            rio_tiler.models.ImageData: ImageData instance with data, mask and tile spatial info.
-
-        """
-        bands = cast_to_sequence(bands)
-        if bands and expression:
-            warnings.warn(
-                "Both expression and bands passed; expression will overwrite bands parameter.",
-                ExpressionMixingWarning,
-            )
-
-        if expression:
-            bands = self.parse_expression(expression)
-
-        if not bands and self.default_bands:
-            warnings.warn(
-                f"No bands/expression passed, defaults to {self.default_bands}",
-                UserWarning,
-            )
-            bands = self.default_bands
-
-        if not bands:
-            raise MissingBands(
-                "bands must be passed either via `expression` or `bands` options."
-            )
-
-        @inherit_rasterio_env
-        def _reader(band: str, *args: Any, **kwargs: Any) -> ImageData:
-            url = self._get_band_url(band)
-            with self.reader(url, tms=self.tms, **self.reader_options) as src:
-                data = src.part(*args, **kwargs)
-                if data.metadata:
-                    data.metadata = {band: data.metadata}
-
-                # use `band` as name/description instead of band index
-                data.band_descriptions = [band]
-                return data
-
-        img = tasks.multi_arrays(bands, _reader, bbox, **kwargs)
-        img.band_names = [f"b{ix + 1}" for ix in range(img.array.shape[0])]
-        if expression:
-            expression = self._expression_to_bidx(
-                cast(list[str], img.band_descriptions), expression
-            )
-            return img.apply_expression(expression)
-
-        return img
-
-    def preview(
-        self,
-        bands: Sequence[str] | str | None = None,
-        expression: str | None = None,
-        **kwargs: Any,
-    ) -> ImageData:
-        """Read and merge previews from multiple bands.
-
-        Args:
-            bands (sequence of str or str, optional): bands to fetch info from.
-            expression (str, optional): rio-tiler expression for the band list (e.g. b1/b2+b3).
-            kwargs (optional): Options to forward to the `self.reader.preview` method.
-
-        Returns:
-            rio_tiler.models.ImageData: ImageData instance with data, mask and tile spatial info.
-
-        """
-        bands = cast_to_sequence(bands)
-        if bands and expression:
-            warnings.warn(
-                "Both expression and bands passed; expression will overwrite bands parameter.",
-                ExpressionMixingWarning,
-            )
-
-        if expression:
-            bands = self.parse_expression(expression)
-
-        if not bands and self.default_bands:
-            warnings.warn(
-                f"No bands/expression passed, defaults to {self.default_bands}",
-                UserWarning,
-            )
-            bands = self.default_bands
-
-        if not bands:
-            raise MissingBands(
-                "bands must be passed either via `expression` or `bands` options."
-            )
-
-        @inherit_rasterio_env
-        def _reader(band: str, **kwargs: Any) -> ImageData:
-            url = self._get_band_url(band)
-            with self.reader(url, tms=self.tms, **self.reader_options) as src:
-                data = src.preview(**kwargs)
-                if data.metadata:
-                    data.metadata = {band: data.metadata}
-
-                # use `band` as name/description instead of band index
-                data.band_descriptions = [band]
-                return data
-
-        img = tasks.multi_arrays(bands, _reader, **kwargs)
-        img.band_names = [f"b{ix + 1}" for ix in range(img.array.shape[0])]
-        if expression:
-            expression = self._expression_to_bidx(
-                cast(list[str], img.band_descriptions), expression
-            )
-            return img.apply_expression(expression)
-
-        return img
-
-    def point(
-        self,
-        lon: float,
-        lat: float,
-        bands: Sequence[str] | str | None = None,
-        expression: str | None = None,
-        **kwargs: Any,
-    ) -> PointData:
-        """Read a pixel values from multiple bands.
-
-        Args:
-            lon (float): Longitude.
-            lat (float): Latitude.
-            bands (sequence of str or str, optional): bands to fetch info from.
-            expression (str, optional): rio-tiler expression for the band list (e.g. b1/b2+b3).
-            kwargs (optional): Options to forward to the `self.reader.point` method.
-
-        Returns:
-            PointData
-
-        """
-        bands = cast_to_sequence(bands)
-        if bands and expression:
-            warnings.warn(
-                "Both expression and bands passed; expression will overwrite bands parameter.",
-                ExpressionMixingWarning,
-            )
-
-        if expression:
-            bands = self.parse_expression(expression)
-
-        if not bands and self.default_bands:
-            warnings.warn(
-                f"No bands/expression passed, defaults to {self.default_bands}",
-                UserWarning,
-            )
-            bands = self.default_bands
-
-        if not bands:
-            raise MissingBands(
-                "bands must be passed either via `expression` or `bands` options."
-            )
-
-        @inherit_rasterio_env
-        def _reader(band: str, *args: Any, **kwargs: Any) -> PointData:
-            url = self._get_band_url(band)
-            with self.reader(url, tms=self.tms, **self.reader_options) as src:
-                data = src.point(*args, **kwargs)
-                if data.metadata:
-                    data.metadata = {band: data.metadata}
-
-                # use `band` as name/description instead of band index
-                data.band_descriptions = [band]
-                return data
-
-        data = tasks.multi_points(bands, _reader, lon, lat, **kwargs)
-        data.band_names = [f"b{ix + 1}" for ix in range(data.array.shape[0])]
-        if expression:
-            expression = self._expression_to_bidx(
-                cast(list[str], data.band_descriptions), expression
-            )
-            return data.apply_expression(expression)
-
-        return data
-
-    def feature(
-        self,
-        shape: dict,
-        bands: Sequence[str] | str | None = None,
-        expression: str | None = None,
-        **kwargs: Any,
-    ) -> ImageData:
-        """Read and merge parts defined by geojson feature from multiple bands.
-
-        Args:
-            shape (dict): Valid GeoJSON feature.
-            bands (sequence of str or str, optional): bands to fetch info from.
-            expression (str, optional): rio-tiler expression for the band list (e.g. b1/b2+b3).
-            kwargs (optional): Options to forward to the `self.reader.feature` method.
-
-        Returns:
-            rio_tiler.models.ImageData: ImageData instance with data, mask and tile spatial info.
-
-        """
-        bands = cast_to_sequence(bands)
-        if bands and expression:
-            warnings.warn(
-                "Both expression and bands passed; expression will overwrite bands parameter.",
-                ExpressionMixingWarning,
-            )
-
-        if expression:
-            bands = self.parse_expression(expression)
-
-        if not bands and self.default_bands:
-            warnings.warn(
-                f"No bands/expression passed, defaults to {self.default_bands}",
-                UserWarning,
-            )
-            bands = self.default_bands
-
-        if not bands:
-            raise MissingBands(
-                "bands must be passed either via `expression` or `bands` options."
-            )
-
-        @inherit_rasterio_env
-        def _reader(band: str, *args: Any, **kwargs: Any) -> ImageData:
-            url = self._get_band_url(band)
-            with self.reader(url, tms=self.tms, **self.reader_options) as src:
-                data = src.feature(*args, **kwargs)
-                if data.metadata:
-                    data.metadata = {band: data.metadata}
-
-                # use `band` as name/description instead of band index
-                data.band_descriptions = [band]
-                return data
-
-        img = tasks.multi_arrays(bands, _reader, shape, **kwargs)
-        img.band_names = [f"b{ix + 1}" for ix in range(img.array.shape[0])]
-        if expression:
-            expression = self._expression_to_bidx(
-                cast(list[str], img.band_descriptions), expression
-            )
             return img.apply_expression(expression)
 
         return img

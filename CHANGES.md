@@ -5,6 +5,10 @@
 * fix band indexes validation: all readers raise `IndexError` (with `band index {idx} out of range`) for out of range indexes
 * **breaking** `rio_tiler.io.xarray.XarrayReader` raises `IndexError` instead of `AssertionError`/`ValueError` for invalid indexes
 * **breaking** remove deprecated `rio_tiler.experimental._zarr.ZarrReader` (use `rio_tiler.io.zarr.GroupReader`/`AsyncGroupReader`, or `rio_tiler.io.XarrayReader` with a DataArray opened with xarray)
+* **breaking** remove deprecated `rio_tiler.io.base.MultiBandReader` (use `MultiBaseReader`)
+* **breaking** remove deprecated `asset_indexes` option handling in `MultiBaseReader`/`AsyncMultiBaseReader` methods. The option is no longer silently dropped and is forwarded to the asset reader (use `assets=[{"name": "asset", "indexes": [1, 2]}]`)
+* **breaking** remove deprecated `lastbandhight` alias of `rio_tiler.mosaic.methods.PixelSelectionMethod` (use `lastbandhigh`)
+* **breaking** remove deprecated `chunk_size` option from `rio_tiler.mosaic.reader.async_mosaic_reader`
 
 ## [10.0.0a1](https://github.com/cogeotiff/rio-tiler/compare/9.4.13...10.0.0a1) (2026-11-27)
 
