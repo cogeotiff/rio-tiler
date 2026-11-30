@@ -88,8 +88,11 @@ def test_geoxarray_reader():
             "b2",
         ]
 
-        with pytest.raises(AssertionError):
+        with pytest.raises(IndexError, match="band index 0 out of range"):
             stats = dst.statistics(indexes=0)
+
+        with pytest.raises(IndexError, match="band index 3 out of range"):
+            stats = dst.statistics(indexes=(1, 3))
 
         img = dst.tile(0, 0, 0)
         assert img.array.shape[0] == 2

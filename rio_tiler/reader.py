@@ -147,6 +147,16 @@ def read(
         if indexes is None:
             indexes = non_alpha_indexes(dataset)
 
+        # Validate indexes against the source dataset before any `idx - 1` lookup
+        # (dtypes, mask_flag_enums, ...). Same error as rasterio's `dataset.read()`.
+        # NOTE: WarpedVRTs (ours or the GCPS one from the Reader) can have an extra
+        # alpha band (`add_alpha=True`) which should not be reachable with user indexes.
+        count = getattr(src_dst, "src_dataset", src_dst).count
+        if invalid := [idx for idx in indexes if not 1 <= idx <= count]:
+            raise IndexError(
+                f"band index {invalid[0]} out of range (not in {tuple(range(1, count + 1))})"
+            )
+
         max_height, max_width = dataset.height, dataset.width
 
         boundless = False

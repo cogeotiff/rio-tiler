@@ -334,6 +334,31 @@ with GroupReader(group) as src:
 The internal `_read` method signature changed from `_read(row_slice=, col_slice=, indexes=)` to `_read(y_slice=, x_slice=, sel=)`, and reads now use zarr's `get_orthogonal_selection`.
 
 
+## Out of Range `indexes` Raise `IndexError`
+
+All readers now raise an `IndexError` (with the same `band index {idx} out of range` message as rasterio) when `indexes` (or bands in an `expression`) are out of the dataset's band range.
+
+For `XarrayReader`, this replaces the `AssertionError` (`indexes=0`) and `ValueError` (2D arrays) previously raised:
+
+```python
+from rio_tiler.io import XarrayReader
+
+# before (9.x)
+with XarrayReader(da) as src:  # 2D DataArray
+    try:
+        src.statistics(indexes=2)
+    except ValueError:
+        ...
+
+# now (10.x)
+with XarrayReader(da) as src:
+    try:
+        src.statistics(indexes=2)
+    except IndexError:
+        ...
+```
+
+
 ## New Features
 
 ### `ImageData.reduce` / `PointData.reduce`
@@ -406,3 +431,5 @@ img = await run_sync(img.resize, 512, 512)
 9. **Update custom zarr reader subclasses** - `_read(row_slice=, col_slice=)` -> `_read(y_slice=, x_slice=, sel=)`
 
 10. **Update imports** - `rio_tiler.experimental.geotiff` -> `rio_tiler.io.geotiff`, `rio_tiler.experimental.zarr` -> `rio_tiler.io.zarr`, `rio_tiler.experimental.async_stac` -> `rio_tiler.io.stac`
+
+11. **Catch `IndexError` for invalid `indexes`** - `XarrayReader` no longer raises `AssertionError`/`ValueError`

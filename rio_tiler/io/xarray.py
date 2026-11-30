@@ -225,13 +225,15 @@ class XarrayReader(BaseReader):
         band_descriptions = self.band_descriptions
 
         if indexes := cast_to_sequence(indexes):
-            assert all(v > 0 for v in indexes), "Indexes value must be >= 1"
-            if da.ndim == 2:
-                if set(indexes) != set({1}):
-                    raise ValueError(
-                        f"Invalid indexes {indexes} for array of shape {da.shape}"
-                    )
+            # Indexes are 1-based, without this check `0` would select the last band.
+            # NOTE: we use the same error type/message as rasterio for parity with the Reader.
+            count = 1 if da.ndim == 2 else da.shape[0]
+            if invalid := [idx for idx in indexes if not 1 <= idx <= count]:
+                raise IndexError(
+                    f"band index {invalid[0]} out of range (not in {tuple(range(1, count + 1))})"
+                )
 
+            if da.ndim == 2:
                 return da, band_descriptions
 
             indexes = [idx - 1 for idx in indexes]

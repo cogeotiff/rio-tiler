@@ -635,6 +635,16 @@ class Reader(AsyncBaseReader):
         unscale: bool = False,
     ) -> ImageData:
         """Reader Data from GeoTIFF or Overview."""
+        # Validate indexes before fetching any data. Indexes are 1-based so without
+        # this check `0` would silently select the last band (`data[-1]`).
+        # NOTE: we use the same error type/message as rasterio for parity with the Reader.
+        if indexes is not None:
+            count = self.input.count
+            if invalid := [ix for ix in indexes if not 1 <= ix <= count]:
+                raise IndexError(
+                    f"band index {invalid[0]} out of range (not in {tuple(range(1, count + 1))})"
+                )
+
         array = await dataset.read(window=window)
         data = array.as_masked()
 

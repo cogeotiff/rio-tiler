@@ -676,6 +676,16 @@ class Reader(RasterioReader):
         if not indexes:
             indexes = non_alpha_indexes(self.dataset)
 
+        # Validate indexes before any `idx - 1` lookup (dtypes, ...).
+        # Same error as rasterio's `dataset.read()`.
+        # NOTE: for GCPS datasets `self.dataset` is a WarpedVRT that can have an extra
+        # alpha band which should not be reachable with user indexes.
+        count = getattr(self.dataset, "src_dataset", self.dataset).count
+        if invalid := [idx for idx in indexes if not 1 <= idx <= count]:
+            raise IndexError(
+                f"band index {invalid[0]} out of range (not in {tuple(range(1, count + 1))})"
+            )
+
         if out_shape is None:
             out_shape = (
                 (int(window.height), int(window.width))
