@@ -49,6 +49,7 @@ from rio_tiler.utils import (
     estimate_output,
     non_alpha_indexes,
     output_size,
+    validate_indexes,
 )
 
 
@@ -675,6 +676,12 @@ class Reader(RasterioReader):
 
         if not indexes:
             indexes = non_alpha_indexes(self.dataset)
+
+        # Validate indexes before any `idx - 1` lookup (dtypes, ...).
+        # Same error as rasterio's `dataset.read()`.
+        # NOTE: for GCPS datasets `self.dataset` is a WarpedVRT that can have an extra
+        # alpha band which should not be reachable with user indexes.
+        validate_indexes(self.dataset, indexes)
 
         if out_shape is None:
             out_shape = (

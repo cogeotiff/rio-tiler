@@ -29,6 +29,7 @@ from rio_tiler.utils import (
     has_alpha_band,
     non_alpha_indexes,
     output_size,
+    validate_indexes,
 )
 
 
@@ -149,12 +150,9 @@ def read(
 
         # Validate indexes against the source dataset before any `idx - 1` lookup
         # (dtypes, mask_flag_enums, ...). Same error as rasterio's `dataset.read()`.
-        # NOTE: the WarpedVRT can have an extra alpha band (`add_alpha=True`) which
-        # should not be reachable with user indexes.
-        if invalid := [idx for idx in indexes if not 1 <= idx <= src_dst.count]:
-            raise IndexError(
-                f"band index {invalid[0]} out of range (not in {src_dst.indexes})"
-            )
+        # NOTE: WarpedVRTs (ours or the GCPS one from the Reader) can have an extra
+        # alpha band (`add_alpha=True`) which should not be reachable with user indexes.
+        validate_indexes(src_dst, indexes)
 
         max_height, max_width = dataset.height, dataset.width
 

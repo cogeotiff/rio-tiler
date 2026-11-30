@@ -49,6 +49,48 @@ def test_reader(src_path, nodata):
         assert src.colormap == sync_src.colormap
 
 
+@pytest.mark.parametrize(
+    "src_path",
+    [
+        "cog.tif",
+        "cog_nodata.tif",
+        "cog_uint8_rgb_nodata.tif",
+        "cog_uint8_rgba.tif",
+    ],
+)
+@pytest.mark.parametrize(
+    "options",
+    [{"indexes": 0}, {"indexes": 10}, {"indexes": (1, 10)}, {"expression": "b10*2"}],
+)
+def test_reader_invalid_band_index(src_path, options):
+    """Should raise rasterio's IndexError for out of range band indexes."""
+    with ExpReader(_path(src_path)) as src:
+        w, s, e, n = src.get_geographic_bounds("epsg:4326")
+        lon, lat = (w + e) / 2, (s + n) / 2
+        tile = src.tms.tile(lon, lat, src.maxzoom)
+
+        for method, args, kwargs in [
+            ("tile", (tile.x, tile.y, tile.z), {}),
+            ("part", (src.bounds,), {"dst_crs": src.crs, "bounds_crs": src.crs}),
+            ("preview", (), {}),
+            ("point", (lon, lat), {}),
+        ]:
+            with pytest.raises(IndexError, match="band index .* out of range"):
+                getattr(src, method)(*args, **options, **kwargs)
+
+
+@pytest.mark.parametrize("reader", [ExpReader, Reader])
+def test_reader_gcps_invalid_band_index(reader):
+    """The alpha band added by the GCPS WarpedVRT should not be reachable with indexes."""
+    with reader(_path("cog_gcps.tif")) as src:
+        assert isinstance(src.dataset, WarpedVRT)
+        assert src.dataset.count == 2  # 1 band + VRT alpha
+        with pytest.raises(
+            IndexError, match=r"band index 2 out of range \(not in \(1,\)\)"
+        ):
+            src.preview(indexes=2, max_size=64)
+
+
 def test_reader_gcps():
     """Dataset with GCPS are opened through a WarpedVRT."""
     with ExpReader(_path("cog_gcps.tif")) as src:
