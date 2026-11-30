@@ -187,6 +187,27 @@ from rio_tiler.io import AsyncSTACReader
 
 The geotiff and zarr readers still require their optional dependencies (`rio-tiler[geotiff]`, `rio-tiler[zarr]`), so they are not exported in `rio_tiler.io`.
 
+## Deprecated `ZarrReader` Removed
+
+The xarray-based `rio_tiler.experimental._zarr.ZarrReader` (deprecated since 9.x) has been **removed**. Use the zarr-python based `rio_tiler.io.zarr.GroupReader` (or `AsyncGroupReader`), or open the dataset with xarray and use `rio_tiler.io.XarrayReader`:
+
+```python
+# before (9.x)
+from rio_tiler.experimental._zarr import ZarrReader
+
+with ZarrReader("s3://bucket/dataset.zarr") as src:
+    img = src.tile(x, y, z, variable="temperature", sel=["time=2022-01-01"])
+
+# now (10.x)
+import xarray
+from rio_tiler.io import XarrayReader
+
+ds = xarray.open_zarr("s3://bucket/dataset.zarr", decode_coords="all")
+da = ds["temperature"].sel(time="2022-01-01")
+with XarrayReader(da) as src:
+    img = src.tile(x, y, z)
+```
+
 ## Zarr Readers
 
 The zarr readers (`ArrayReader`, `AsyncArrayReader`, `GroupReader`, `AsyncGroupReader`) have been refactored to use **named dimensions**.
@@ -433,3 +454,5 @@ img = await run_sync(img.resize, 512, 512)
 10. **Update imports** - `rio_tiler.experimental.geotiff` -> `rio_tiler.io.geotiff`, `rio_tiler.experimental.zarr` -> `rio_tiler.io.zarr`, `rio_tiler.experimental.async_stac` -> `rio_tiler.io.stac`
 
 11. **Catch `IndexError` for invalid `indexes`** - `XarrayReader` no longer raises `AssertionError`/`ValueError`
+
+12. **Replace `rio_tiler.experimental._zarr.ZarrReader`** - Use `rio_tiler.io.zarr.GroupReader`/`AsyncGroupReader` or `rio_tiler.io.XarrayReader`
