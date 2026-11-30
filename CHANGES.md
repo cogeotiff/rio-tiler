@@ -4,6 +4,7 @@
 
 * fix band indexes validation: all readers raise `IndexError` (with `band index {idx} out of range`) for out of range indexes
 * **breaking** `rio_tiler.io.xarray.XarrayReader` raises `IndexError` instead of `AssertionError`/`ValueError` for invalid indexes
+* **breaking** remove deprecated `rio_tiler.experimental._zarr.ZarrReader` (use `rio_tiler.io.zarr.GroupReader`/`AsyncGroupReader`, or `rio_tiler.io.XarrayReader` with a DataArray opened with xarray)
 
 ## [10.0.0a1](https://github.com/cogeotiff/rio-tiler/compare/9.4.13...10.0.0a1) (2026-11-27)
 
