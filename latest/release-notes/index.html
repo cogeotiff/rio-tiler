@@ -8421,6 +8421,10 @@
 
 <h1 id="release-notes">Release Notes<a class="headerlink" href="#release-notes" title="Permanent link">&para;</a></h1>
 <h2 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
+<ul>
+<li>fix band indexes validation: all readers raise <code>IndexError</code> (with <code>band index {idx} out of range</code>) for out of range indexes</li>
+<li><strong>breaking</strong> <code>rio_tiler.io.xarray.XarrayReader</code> raises <code>IndexError</code> instead of <code>AssertionError</code>/<code>ValueError</code> for invalid indexes</li>
+</ul>
 <h2 id="1000a1-2026-11-27"><a href="https://github.com/cogeotiff/rio-tiler/compare/9.4.13...10.0.0a1">10.0.0a1</a> (2026-11-27)<a class="headerlink" href="#1000a1-2026-11-27" title="Permanent link">&para;</a></h2>
 <h3 id="misc-breaking-changes">Misc Breaking changes<a class="headerlink" href="#misc-breaking-changes" title="Permanent link">&para;</a></h3>
 <ul>

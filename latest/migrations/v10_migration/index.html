@@ -1798,6 +1798,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#out-of-range-indexes-raise-indexerror" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Out of Range indexes Raise IndexError
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#new-features" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3405,6 +3416,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#out-of-range-indexes-raise-indexerror" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Out of Range indexes Raise IndexError
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#new-features" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3775,6 +3797,25 @@ document aims to help with migrating your code to use <code>rio-tiler</code> 10.
 </code></pre></div>
 <h3 id="custom-array-reader-subclasses">Custom Array Reader Subclasses<a class="headerlink" href="#custom-array-reader-subclasses" title="Permanent link">&para;</a></h3>
 <p>The internal <code>_read</code> method signature changed from <code>_read(row_slice=, col_slice=, indexes=)</code> to <code>_read(y_slice=, x_slice=, sel=)</code>, and reads now use zarr's <code>get_orthogonal_selection</code>.</p>
+<h2 id="out-of-range-indexes-raise-indexerror">Out of Range <code>indexes</code> Raise <code>IndexError</code><a class="headerlink" href="#out-of-range-indexes-raise-indexerror" title="Permanent link">&para;</a></h2>
+<p>All readers now raise an <code>IndexError</code> (with the same <code>band index {idx} out of range</code> message as rasterio) when <code>indexes</code> (or bands in an <code>expression</code>) are out of the dataset's band range.</p>
+<p>For <code>XarrayReader</code>, this replaces the <code>AssertionError</code> (<code>indexes=0</code>) and <code>ValueError</code> (2D arrays) previously raised:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">rio_tiler.io</span><span class="w"> </span><span class="kn">import</span> <span class="n">XarrayReader</span>
+
+<span class="c1"># before (9.x)</span>
+<span class="k">with</span> <span class="n">XarrayReader</span><span class="p">(</span><span class="n">da</span><span class="p">)</span> <span class="k">as</span> <span class="n">src</span><span class="p">:</span>  <span class="c1"># 2D DataArray</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">src</span><span class="o">.</span><span class="n">statistics</span><span class="p">(</span><span class="n">indexes</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+    <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+        <span class="o">...</span>
+
+<span class="c1"># now (10.x)</span>
+<span class="k">with</span> <span class="n">XarrayReader</span><span class="p">(</span><span class="n">da</span><span class="p">)</span> <span class="k">as</span> <span class="n">src</span><span class="p">:</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">src</span><span class="o">.</span><span class="n">statistics</span><span class="p">(</span><span class="n">indexes</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+    <span class="k">except</span> <span class="ne">IndexError</span><span class="p">:</span>
+        <span class="o">...</span>
+</code></pre></div>
 <h2 id="new-features">New Features<a class="headerlink" href="#new-features" title="Permanent link">&para;</a></h2>
 <h3 id="imagedatareduce-pointdatareduce"><code>ImageData.reduce</code> / <code>PointData.reduce</code><a class="headerlink" href="#imagedatareduce-pointdatareduce" title="Permanent link">&para;</a></h3>
 <p>Reduce N-D data along a non-spatial dimension. Reduced dimensions are listed in <code>metadata["reduced"]</code>.</p>
@@ -3841,6 +3882,9 @@ document aims to help with migrating your code to use <code>rio-tiler</code> 10.
 </li>
 <li>
 <p><strong>Update imports</strong> - <code>rio_tiler.experimental.geotiff</code> -&gt; <code>rio_tiler.io.geotiff</code>, <code>rio_tiler.experimental.zarr</code> -&gt; <code>rio_tiler.io.zarr</code>, <code>rio_tiler.experimental.async_stac</code> -&gt; <code>rio_tiler.io.stac</code></p>
+</li>
+<li>
+<p><strong>Catch <code>IndexError</code> for invalid <code>indexes</code></strong> - <code>XarrayReader</code> no longer raises <code>AssertionError</code>/<code>ValueError</code></p>
 </li>
 </ol>
 
