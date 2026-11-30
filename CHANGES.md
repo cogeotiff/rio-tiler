@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-* fix band indexes validation: all readers raise `IndexError` (with the same `band index {idx} out of range` message as rasterio) for out of range indexes (`indexes=0` used to silently return the last band with `rio_tiler.io.geotiff.Reader`)
+* fix band indexes validation: all readers raise `IndexError` (with `band index {idx} out of range`) for out of range indexes
 * **breaking** `rio_tiler.io.xarray.XarrayReader` raises `IndexError` instead of `AssertionError`/`ValueError` for invalid indexes
 
 ## [10.0.0a1](https://github.com/cogeotiff/rio-tiler/compare/9.4.13...10.0.0a1) (2026-11-27)
