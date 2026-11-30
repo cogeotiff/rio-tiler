@@ -813,11 +813,12 @@ def test_mosaic_method_enums():
     assert PixelSelectionMethod.lastbandhigh
     assert PixelSelectionMethod["lastbandhigh"]
 
-    with pytest.warns(DeprecationWarning):
-        assert PixelSelectionMethod.lastbandhight
+    # `lastbandhight` typo alias was removed in 10.0
+    with pytest.raises(AttributeError):
+        _ = PixelSelectionMethod.lastbandhight
 
-    with pytest.warns(DeprecationWarning):
-        assert PixelSelectionMethod["lastbandhight"]
+    with pytest.raises(KeyError):
+        _ = PixelSelectionMethod["lastbandhight"]
 
     with pytest.raises(AttributeError):
         _ = PixelSelectionMethod.yo

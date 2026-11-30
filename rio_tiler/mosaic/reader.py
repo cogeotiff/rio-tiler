@@ -284,7 +284,6 @@ async def async_mosaic_reader(  # noqa: C901
     reader: Callable[..., Coroutine[Any, Any, ImageData]],
     *args: Any,
     pixel_selection: type[MosaicMethodBase] | MosaicMethodBase = FirstMethod,
-    chunk_size: int | None = None,
     allowed_exceptions: tuple = (TileOutsideBounds,),
     **kwargs,
 ) -> tuple[ImageData, list]:
@@ -311,13 +310,6 @@ async def async_mosaic_reader(  # noqa: C901
             img = await async_mosaic_reader(["cog.tif", "cog2.tif"], reader, x, y, z)
 
     """
-    # TODO: Remove `chunk_size` parameter in v10.0
-    if chunk_size:
-        warnings.warn(
-            "`chunk_size` parameter is deprecated. All assets will be processed at once.",
-            DeprecationWarning,
-        )
-
     if isclass(pixel_selection):
         pixel_selection = cast(type[MosaicMethodBase], pixel_selection)
 

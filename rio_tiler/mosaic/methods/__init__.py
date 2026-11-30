@@ -1,7 +1,6 @@
 """rio-tiler.mosaic.methods: Mosaic filling methods."""
 
-import warnings
-from enum import Enum, EnumMeta
+from enum import Enum
 
 from .defaults import (
     CountMethod,
@@ -16,31 +15,7 @@ from .defaults import (
 )
 
 
-class _DeprecatedMemberMeta(EnumMeta):
-    def __getattr__(cls, name: str):
-        if name == "lastbandhight":
-            warnings.warn(
-                "'lastbandhight' is a typo and will be removed in a future version, "
-                "use 'lastbandhigh' instead.",
-                DeprecationWarning,
-                stacklevel=2,
-            )
-            return cls.lastbandhigh
-        raise AttributeError(f"'{cls.__name__}' has no attribute '{name}'")
-
-    def __getitem__(cls, name: str):
-        if name == "lastbandhight":
-            warnings.warn(
-                "'lastbandhight' is a typo and will be removed in a future version, "
-                "use 'lastbandhigh' instead.",
-                DeprecationWarning,
-                stacklevel=2,
-            )
-            return cls.lastbandhigh
-        return super().__getitem__(name)
-
-
-class PixelSelectionMethod(Enum, metaclass=_DeprecatedMemberMeta):
+class PixelSelectionMethod(Enum):
     """rio-tiler.mosaic pixel selection methods"""
 
     first = FirstMethod

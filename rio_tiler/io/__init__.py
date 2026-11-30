@@ -4,7 +4,6 @@ from .base import (
     AsyncBaseReader,
     AsyncMultiBaseReader,
     BaseReader,
-    MultiBandReader,
     MultiBaseReader,
 )
 from .rasterio import ImageReader, Reader
@@ -18,7 +17,6 @@ __all__ = [
     "AsyncBaseReader",
     "AsyncMultiBaseReader",
     "BaseReader",
-    "MultiBandReader",
     "MultiBaseReader",
     "ImageReader",
     "Reader",
