@@ -227,6 +227,39 @@ def test_invalid_expression():
             src.preview(expression="somethingwithoutband")
 
 
+@pytest.mark.parametrize(
+    "src_path",
+    [
+        "cog.tif",
+        "cog_nodata.tif",  # nodata-only mask, skips the mask read
+        "cog_uint8_rgb_nodata.tif",
+        "cog_uint8_rgba.tif",
+    ],
+)
+@pytest.mark.parametrize(
+    "options",
+    [{"indexes": 0}, {"indexes": 10}, {"indexes": (1, 10)}, {"expression": "b10*2"}],
+)
+def test_invalid_band_index(src_path, options):
+    """Should raise rasterio's IndexError for out of range band indexes."""
+    with Reader(os.path.join(PREFIX, src_path)) as src:
+        w, s, e, n = src.get_geographic_bounds(WGS84_CRS)
+        lon, lat = (w + e) / 2, (s + n) / 2
+        tile = src.tms.tile(lon, lat, src.maxzoom)
+
+        for method, args in [
+            ("tile", (tile.x, tile.y, tile.z)),
+            ("part", (src.bounds,)),
+            ("preview", ()),
+            ("point", (lon, lat)),
+        ]:
+            kwargs: Dict[str, Any] = (
+                {"dst_crs": src.crs, "bounds_crs": src.crs} if method == "part" else {}
+            )
+            with pytest.raises(IndexError, match="band index .* out of range"):
+                getattr(src, method)(*args, **options, **kwargs)
+
+
 def test_tile_invalid_bounds():
     """Should raise an error with invalid tile."""
     with pytest.raises(TileOutsideBounds):

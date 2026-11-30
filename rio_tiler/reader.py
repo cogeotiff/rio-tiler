@@ -240,6 +240,8 @@ def read(
                 nodata is not None
                 and dataset.nodata is not None
                 and numpy.array_equal(dataset.nodata, nodata, equal_nan=True)
+                # Invalid indexes are left to `dataset.read()` which raises a meaningful IndexError
+                and all(1 <= idx <= dataset.count for idx in indexes)
                 and all(
                     dataset.mask_flag_enums[idx - 1] == [MaskFlags.nodata]
                     for idx in indexes

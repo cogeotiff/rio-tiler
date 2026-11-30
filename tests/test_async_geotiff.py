@@ -38,6 +38,41 @@ async def test_async_reader(src_path, nodata):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "src_path",
+    [
+        "cog.tif",
+        "cog_nodata.tif",
+        "cog_uint8_rgb_nodata.tif",
+        "cog_uint8_rgba.tif",
+    ],
+)
+@pytest.mark.parametrize(
+    "options",
+    [{"indexes": 0}, {"indexes": 10}, {"indexes": (1, 10)}, {"expression": "b10*2"}],
+)
+async def test_async_reader_invalid_band_index(src_path, options):
+    """Should raise the same IndexError as rasterio for out of range band indexes.
+
+    Indexes are 1-based, `0` must not silently select the last band.
+    """
+    geotiff = await GeoTIFF.open(src_path, store=store)
+    async with GeoTIFFReader(geotiff) as src:
+        w, s, e, n = src.get_geographic_bounds("epsg:4326")
+        lon, lat = (w + e) / 2, (s + n) / 2
+        tile = src.tms.tile(lon, lat, src.maxzoom)
+
+        for method, args, kwargs in [
+            ("tile", (tile.x, tile.y, tile.z), {}),
+            ("part", (src.bounds,), {"dst_crs": src.crs, "bounds_crs": src.crs}),
+            ("preview", (), {}),
+            ("point", (lon, lat), {}),
+        ]:
+            with pytest.raises(IndexError, match="band index .* out of range"):
+                await getattr(src, method)(*args, **options, **kwargs)
+
+
+@pytest.mark.asyncio
 async def test_async_reader_point():
     """tests async reader point() method."""
     geotiff = await GeoTIFF.open("cog.tif", store=store)
