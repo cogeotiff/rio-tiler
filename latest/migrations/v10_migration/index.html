@@ -1715,6 +1715,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#deprecated-zarrreader-removed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deprecated ZarrReader Removed
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#zarr-readers" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3333,6 +3344,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#deprecated-zarrreader-removed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deprecated ZarrReader Removed
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#zarr-readers" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3671,6 +3693,23 @@ document aims to help with migrating your code to use <code>rio-tiler</code> 10.
 <span class="kn">from</span><span class="w"> </span><span class="nn">rio_tiler.io</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncSTACReader</span>
 </code></pre></div>
 <p>The geotiff and zarr readers still require their optional dependencies (<code>rio-tiler[geotiff]</code>, <code>rio-tiler[zarr]</code>), so they are not exported in <code>rio_tiler.io</code>.</p>
+<h2 id="deprecated-zarrreader-removed">Deprecated <code>ZarrReader</code> Removed<a class="headerlink" href="#deprecated-zarrreader-removed" title="Permanent link">&para;</a></h2>
+<p>The xarray-based <code>rio_tiler.experimental._zarr.ZarrReader</code> (deprecated since 9.x) has been <strong>removed</strong>. Use the zarr-python based <code>rio_tiler.io.zarr.GroupReader</code> (or <code>AsyncGroupReader</code>), or open the dataset with xarray and use <code>rio_tiler.io.XarrayReader</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># before (9.x)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">rio_tiler.experimental._zarr</span><span class="w"> </span><span class="kn">import</span> <span class="n">ZarrReader</span>
+
+<span class="k">with</span> <span class="n">ZarrReader</span><span class="p">(</span><span class="s2">"s3://bucket/dataset.zarr"</span><span class="p">)</span> <span class="k">as</span> <span class="n">src</span><span class="p">:</span>
+    <span class="n">img</span> <span class="o">=</span> <span class="n">src</span><span class="o">.</span><span class="n">tile</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">variable</span><span class="o">=</span><span class="s2">"temperature"</span><span class="p">,</span> <span class="n">sel</span><span class="o">=</span><span class="p">[</span><span class="s2">"time=2022-01-01"</span><span class="p">])</span>
+
+<span class="c1"># now (10.x)</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">xarray</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">rio_tiler.io</span><span class="w"> </span><span class="kn">import</span> <span class="n">XarrayReader</span>
+
+<span class="n">ds</span> <span class="o">=</span> <span class="n">xarray</span><span class="o">.</span><span class="n">open_zarr</span><span class="p">(</span><span class="s2">"s3://bucket/dataset.zarr"</span><span class="p">,</span> <span class="n">decode_coords</span><span class="o">=</span><span class="s2">"all"</span><span class="p">)</span>
+<span class="n">da</span> <span class="o">=</span> <span class="n">ds</span><span class="p">[</span><span class="s2">"temperature"</span><span class="p">]</span><span class="o">.</span><span class="n">sel</span><span class="p">(</span><span class="n">time</span><span class="o">=</span><span class="s2">"2022-01-01"</span><span class="p">)</span>
+<span class="k">with</span> <span class="n">XarrayReader</span><span class="p">(</span><span class="n">da</span><span class="p">)</span> <span class="k">as</span> <span class="n">src</span><span class="p">:</span>
+    <span class="n">img</span> <span class="o">=</span> <span class="n">src</span><span class="o">.</span><span class="n">tile</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span><span class="p">)</span>
+</code></pre></div>
 <h2 id="zarr-readers">Zarr Readers<a class="headerlink" href="#zarr-readers" title="Permanent link">&para;</a></h2>
 <p>The zarr readers (<code>ArrayReader</code>, <code>AsyncArrayReader</code>, <code>GroupReader</code>, <code>AsyncGroupReader</code>) have been refactored to use <strong>named dimensions</strong>.</p>
 <h3 id="array-readers-init-options">Array Readers Init Options<a class="headerlink" href="#array-readers-init-options" title="Permanent link">&para;</a></h3>
@@ -3885,6 +3924,9 @@ document aims to help with migrating your code to use <code>rio-tiler</code> 10.
 </li>
 <li>
 <p><strong>Catch <code>IndexError</code> for invalid <code>indexes</code></strong> - <code>XarrayReader</code> no longer raises <code>AssertionError</code>/<code>ValueError</code></p>
+</li>
+<li>
+<p><strong>Replace <code>rio_tiler.experimental._zarr.ZarrReader</code></strong> - Use <code>rio_tiler.io.zarr.GroupReader</code>/<code>AsyncGroupReader</code> or <code>rio_tiler.io.XarrayReader</code></p>
 </li>
 </ol>
 

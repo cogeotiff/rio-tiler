@@ -8424,6 +8424,7 @@
 <ul>
 <li>fix band indexes validation: all readers raise <code>IndexError</code> (with <code>band index {idx} out of range</code>) for out of range indexes</li>
 <li><strong>breaking</strong> <code>rio_tiler.io.xarray.XarrayReader</code> raises <code>IndexError</code> instead of <code>AssertionError</code>/<code>ValueError</code> for invalid indexes</li>
+<li><strong>breaking</strong> remove deprecated <code>rio_tiler.experimental._zarr.ZarrReader</code> (use <code>rio_tiler.io.zarr.GroupReader</code>/<code>AsyncGroupReader</code>, or <code>rio_tiler.io.XarrayReader</code> with a DataArray opened with xarray)</li>
 </ul>
 <h2 id="1000a1-2026-11-27"><a href="https://github.com/cogeotiff/rio-tiler/compare/9.4.13...10.0.0a1">10.0.0a1</a> (2026-11-27)<a class="headerlink" href="#1000a1-2026-11-27" title="Permanent link">&para;</a></h2>
 <h3 id="misc-breaking-changes">Misc Breaking changes<a class="headerlink" href="#misc-breaking-changes" title="Permanent link">&para;</a></h3>
