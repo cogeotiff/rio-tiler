@@ -1,7 +1,7 @@
 ---
 date:
   created: 2026-11-19
-  updated: 2026-11-27
+  updated: 2026-11-30
 authors:
   - vincentsarago
 categories:
@@ -19,33 +19,6 @@ from the same Sentinel-2 band (B04, red), stored as a COG and as a GeoZarr.
 
     This post, along with its benchmark scripts and figures, was written with the help of [Claude Code](https://claude.com/claude-code) (Anthropic).
 
-!!! info "Updated on 2026-11-27: measured again with rio-tiler's new readers"
-
-    The readers left `rio_tiler.experimental`: they are now `rio_tiler.io.geotiff.Reader`,
-    `rio_tiler.io.zarr.AsyncGroupReader` and `rio_tiler.io.stac.AsyncSTACReader`. They also
-    pick the overview (or multiscale level) with GDAL's rule, and warp the pixels onto the
-    tile in a single pass.
-
-    All the scripts were run again. Requests and bytes are **exactly the same** for every tile
-    (same levels, same byte ranges). Only the timings were measured again (new 10-run medians).
-    The conclusions don't change.
-
-!!! info "Updated on 2026-11-23: GeoZarr stored as `uint16`"
-
-    The first version of this post (2026-11-19) used a GeoZarr that stored reflectance as
-    `float32` (scene `26SMJ`, 2026-08-10). That made it read more bytes than the `uint16` COG,
-    so the comparison mixed two things: the layout and the data type.
-
-    This version uses a newer EOPF GeoZarr (scene `33TVF`, 2026-09-28) that stores `uint16` on
-    disk and decodes it to `float32` with the `scale_offset` + `cast_value` codecs. All the
-    numbers and figures were measured again on this scene, with COGs of the same scene.
-
-    What changed: GeoZarr now downloads **about half the bytes** of the COG for full-resolution
-    tiles, and is **5–9% faster** for 3-band tiles. The round trips are unchanged
-    (2 for COG, 3 for sharded GeoZarr). The post also now says that inner chunks are stored in
-    Morton order, not row by row.
-
-
 ---
 
 ## The two datasets
@@ -61,7 +34,14 @@ Both are the same scene: Sentinel-2 tile `33TVF`, 2026-09-28, 10980×10980 px at
 | Internal tiling | blocks of **1024×1024** | 1 shard per level, inner chunks of **244×244** (r10m) / 183×183 |
 | Pyramid | overviews ×2, ×4, ×8, ×16 (same file) | `r10m` `r20m` `r60m` `r120m` `r360m` `r720m` (sibling groups) |
 | Metadata | TIFF header, read the first **32 KB** | consolidated `zarr.json`, **215 KB** |
-| Size (B04 full res) | 212 MB file | 150 MB shard (`r10m/b04/c/0/0`) |
+| Size B04, full res | 158 MB | 150 MB shard (`r10m/b04/c/0/0`) |
+| Size B04, overviews | 54 MB (×2: 40.5, ×4: 10.2, ×8: 2.5, ×16: 0.6) | 44 MB (`r20m`: 38.3, `r60m`: 4.3, `r120m`: 1.1, `r360m` + `r720m`: 0.1) |
+| Size B04, total | 212 MB file | 194 MB (6 shards) |
+
+The two pyramids don't have the same levels: the COG halves the resolution at each step
+(10 → 20 → 40 → 80 → 160 m), while the EOPF GeoZarr has the Sentinel-2 product resolutions
+(20, 60, 120, 360, 720 m), with no 40 m level. Its overviews are smaller (44 vs 54 MB) because there are fewer of them,
+not because they compress better. Only the full-resolution row compares the same pixels.
 
 Bucket: `https://titiler-benchmark-public.s3.us-east-1.amazonaws.com`
 
@@ -353,3 +333,42 @@ class TracingZarrStore(zarr.storage.WrapperStore):
 ```
 
 Versions: zarr-python 3.4.2, cast-value-rs 0.5.1, async-geotiff 0.5.1, obstore 0.12.1, measured 2026-11-27.
+
+---
+
+## Updates
+
+!!! info "Updated on 2026-11-30: file sizes split by level"
+
+    Thanks to a reader who pointed out that the dataset table compared a whole COG pyramid
+    (212 MB, overviews included) with the GeoZarr's full-resolution shard only (150 MB).
+    The table now gives the B04 sizes for full resolution, overviews and total on both sides.
+    At full resolution the two compressions are within ~5% of each other (158 vs 150 MB).
+    A paragraph after the table also explains that the two pyramids don't have the same
+    levels, so their overview sizes can't be compared directly.
+
+!!! info "Updated on 2026-11-27: measured again with rio-tiler's new readers"
+
+    The readers left `rio_tiler.experimental`: they are now `rio_tiler.io.geotiff.Reader`,
+    `rio_tiler.io.zarr.AsyncGroupReader` and `rio_tiler.io.stac.AsyncSTACReader`. They also
+    pick the overview (or multiscale level) with GDAL's rule, and warp the pixels onto the
+    tile in a single pass.
+
+    All the scripts were run again. Requests and bytes are **exactly the same** for every tile
+    (same levels, same byte ranges). Only the timings were measured again (new 10-run medians).
+    The conclusions don't change.
+
+!!! info "Updated on 2026-11-23: GeoZarr stored as `uint16`"
+
+    The first version of this post (2026-11-19) used a GeoZarr that stored reflectance as
+    `float32` (scene `26SMJ`, 2026-08-10). That made it read more bytes than the `uint16` COG,
+    so the comparison mixed two things: the layout and the data type.
+
+    This version uses a newer EOPF GeoZarr (scene `33TVF`, 2026-09-28) that stores `uint16` on
+    disk and decodes it to `float32` with the `scale_offset` + `cast_value` codecs. All the
+    numbers and figures were measured again on this scene, with COGs of the same scene.
+
+    What changed: GeoZarr now downloads **about half the bytes** of the COG for full-resolution
+    tiles, and is **5–9% faster** for 3-band tiles. The round trips are unchanged
+    (2 for COG, 3 for sharded GeoZarr). The post also now says that inner chunks are stored in
+    Morton order, not row by row.
