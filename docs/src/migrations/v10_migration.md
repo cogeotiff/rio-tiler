@@ -198,18 +198,7 @@ from rio_tiler.experimental._zarr import ZarrReader
 with ZarrReader("s3://bucket/dataset.zarr") as src:
     img = src.tile(x, y, z, variable="temperature", sel=["time=2022-01-01"])
 
-# now (10.x): with the zarr readers
-import zarr
-from rio_tiler.io.zarr import GroupReader
-
-with GroupReader(zarr.open_group("s3://bucket/dataset.zarr", mode="r")) as src:
-    img = src.tile(
-        x, y, z,
-        variables=["temperature"],
-        sel=[{"dimension": "time", "values": "2022-01-01"}],
-    )
-
-# now (10.x): with xarray
+# now (10.x)
 import xarray
 from rio_tiler.io import XarrayReader
 
