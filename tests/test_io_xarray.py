@@ -94,11 +94,17 @@ def test_xarray_reader():
             "b2",
         ]
 
-        with pytest.raises(AssertionError):
+        with pytest.raises(IndexError, match="band index 0 out of range"):
             stats = dst.statistics(indexes=(0,))
 
-        with pytest.raises(AssertionError):
+        with pytest.raises(IndexError, match="band index 0 out of range"):
             stats = dst.statistics(indexes=0)
+
+        with pytest.raises(IndexError, match="band index 1000 out of range"):
+            stats = dst.statistics(indexes=(1, 1000))
+
+        with pytest.raises(IndexError, match="band index 1000 out of range"):
+            dst.tile(0, 0, 0, indexes=1000)
 
         img = dst.tile(0, 0, 0)
         assert img.array.shape[0] == 2
@@ -719,11 +725,18 @@ def test_xarray_reader_no_dims():
         stats = dst.statistics(indexes=[1])
         assert stats["b1"]
 
-        with pytest.raises(ValueError):
+        with pytest.raises(
+            IndexError, match=r"band index 2 out of range \(not in \(1,\)\)"
+        ):
             stats = dst.statistics(indexes=2)
 
-        with pytest.raises(ValueError):
+        with pytest.raises(
+            IndexError, match=r"band index 2 out of range \(not in \(1,\)\)"
+        ):
             stats = dst.statistics(indexes=(1, 2))
+
+        with pytest.raises(IndexError, match="band index 0 out of range"):
+            stats = dst.statistics(indexes=0)
 
         img = dst.tile(0, 0, 0)
         assert img.array.shape[0] == 1
