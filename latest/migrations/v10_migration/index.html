@@ -1726,6 +1726,67 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#other-deprecated-code-removed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Other Deprecated Code Removed
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Other Deprecated Code Removed">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#multibandreader" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MultiBandReader
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#asset_indexes-in-multibasereader" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        asset_indexes in MultiBaseReader
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pixelselectionmethodlastbandhight" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PixelSelectionMethod.lastbandhight
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#chunk_size-in-async_mosaic_reader" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        chunk_size in async_mosaic_reader
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#zarr-readers" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3355,6 +3416,67 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#other-deprecated-code-removed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Other Deprecated Code Removed
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Other Deprecated Code Removed">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#multibandreader" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MultiBandReader
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#asset_indexes-in-multibasereader" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        asset_indexes in MultiBaseReader
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pixelselectionmethodlastbandhight" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PixelSelectionMethod.lastbandhight
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#chunk_size-in-async_mosaic_reader" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        chunk_size in async_mosaic_reader
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#zarr-readers" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3710,6 +3832,42 @@ document aims to help with migrating your code to use <code>rio-tiler</code> 10.
 <span class="k">with</span> <span class="n">XarrayReader</span><span class="p">(</span><span class="n">da</span><span class="p">)</span> <span class="k">as</span> <span class="n">src</span><span class="p">:</span>
     <span class="n">img</span> <span class="o">=</span> <span class="n">src</span><span class="o">.</span><span class="n">tile</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span><span class="p">)</span>
 </code></pre></div>
+<h2 id="other-deprecated-code-removed">Other Deprecated Code Removed<a class="headerlink" href="#other-deprecated-code-removed" title="Permanent link">&para;</a></h2>
+<h3 id="multibandreader"><code>MultiBandReader</code><a class="headerlink" href="#multibandreader" title="Permanent link">&para;</a></h3>
+<p><code>rio_tiler.io.base.MultiBandReader</code> (deprecated since 9.0) has been <strong>removed</strong> and is no longer exported in <code>rio_tiler.io</code>. Use <code>MultiBaseReader</code> and model each band file as an asset:</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># before (9.x)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">rio_tiler.io</span><span class="w"> </span><span class="kn">import</span> <span class="n">MultiBandReader</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">MyReader</span><span class="p">(</span><span class="n">MultiBandReader</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_get_band_url</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">band</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+        <span class="o">...</span>
+
+<span class="k">with</span> <span class="n">MyReader</span><span class="p">(</span><span class="s2">"my_dataset"</span><span class="p">)</span> <span class="k">as</span> <span class="n">src</span><span class="p">:</span>
+    <span class="n">img</span> <span class="o">=</span> <span class="n">src</span><span class="o">.</span><span class="n">tile</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">bands</span><span class="o">=</span><span class="p">[</span><span class="s2">"B01"</span><span class="p">,</span> <span class="s2">"B02"</span><span class="p">])</span>
+
+<span class="c1"># now (10.x)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">rio_tiler.io</span><span class="w"> </span><span class="kn">import</span> <span class="n">MultiBaseReader</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">MyReader</span><span class="p">(</span><span class="n">MultiBaseReader</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_get_asset_info</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">asset</span><span class="p">):</span>
+        <span class="o">...</span>
+
+<span class="k">with</span> <span class="n">MyReader</span><span class="p">(</span><span class="s2">"my_dataset"</span><span class="p">)</span> <span class="k">as</span> <span class="n">src</span><span class="p">:</span>
+    <span class="n">img</span> <span class="o">=</span> <span class="n">src</span><span class="o">.</span><span class="n">tile</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">assets</span><span class="o">=</span><span class="p">[</span><span class="s2">"B01"</span><span class="p">,</span> <span class="s2">"B02"</span><span class="p">])</span>
+</code></pre></div>
+<h3 id="asset_indexes-in-multibasereader"><code>asset_indexes</code> in <code>MultiBaseReader</code><a class="headerlink" href="#asset_indexes-in-multibasereader" title="Permanent link">&para;</a></h3>
+<p>The <code>asset_indexes</code> option was removed in 9.0, but <code>MultiBaseReader</code>/<code>AsyncMultiBaseReader</code> methods still accepted it, dropped it and emitted a <code>DeprecationWarning</code>. It is no longer handled: like any other keyword argument it is forwarded to the asset reader, which will raise a <code>TypeError</code>. Use the asset options syntax instead:</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># before (9.x) - ignored with a DeprecationWarning</span>
+<span class="n">img</span> <span class="o">=</span> <span class="n">src</span><span class="o">.</span><span class="n">tile</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">assets</span><span class="o">=</span><span class="p">[</span><span class="s2">"visual"</span><span class="p">],</span> <span class="n">asset_indexes</span><span class="o">=</span><span class="p">{</span><span class="s2">"visual"</span><span class="p">:</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">)})</span>
+
+<span class="c1"># now (10.x)</span>
+<span class="n">img</span> <span class="o">=</span> <span class="n">src</span><span class="o">.</span><span class="n">tile</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">assets</span><span class="o">=</span><span class="p">[{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"visual"</span><span class="p">,</span> <span class="s2">"indexes"</span><span class="p">:</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">]}])</span>
+</code></pre></div>
+<h3 id="pixelselectionmethodlastbandhight"><code>PixelSelectionMethod.lastbandhight</code><a class="headerlink" href="#pixelselectionmethodlastbandhight" title="Permanent link">&para;</a></h3>
+<p>The <code>lastbandhight</code> typo alias has been <strong>removed</strong>. Use <code>PixelSelectionMethod.lastbandhigh</code> (or <code>PixelSelectionMethod["lastbandhigh"]</code>).</p>
+<h3 id="chunk_size-in-async_mosaic_reader"><code>chunk_size</code> in <code>async_mosaic_reader</code><a class="headerlink" href="#chunk_size-in-async_mosaic_reader" title="Permanent link">&para;</a></h3>
+<p>The deprecated (and ignored) <code>chunk_size</code> option has been <strong>removed</strong> from <code>rio_tiler.mosaic.reader.async_mosaic_reader</code>. All assets are processed at once. Passing <code>chunk_size=</code> is now forwarded to the <code>reader</code> callable.</p>
+<p>The synchronous <code>mosaic_reader</code> and <code>mosaic_point_reader</code> still support <code>chunk_size</code>.</p>
 <h2 id="zarr-readers">Zarr Readers<a class="headerlink" href="#zarr-readers" title="Permanent link">&para;</a></h2>
 <p>The zarr readers (<code>ArrayReader</code>, <code>AsyncArrayReader</code>, <code>GroupReader</code>, <code>AsyncGroupReader</code>) have been refactored to use <strong>named dimensions</strong>.</p>
 <h3 id="array-readers-init-options">Array Readers Init Options<a class="headerlink" href="#array-readers-init-options" title="Permanent link">&para;</a></h3>
@@ -3927,6 +4085,9 @@ document aims to help with migrating your code to use <code>rio-tiler</code> 10.
 </li>
 <li>
 <p><strong>Replace <code>rio_tiler.experimental._zarr.ZarrReader</code></strong> - Use <code>rio_tiler.io.zarr.GroupReader</code>/<code>AsyncGroupReader</code> or <code>rio_tiler.io.XarrayReader</code></p>
+</li>
+<li>
+<p><strong>Remove other deprecated usages</strong> - <code>MultiBandReader</code> -&gt; <code>MultiBaseReader</code>, <code>asset_indexes=</code> -&gt; <code>assets=[{"name": ..., "indexes": [...]}]</code>, <code>PixelSelectionMethod.lastbandhight</code> -&gt; <code>lastbandhigh</code>, drop <code>chunk_size=</code> from <code>async_mosaic_reader</code></p>
 </li>
 </ol>
 

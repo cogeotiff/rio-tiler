@@ -3944,7 +3944,7 @@
 
 <span class="c1"># Using `assets=`</span>
 <span class="k">with</span> <span class="n">STACReader</span><span class="p">(</span><span class="n">stac_url</span><span class="p">,</span> <span class="n">exclude_assets</span><span class="o">=</span><span class="p">{</span><span class="s2">"thumbnail"</span><span class="p">},)</span> <span class="k">as</span> <span class="n">stac</span><span class="p">:</span>
-    <span class="c1"># stac.tile(x, y, z, assets=?, expression=?, asset_expression=?, asset_indexes=?, **kwargs)</span>
+    <span class="c1"># stac.tile(x, y, z, assets=?, expression=?, **kwargs)</span>
     <span class="n">img</span> <span class="o">=</span> <span class="n">stac</span><span class="o">.</span><span class="n">tile</span><span class="p">(</span>
         <span class="mi">145</span><span class="p">,</span>
         <span class="mi">103</span><span class="p">,</span>
@@ -4020,7 +4020,7 @@
 <p><strong>part()</strong>: Read a STAC item for a given bounding box (<code>bbox</code>). By default the bbox is considered to be in WGS84.</p>
 <div class="highlight"><pre><span></span><code><span class="n">bbox</span> <span class="o">=</span> <span class="p">(</span><span class="mf">23.8</span><span class="p">,</span> <span class="mf">31.9</span><span class="p">,</span> <span class="mf">24.1</span><span class="p">,</span> <span class="mf">32.2</span><span class="p">)</span>
 <span class="k">with</span> <span class="n">STACReader</span><span class="p">(</span><span class="n">stac_url</span><span class="p">,</span> <span class="n">exclude_assets</span><span class="o">=</span><span class="p">{</span><span class="s2">"thumbnail"</span><span class="p">},)</span> <span class="k">as</span> <span class="n">stac</span><span class="p">:</span>
-    <span class="c1"># stac.part((minx, miny, maxx, maxy), assets=?, expression=?, asset_expression=?, asset_indexes=?, **kwargs)</span>
+    <span class="c1"># stac.part((minx, miny, maxx, maxy), assets=?, expression=?, **kwargs)</span>
     <span class="n">img</span> <span class="o">=</span> <span class="n">stac</span><span class="o">.</span><span class="n">part</span><span class="p">(</span><span class="n">bbox</span><span class="p">,</span> <span class="n">assets</span><span class="o">=</span><span class="p">[</span><span class="s2">"B01"</span><span class="p">,</span> <span class="s2">"B02"</span><span class="p">],</span> <span class="n">max_size</span><span class="o">=</span><span class="mi">128</span><span class="p">)</span>
     <span class="k">assert</span> <span class="n">img</span><span class="o">.</span><span class="n">count</span> <span class="o">==</span> <span class="mi">2</span>  <span class="c1"># each assets have one band</span>
     <span class="nb">print</span><span class="p">(</span><span class="n">img</span><span class="o">.</span><span class="n">band_descriptions</span><span class="p">)</span>
@@ -4045,7 +4045,7 @@
     <span class="p">}</span>
 <span class="p">}</span>
 <span class="k">with</span> <span class="n">STACReader</span><span class="p">(</span><span class="n">stac_url</span><span class="p">,</span> <span class="n">exclude_assets</span><span class="o">=</span><span class="p">{</span><span class="s2">"thumbnail"</span><span class="p">},)</span> <span class="k">as</span> <span class="n">stac</span><span class="p">:</span>
-    <span class="c1"># stac.feature(feature, assets=?, expression=?, asset_expression=?, asset_indexes=?, **kwargs)</span>
+    <span class="c1"># stac.feature(feature, assets=?, expression=?, **kwargs)</span>
     <span class="n">img</span> <span class="o">=</span> <span class="n">stac</span><span class="o">.</span><span class="n">feature</span><span class="p">(</span><span class="n">feat</span><span class="p">,</span> <span class="n">assets</span><span class="o">=</span><span class="p">[</span><span class="s2">"B01"</span><span class="p">,</span> <span class="s2">"B02"</span><span class="p">],</span> <span class="n">max_size</span><span class="o">=</span><span class="mi">128</span><span class="p">)</span>
     <span class="k">assert</span> <span class="n">img</span><span class="o">.</span><span class="n">count</span> <span class="o">==</span> <span class="mi">2</span>  <span class="c1"># each assets have one band</span>
     <span class="nb">print</span><span class="p">(</span><span class="n">img</span><span class="o">.</span><span class="n">band_descriptions</span><span class="p">)</span>
@@ -4055,7 +4055,7 @@
 <li>
 <p><strong>preview()</strong>: Read a preview of STAC Item</p>
 <div class="highlight"><pre><span></span><code><span class="k">with</span> <span class="n">STACReader</span><span class="p">(</span><span class="n">stac_url</span><span class="p">,</span> <span class="n">exclude_assets</span><span class="o">=</span><span class="p">{</span><span class="s2">"thumbnail"</span><span class="p">},)</span> <span class="k">as</span> <span class="n">stac</span><span class="p">:</span>
-    <span class="c1"># stac.preview(assets=?, expression=?, asset_expression=?, asset_indexes=?, **kwargs)</span>
+    <span class="c1"># stac.preview(assets=?, expression=?, **kwargs)</span>
     <span class="n">img</span> <span class="o">=</span> <span class="n">stac</span><span class="o">.</span><span class="n">preview</span><span class="p">(</span><span class="n">assets</span><span class="o">=</span><span class="p">[</span><span class="s2">"B01"</span><span class="p">,</span> <span class="s2">"B02"</span><span class="p">],</span> <span class="n">max_size</span><span class="o">=</span><span class="mi">128</span><span class="p">)</span>
     <span class="k">assert</span> <span class="n">img</span><span class="o">.</span><span class="n">count</span> <span class="o">==</span> <span class="mi">2</span>  <span class="c1"># each assets have one band</span>
     <span class="nb">print</span><span class="p">(</span><span class="n">img</span><span class="o">.</span><span class="n">band_descriptions</span><span class="p">)</span>
@@ -4065,7 +4065,7 @@
 <li>
 <p><strong>point()</strong>: Read the pixel values for assets for a given <code>lon, lat</code> coordinates. By default the coordinates are considered to be in WGS84.</p>
 <div class="highlight"><pre><span></span><code><span class="k">with</span> <span class="n">STACReader</span><span class="p">(</span><span class="n">stac_url</span><span class="p">,</span> <span class="n">exclude_assets</span><span class="o">=</span><span class="p">{</span><span class="s2">"thumbnail"</span><span class="p">},)</span> <span class="k">as</span> <span class="n">stac</span><span class="p">:</span>
-    <span class="c1"># stac.point(lon, lat, assets=?, expression=?, asset_expression=?, asset_indexes=?, **kwargs)</span>
+    <span class="c1"># stac.point(lon, lat, assets=?, expression=?, **kwargs)</span>
     <span class="n">data</span> <span class="o">=</span> <span class="n">stac</span><span class="o">.</span><span class="n">point</span><span class="p">(</span><span class="mf">24.1</span><span class="p">,</span> <span class="mf">31.9</span><span class="p">,</span> <span class="n">assets</span><span class="o">=</span><span class="p">[</span><span class="s2">"B01"</span><span class="p">,</span> <span class="s2">"B02"</span><span class="p">])</span>
     <span class="nb">print</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">data</span><span class="p">)</span>
     <span class="o">&gt;&gt;&gt;</span> <span class="p">[</span>
@@ -4106,7 +4106,7 @@
 <li>
 <p><strong>statistics()</strong>: Return per assets statistics (Min/Max/Stdev)</p>
 <div class="highlight"><pre><span></span><code><span class="k">with</span> <span class="n">STACReader</span><span class="p">(</span><span class="n">stac_url</span><span class="p">,</span> <span class="n">exclude_assets</span><span class="o">=</span><span class="p">{</span><span class="s2">"thumbnail"</span><span class="p">},)</span> <span class="k">as</span> <span class="n">stac</span><span class="p">:</span>
-    <span class="c1"># stac.statistics(assets=?, asset_expression=?, asset_indexes=?, **kwargs)</span>
+    <span class="c1"># stac.statistics(assets=?, **kwargs)</span>
     <span class="n">stats</span> <span class="o">=</span> <span class="n">stac</span><span class="o">.</span><span class="n">statistics</span><span class="p">(</span><span class="n">assets</span><span class="o">=</span><span class="p">[</span><span class="s2">"B01"</span><span class="p">,</span> <span class="s2">"B02"</span><span class="p">],</span> <span class="n">max_size</span><span class="o">=</span><span class="mi">128</span><span class="p">)</span>
 
 <span class="c1"># stats will be in form or {"asset": {"band": BandStatistics(), ...}, ...}</span>
@@ -4148,7 +4148,7 @@
 <p>The <code>merged_statistics</code> enable the use of <code>expression</code> to perform assets mixing (e.g <code>"asset1_b1/asset2_b2"</code>). The main difference with the <code>statistics</code> method is that we will first use the <code>self.preview</code> method to obtain a merged array and then calculate the statistics.</p>
 <div class="codehilite"><pre><span></span><code>```python
 with STACReader(stac_url, exclude_assets={"thumbnail"},) as stac:
-    # stac.statistics(assets=?, asset_expression=?, asset_indexes=?, **kwargs)
+    # stac.statistics(assets=?, **kwargs)
     stats = stac.merged_statistics(assets=["B01", "B02"], max_size=128)
 
 # stats will be in form or {"band": BandStatistics(), ...}
@@ -4182,7 +4182,7 @@ print(stats["b1"].model_dump(mode="json", exclude_none=True))
 }
 
 with STACReader(stac_url, exclude_assets={"thumbnail"},) as stac:
-    # stac.statistics(assets=?, asset_expression=?, asset_indexes=?, **kwargs)
+    # stac.statistics(assets=?, **kwargs)
     stats = stac.merged_statistics(assets=["B01", "B02"], expression="b1/b2", max_size=128)
 
 print(list(stats))
