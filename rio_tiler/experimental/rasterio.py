@@ -49,7 +49,6 @@ from rio_tiler.utils import (
     estimate_output,
     non_alpha_indexes,
     output_size,
-    validate_indexes,
 )
 
 
@@ -681,7 +680,11 @@ class Reader(RasterioReader):
         # Same error as rasterio's `dataset.read()`.
         # NOTE: for GCPS datasets `self.dataset` is a WarpedVRT that can have an extra
         # alpha band which should not be reachable with user indexes.
-        validate_indexes(self.dataset, indexes)
+        count = getattr(self.dataset, "src_dataset", self.dataset).count
+        if invalid := [idx for idx in indexes if not 1 <= idx <= count]:
+            raise IndexError(
+                f"band index {invalid[0]} out of range (not in {tuple(range(1, count + 1))})"
+            )
 
         if out_shape is None:
             out_shape = (

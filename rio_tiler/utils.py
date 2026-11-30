@@ -511,23 +511,6 @@ def non_alpha_indexes(src_dst: DatasetReader | DatasetWriter | WarpedVRT) -> tup
     )
 
 
-def validate_indexes(
-    src_dst: DatasetReader | DatasetWriter | WarpedVRT,
-    indexes: Sequence[int],
-) -> None:
-    """Raise rasterio's IndexError if any index is out of the dataset's band range.
-
-    For a WarpedVRT, the range is the one of the source dataset so the alpha band
-    added with `add_alpha=True` is not reachable with user indexes.
-
-    """
-    count = src_dst.src_dataset.count if isinstance(src_dst, WarpedVRT) else src_dst.count
-    if invalid := [idx for idx in indexes if not 1 <= idx <= count]:
-        raise IndexError(
-            f"band index {invalid[0]} out of range (not in {tuple(range(1, count + 1))})"
-        )
-
-
 def linear_rescale(
     image: numpy.ndarray,
     in_range: IntervalTuple,
