@@ -1,6 +1,8 @@
 
 # Unreleased
 
+* fix: correctly handle integer arrays without nodata in `XarrayReader` reprojection by casting to float and preserving valid 255 values (https://github.com/cogeotiff/rio-tiler/pull/1094)
+
 ## 9.4.14 (2026-11-20)
 
 * fix: allow `ssl.SSLContext` in `STACReader` `fetch_options` (https://github.com/cogeotiff/rio-tiler/pull/1071)
