@@ -2734,7 +2734,7 @@
   <span class="md-ellipsis">
     
   
-    Anatomy of a tile request: COG vs GeoZarr
+    Anatomy of a tile request: COG and GeoZarr
   
 
     
@@ -3089,7 +3089,7 @@ now warp in a single pass and pick overviews with GDAL's rule.</p>
           
           <li class="md-meta__item">
             
-              12 min read
+              13 min read
             
           </li>
         
@@ -3099,7 +3099,13 @@ now warp in a single pass and pick overviews with GDAL's rule.</p>
     </div>
   </header>
   <div class="md-post__content md-typeset">
-    <h2 id="anatomy-of-a-tile-request-cog-vs-geozarr"><a class="toclink" href="../../2026/11/19/anatomy-of-a-tile-request-cog-vs-geozarr/">Anatomy of a tile request: COG vs GeoZarr</a></h2>
+    <h2 id="anatomy-of-a-tile-request-cog-and-geozarr"><a class="toclink" href="../../2026/11/19/anatomy-of-a-tile-request-cog-vs-geozarr/">Anatomy of a tile request: COG and GeoZarr</a></h2>
+<div class="admonition warning">
+<p class="admonition-title">Disclaimer</p>
+<p>This post is <strong>not</strong> meant to show which format is best. It describes what happens
+when rio-tiler reads one tile from each format with these specific datasets. Results depend
+on how each file was produced (chunking, compression, layout) and on the use case.</p>
+</div>
 <p>What happens on the wire when rio-tiler serves one <code>256×256</code> web-map tile
 from the same Sentinel-2 band (B04, red), stored as a COG and as a GeoZarr.</p>
 

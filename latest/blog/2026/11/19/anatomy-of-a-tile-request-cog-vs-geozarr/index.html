@@ -25,7 +25,7 @@
     
     
       
-        <title>Anatomy of a tile request: COG vs GeoZarr - rio-tiler</title>
+        <title>Anatomy of a tile request: COG and GeoZarr - rio-tiler</title>
       
     
     
@@ -78,7 +78,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#anatomy-of-a-tile-request-cog-vs-geozarr" class="md-skip">
+        <a href="#anatomy-of-a-tile-request-cog-and-geozarr" class="md-skip">
           Skip to content
         </a>
       
@@ -118,7 +118,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Anatomy of a tile request: COG vs GeoZarr
+              Anatomy of a tile request: COG and GeoZarr
             
           </span>
         </div>
@@ -2736,7 +2736,7 @@
   <span class="md-ellipsis">
     
   
-    Anatomy of a tile request: COG vs GeoZarr
+    Anatomy of a tile request: COG and GeoZarr
   
 
     
@@ -3252,7 +3252,7 @@
                       <li class="md-nav__item">
                         <div class="md-nav__link">
                           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M15 13h1.5v2.82l2.44 1.41-.75 1.3L15 16.69zm4-5H5v11h4.67c-.43-.91-.67-1.93-.67-3a7 7 0 0 1 7-7c1.07 0 2.09.24 3 .67zM5 21a2 2 0 0 1-2-2V5c0-1.11.89-2 2-2h1V1h2v2h8V1h2v2h1a2 2 0 0 1 2 2v6.1c1.24 1.26 2 2.99 2 4.9a7 7 0 0 1-7 7c-1.91 0-3.64-.76-4.9-2zm11-9.85A4.85 4.85 0 0 0 11.15 16c0 2.68 2.17 4.85 4.85 4.85A4.85 4.85 0 0 0 20.85 16c0-2.68-2.17-4.85-4.85-4.85"/></svg>
-                          <time datetime="2026-11-30 00:00:00+00:00" class="md-ellipsis">November 30, 2026</time>
+                          <time datetime="2026-12-01 00:00:00+00:00" class="md-ellipsis">December 1, 2026</time>
                         </div>
                       </li>
                     
@@ -3274,7 +3274,7 @@
                           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 20a8 8 0 0 0 8-8 8 8 0 0 0-8-8 8 8 0 0 0-8 8 8 8 0 0 0 8 8m0-18a10 10 0 0 1 10 10 10 10 0 0 1-10 10C6.47 22 2 17.5 2 12A10 10 0 0 1 12 2m.5 5v5.25l4.5 2.67-.75 1.23L11 13V7z"/></svg>
                           <span class="md-ellipsis">
                             
-                              12 min read
+                              13 min read
                             
                           </span>
                         </div>
@@ -3301,7 +3301,13 @@
   
 
 
-<h1 id="anatomy-of-a-tile-request-cog-vs-geozarr">Anatomy of a tile request: COG vs GeoZarr<a class="headerlink" href="#anatomy-of-a-tile-request-cog-vs-geozarr" title="Permanent link">&para;</a></h1>
+<h1 id="anatomy-of-a-tile-request-cog-and-geozarr">Anatomy of a tile request: COG and GeoZarr<a class="headerlink" href="#anatomy-of-a-tile-request-cog-and-geozarr" title="Permanent link">&para;</a></h1>
+<div class="admonition warning">
+<p class="admonition-title">Disclaimer</p>
+<p>This post is <strong>not</strong> meant to show which format is best. It describes what happens
+when rio-tiler reads one tile from each format with these specific datasets. Results depend
+on how each file was produced (chunking, compression, layout) and on the use case.</p>
+</div>
 <p>What happens on the wire when rio-tiler serves one <code>256×256</code> web-map tile
 from the same Sentinel-2 band (B04, red), stored as a COG and as a GeoZarr.</p>
 <!-- more -->
@@ -3489,11 +3495,13 @@ one cold store per request, every byte range recorded.</p>
 <img alt="Bytes per tile" src="../../../../img/cog_vs_geozarr/bytes_per_tile_dark.svg#only-dark" /></p>
 <ul>
 <li>COG metadata is 32 KB; Zarr's is 215 KB (it describes 81 arrays, we use 1).</li>
-<li>From z14 to z10, <strong>Zarr downloads about half the bytes of the COG</strong> (0.5–0.9 MB vs
+<li>From z14 to z10, <strong>this GeoZarr downloads about half the bytes of this COG</strong> (0.5–0.9 MB vs
   0.8–1.6 MB): both store <code>uint16</code>, but the 244² / 183² inner chunks fit the tile much more
-  tightly than 1024² blocks, even with the coalescing over-read.</li>
+  tightly than 1024² blocks, even with the coalescing over-read. Block size is chosen when
+  the file is written: a COG can also use 256² or 512² blocks, and a Zarr can use bigger chunks.</li>
 <li>At z9 it is the other way around: the COG reads one block of its ×16 overview (407 KB),
-  while Zarr reads the whole <code>r120m</code> array (676 KB) in one coalesced GET.</li>
+  while Zarr reads the whole <code>r120m</code> array (676 KB) in one coalesced GET. This comes from the
+  levels each pyramid has (×16 vs <code>r120m</code>), which the producer also chooses.</li>
 </ul>
 <hr />
 <h3 id="time">Time<a class="headerlink" href="#time" title="Permanent link">&para;</a></h3>
@@ -3647,8 +3655,9 @@ read per band, then one data read per band.</p>
 <img alt="Bytes per 3-band tile" src="../../../../img/cog_vs_geozarr/multiband_bytes_dark.svg#only-dark" /></p>
 <ul>
 <li>Metadata: COG = 2.7 KB STAC Item + 3 × 32 KB headers; GeoZarr = one 215 KB <code>zarr.json</code> + 3 shard indexes.</li>
-<li><strong>GeoZarr downloads ~2.3× fewer bytes</strong> (1.0–2.1 MB vs 2.4–4.8 MB). COG bytes are ~3× the
-  single-band numbers (z14: 3 × 1.6 MB ≈ 4.7 MB); GeoZarr grows less than 3× because
+<li><strong>This GeoZarr downloads ~2.3× fewer bytes</strong> (1.0–2.1 MB vs 2.4–4.8 MB), mostly because of
+  its smaller chunks (see the single-band section: block size is chosen when the file is
+  written). COG bytes are ~3× the single-band numbers (z14: 3 × 1.6 MB ≈ 4.7 MB); GeoZarr grows less than 3× because
   <code>zarr.json</code> is paid only once (z14: 0.83 MB → 1.99 MB).</li>
 </ul>
 <h3 id="time_1">Time<a class="headerlink" href="#time_1" title="Permanent link">&para;</a></h3>
@@ -3698,7 +3707,9 @@ read per band, then one data read per band.</p>
 <p><img alt="Time per 3-band tile" src="../../../../img/cog_vs_geozarr/multiband_time.svg#only-light" />
 <img alt="Time per 3-band tile" src="../../../../img/cog_vs_geozarr/multiband_time_dark.svg#only-dark" /></p>
 <ul>
-<li><strong>GeoZarr is 3–11% faster</strong> (1.56–1.77 s vs 1.65–1.90 s), with the same number of round trips.</li>
+<li>GeoZarr totals are 3–11% lower (1.56–1.77 s vs 1.65–1.90 s), with the same number of round trips.
+  From a laptop this gap is small, and like the single-band timings it should be measured
+  again from <code>us-east-1</code> before drawing conclusions.</li>
 <li>COG <strong>opens</strong> faster (2.7 KB STAC Item vs 215 KB <code>zarr.json</code>, ~490 vs ~780 ms), but
   its <strong>tile</strong> step is ~360–490 ms slower: it downloads more than twice the bytes, and with
   one store per file each band's first request opens a new HTTPS connection, while the
@@ -3710,8 +3721,8 @@ read per band, then one data read per band.</p>
 <thead>
 <tr>
 <th></th>
-<th>COG</th>
-<th>GeoZarr (sharded)</th>
+<th>This COG</th>
+<th>This GeoZarr (sharded)</th>
 </tr>
 </thead>
 <tbody>
@@ -3751,10 +3762,12 @@ read per band, then one data read per band.</p>
 <li><strong>Round trips</strong>: COG has the block index in its header → 2 trips.
   A sharded Zarr needs to read the shard index first → 3 trips.
   Caching shard indexes (like the header) would bring Zarr down to 2 trips.</li>
-<li><strong>Bytes</strong>: with the same <code>uint16</code> storage, small inner chunks pay off — about half the
-  bytes of the COG's 1024² blocks at high zoom, even though coalescing over Morton-ordered
-  chunks still downloads chunks the tile doesn't need. At low zoom, a level picked finer
-  than the COG's overview can cost more (z9).</li>
+<li><strong>Bytes</strong>: this depends on how the files were written, not on the format. With the same
+  <code>uint16</code> storage, this GeoZarr's 244² / 183² inner chunks download about half the bytes of
+  this COG's 1024² blocks at high zoom, even though coalescing over Morton-ordered chunks still
+  downloads chunks the tile doesn't need. Both formats let you pick the block or chunk size.
+  At low zoom, the available pyramid levels matter: here a level finer than the COG's
+  overview costs more (z9).</li>
 <li><strong>Metadata</strong>: consolidated <code>zarr.json</code> pays off when reading several bands
   or levels from the same store — and costs extra (~210 ms here) for a single-band tile.</li>
 <li><strong>Several bands</strong>: the round trips don't grow with the number of bands (bands are read
@@ -3795,6 +3808,15 @@ read per band, then one data read per band.</p>
 <p>Versions: zarr-python 3.4.2, cast-value-rs 0.5.1, async-geotiff 0.5.1, obstore 0.12.1, measured 2026-11-27.</p>
 <hr />
 <h2 id="updates">Updates<a class="headerlink" href="#updates" title="Permanent link">&para;</a></h2>
+<div class="admonition info">
+<p class="admonition-title">Updated on 2026-12-01: disclaimer</p>
+<p>Added a disclaimer at the top: this post describes what happens on the wire for these two
+datasets, and is not meant to show which format is best. The title now says "COG and
+GeoZarr" instead of "COG vs GeoZarr", the takeaways table says "This COG" / "This GeoZarr",
+and the 3-band timing result now carries the same laptop caveat as the single-band one.
+The byte comparisons now say that block/chunk size and pyramid levels are chosen when the
+files are written, not set by the format. No numbers changed.</p>
+</div>
 <div class="admonition info">
 <p class="admonition-title">Updated on 2026-11-30: file sizes split by level</p>
 <p>Thanks to a reader who pointed out that the dataset table compared a whole COG pyramid
