@@ -1,14 +1,21 @@
 ---
 date:
   created: 2026-11-19
-  updated: 2026-11-30
+  updated: 2026-12-01
 authors:
   - vincentsarago
 categories:
   - Benchmarks
+slug: anatomy-of-a-tile-request-cog-vs-geozarr
 ---
 
-# Anatomy of a tile request: COG vs GeoZarr
+# Anatomy of a tile request: COG and GeoZarr
+
+!!! warning "Disclaimer"
+
+    This post is **not** meant to show which format is best. It describes what happens
+    when rio-tiler reads one tile from each format with these specific datasets. Results depend
+    on how each file was produced (chunking, compression, layout) and on the use case.
 
 What happens on the wire when rio-tiler serves one `256×256` web-map tile
 from the same Sentinel-2 band (B04, red), stored as a COG and as a GeoZarr.
@@ -150,11 +157,13 @@ COG "1 + 4" means the header, then one call with 4 block ranges.
 ![Bytes per tile](img/cog_vs_geozarr/bytes_per_tile_dark.svg#only-dark)
 
 - COG metadata is 32 KB; Zarr's is 215 KB (it describes 81 arrays, we use 1).
-- From z14 to z10, **Zarr downloads about half the bytes of the COG** (0.5–0.9 MB vs
+- From z14 to z10, **this GeoZarr downloads about half the bytes of this COG** (0.5–0.9 MB vs
   0.8–1.6 MB): both store `uint16`, but the 244² / 183² inner chunks fit the tile much more
-  tightly than 1024² blocks, even with the coalescing over-read.
+  tightly than 1024² blocks, even with the coalescing over-read. Block size is chosen when
+  the file is written: a COG can also use 256² or 512² blocks, and a Zarr can use bigger chunks.
 - At z9 it is the other way around: the COG reads one block of its ×16 overview (407 KB),
-  while Zarr reads the whole `r120m` array (676 KB) in one coalesced GET.
+  while Zarr reads the whole `r120m` array (676 KB) in one coalesced GET. This comes from the
+  levels each pyramid has (×16 vs `r120m`), which the producer also chooses.
 
 ---
 
@@ -248,8 +257,9 @@ read per band, then one data read per band.
 ![Bytes per 3-band tile](img/cog_vs_geozarr/multiband_bytes_dark.svg#only-dark)
 
 - Metadata: COG = 2.7 KB STAC Item + 3 × 32 KB headers; GeoZarr = one 215 KB `zarr.json` + 3 shard indexes.
-- **GeoZarr downloads ~2.3× fewer bytes** (1.0–2.1 MB vs 2.4–4.8 MB). COG bytes are ~3× the
-  single-band numbers (z14: 3 × 1.6 MB ≈ 4.7 MB); GeoZarr grows less than 3× because
+- **This GeoZarr downloads ~2.3× fewer bytes** (1.0–2.1 MB vs 2.4–4.8 MB), mostly because of
+  its smaller chunks (see the single-band section: block size is chosen when the file is
+  written). COG bytes are ~3× the single-band numbers (z14: 3 × 1.6 MB ≈ 4.7 MB); GeoZarr grows less than 3× because
   `zarr.json` is paid only once (z14: 0.83 MB → 1.99 MB).
 
 ### Time
@@ -265,7 +275,9 @@ read per band, then one data read per band.
 ![Time per 3-band tile](img/cog_vs_geozarr/multiband_time.svg#only-light)
 ![Time per 3-band tile](img/cog_vs_geozarr/multiband_time_dark.svg#only-dark)
 
-- **GeoZarr is 3–11% faster** (1.56–1.77 s vs 1.65–1.90 s), with the same number of round trips.
+- GeoZarr totals are 3–11% lower (1.56–1.77 s vs 1.65–1.90 s), with the same number of round trips.
+  From a laptop this gap is small, and like the single-band timings it should be measured
+  again from `us-east-1` before drawing conclusions.
 - COG **opens** faster (2.7 KB STAC Item vs 215 KB `zarr.json`, ~490 vs ~780 ms), but
   its **tile** step is ~360–490 ms slower: it downloads more than twice the bytes, and with
   one store per file each band's first request opens a new HTTPS connection, while the
@@ -275,7 +287,7 @@ read per band, then one data read per band.
 
 ## Takeaways
 
-| | COG | GeoZarr (sharded) |
+| | This COG | This GeoZarr (sharded) |
 |---|---|---|
 | metadata request | 32 KB, one file | 215 KB, whole hierarchy |
 | dependent round trips | 2 | 3 (index lives in the shard) |
@@ -287,10 +299,12 @@ read per band, then one data read per band.
 - **Round trips**: COG has the block index in its header → 2 trips.
   A sharded Zarr needs to read the shard index first → 3 trips.
   Caching shard indexes (like the header) would bring Zarr down to 2 trips.
-- **Bytes**: with the same `uint16` storage, small inner chunks pay off — about half the
-  bytes of the COG's 1024² blocks at high zoom, even though coalescing over Morton-ordered
-  chunks still downloads chunks the tile doesn't need. At low zoom, a level picked finer
-  than the COG's overview can cost more (z9).
+- **Bytes**: this depends on how the files were written, not on the format. With the same
+  `uint16` storage, this GeoZarr's 244² / 183² inner chunks download about half the bytes of
+  this COG's 1024² blocks at high zoom, even though coalescing over Morton-ordered chunks still
+  downloads chunks the tile doesn't need. Both formats let you pick the block or chunk size.
+  At low zoom, the available pyramid levels matter: here a level finer than the COG's
+  overview costs more (z9).
 - **Metadata**: consolidated `zarr.json` pays off when reading several bands
   or levels from the same store — and costs extra (~210 ms here) for a single-band tile.
 - **Several bands**: the round trips don't grow with the number of bands (bands are read
@@ -337,6 +351,15 @@ Versions: zarr-python 3.4.2, cast-value-rs 0.5.1, async-geotiff 0.5.1, obstore 0
 ---
 
 ## Updates
+
+!!! info "Updated on 2026-12-01: disclaimer"
+
+    Added a disclaimer at the top: this post describes what happens on the wire for these two
+    datasets, and is not meant to show which format is best. The title now says "COG and
+    GeoZarr" instead of "COG vs GeoZarr", the takeaways table says "This COG" / "This GeoZarr",
+    and the 3-band timing result now carries the same laptop caveat as the single-band one.
+    The byte comparisons now say that block/chunk size and pyramid levels are chosen when the
+    files are written, not set by the format. No numbers changed.
 
 !!! info "Updated on 2026-11-30: file sizes split by level"
 
