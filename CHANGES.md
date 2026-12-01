@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* fix xarray reader to correctly handle integer arrays without nodata by casting to float and preserving valid 255 values
 * fix `rio_tiler._warp.warp` to accept only dst_crs option.
 * fix band indexes validation: all readers raise `IndexError` (with `band index {idx} out of range`) for out of range indexes
 * **breaking** `rio_tiler.io.xarray.XarrayReader` raises `IndexError` instead of `AssertionError`/`ValueError` for invalid indexes
