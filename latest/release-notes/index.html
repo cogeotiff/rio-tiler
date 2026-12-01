@@ -8422,6 +8422,7 @@
 <h1 id="release-notes">Release Notes<a class="headerlink" href="#release-notes" title="Permanent link">&para;</a></h1>
 <h2 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
 <ul>
+<li>fix xarray reader to correctly handle integer arrays without nodata by casting to float and preserving valid 255 values</li>
 <li>fix <code>rio_tiler._warp.warp</code> to accept only dst_crs option.</li>
 <li>fix band indexes validation: all readers raise <code>IndexError</code> (with <code>band index {idx} out of range</code>) for out of range indexes</li>
 <li><strong>breaking</strong> <code>rio_tiler.io.xarray.XarrayReader</code> raises <code>IndexError</code> instead of <code>AssertionError</code>/<code>ValueError</code> for invalid indexes</li>
