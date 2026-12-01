@@ -192,6 +192,70 @@ def test_warp_masked_pixels_propagate():
     assert not out.array.mask[:, 32:, 32:].all()
 
 
+def test_warp_default_bounds():
+    """dst_bounds defaults to the image bounds in dst_crs."""
+    img = _make_gradient_image(64, 64, WGS84, WGS84_BOUNDS)
+
+    # same CRS: image bounds
+    out = warp(img, dst_crs=WGS84, dst_width=32, dst_height=32)
+    assert out.bounds == WGS84_BOUNDS
+    assert out.crs == WGS84
+    assert out.array.shape == (1, 32, 32)
+
+    # different CRS: image bounds transformed to dst_crs
+    out = warp(img, dst_crs=WEB_MERCATOR, dst_width=32, dst_height=32)
+    expected = transform_bounds(WGS84, WEB_MERCATOR, *WGS84_BOUNDS, densify_pts=21)
+    numpy.testing.assert_allclose(out.bounds, expected)
+    assert out.crs == WEB_MERCATOR
+
+    # same output as passing the bounds explicitly
+    out_explicit = warp(
+        img, dst_crs=WEB_MERCATOR, dst_bounds=expected, dst_width=32, dst_height=32
+    )
+    numpy.testing.assert_array_equal(out.array, out_explicit.array)
+
+
+def test_warp_default_size():
+    """dst_width/dst_height default to the image resolution in dst_crs."""
+    img = _make_gradient_image(64, 32, WGS84, WGS84_BOUNDS)
+
+    # same CRS: image size
+    out = warp(img, dst_crs=WGS84)
+    assert out.array.shape == (1, 32, 64)
+    assert out.bounds == WGS84_BOUNDS
+
+    # only one dimension: the other follows the bounds aspect ratio (2:1 here)
+    bounds = (-10.0, 40.0, 10.0, 50.0)
+    assert warp(img, dst_crs=WGS84, dst_bounds=bounds, dst_width=100).array.shape == (
+        1,
+        50,
+        100,
+    )
+    assert warp(img, dst_crs=WGS84, dst_bounds=bounds, dst_height=10).array.shape == (
+        1,
+        10,
+        20,
+    )
+
+    # different CRS: native resolution in dst_crs (like WarpedVRT)
+    out = warp(img, dst_crs=WEB_MERCATOR)
+    with MemoryFile() as memfile:
+        with memfile.open(
+            driver="GTiff",
+            dtype="uint8",
+            width=64,
+            height=32,
+            count=1,
+            crs=WGS84,
+            transform=rasterio_from_bounds(*WGS84_BOUNDS, 64, 32),
+        ):
+            pass
+
+        with memfile.open() as ds:
+            with WarpedVRT(ds, crs=WEB_MERCATOR) as vrt:
+                assert out.array.shape == (1, vrt.height, vrt.width)
+
+
 # ---------------------------------------------------------------------------
 # Comparison tests: warp() vs WarpedVRT
 #
