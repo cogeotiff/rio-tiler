@@ -2756,6 +2756,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#9415-2026-12-01" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9.4.15 (2026-12-01)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9414-2026-11-20" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9.4.14 (2026-11-20)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#9413-2026-11-02" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5812,6 +5834,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#9415-2026-12-01" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9.4.15 (2026-12-01)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9414-2026-11-20" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9.4.14 (2026-11-20)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#9413-2026-11-02" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8524,6 +8568,16 @@
 <li><code>geotiff</code> and <code>zarr</code> readers return a <code>rasterio.crs.CRS</code> as output <code>crs</code> when <code>dst_crs</code> is a string</li>
 <li>use <code>@</code> instead of <code>*</code> for affine matrix multiplication</li>
 <li>compute cumulative weights in <code>float64</code> in <code>rio_tiler.utils._weighted_quantiles</code> (wrong <code>median</code>/<code>percentile_*</code> with <code>float32</code> coverage arrays, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/cogeotiff/rio-tiler/issues/1045" title="GitHub Issue: cogeotiff/rio-tiler #1045">cogeotiff/rio-tiler#1045</a>)</li>
+</ul>
+<h2 id="9415-2026-12-01">9.4.15 (2026-12-01)<a class="headerlink" href="#9415-2026-12-01" title="Permanent link">&para;</a></h2>
+<ul>
+<li>fix: correctly handle integer arrays without nodata in <code>XarrayReader</code> reprojection by casting to float and preserving valid 255 values (<a class="magiclink magiclink-github magiclink-pull" href="https://github.com/cogeotiff/rio-tiler/pull/1094" title="GitHub Pull Request: cogeotiff/rio-tiler #1094">cogeotiff/rio-tiler!1094</a>)</li>
+</ul>
+<h2 id="9414-2026-11-20">9.4.14 (2026-11-20)<a class="headerlink" href="#9414-2026-11-20" title="Permanent link">&para;</a></h2>
+<ul>
+<li>fix: allow <code>ssl.SSLContext</code> in <code>STACReader</code> <code>fetch_options</code> (<a class="magiclink magiclink-github magiclink-pull" href="https://github.com/cogeotiff/rio-tiler/pull/1071" title="GitHub Pull Request: cogeotiff/rio-tiler #1071">cogeotiff/rio-tiler!1071</a>)</li>
+<li>perf: skip the dataset mask read in <code>rio_tiler.reader.read</code> when the mask only comes from the nodata value (the mask is re-created from the data), avoiding full-resolution mask reads through <code>WarpedVRT</code> (<a class="magiclink magiclink-github magiclink-pull" href="https://github.com/cogeotiff/rio-tiler/pull/1074" title="GitHub Pull Request: cogeotiff/rio-tiler #1074">cogeotiff/rio-tiler!1074</a>)</li>
+<li>feat: emit a <code>ZoomOutsideNativeRangeWarning</code> in <code>Reader.tile()</code> when the tile zoom is below the dataset <code>minzoom</code> (output is resampled beyond the coarsest overview and the read can be slow) (<a class="magiclink magiclink-github magiclink-pull" href="https://github.com/cogeotiff/rio-tiler/pull/1074" title="GitHub Pull Request: cogeotiff/rio-tiler #1074">cogeotiff/rio-tiler!1074</a>)</li>
 </ul>
 <h2 id="9413-2026-11-02">9.4.13 (2026-11-02)<a class="headerlink" href="#9413-2026-11-02" title="Permanent link">&para;</a></h2>
 <ul>
