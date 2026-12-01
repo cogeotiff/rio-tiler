@@ -1150,3 +1150,41 @@ def test_xarray_reader_nodata_option():
             assert img.array.mask[0, 0, 0]  # the top left pixel should be masked
             assert not img.array.mask[0, 50, 100]  # pixel 50,100 shouldn't be masked
             assert dst.input.rio.nodata is None
+
+
+def test_xarray_reader_issue1091():
+    """https://github.com/cogeotiff/rio-tiler/issues/1091"""
+    data = numpy.zeros((3, 16, 16), dtype=numpy.uint8)
+    data[0, 0:5, 0:5] = 255
+    da = xarray.DataArray(
+        data,
+        dims=("band", "y", "x"),
+        coords={
+            "band": [1, 2, 3],
+            "y": numpy.linspace(48.0, 40.0, 16),
+            "x": numpy.linspace(-116.0, -108.0, 16),
+        },
+    ).rio.write_crs("EPSG:4326")
+
+    with XarrayReader(input=da, options={}) as dst:
+        info = dst.info()
+        assert info.height == 16
+        assert info.width == 16
+        assert info.count == 3
+        assert info.nodata_type == "None"
+        assert info.dtype == "uint8"
+
+        img = dst.preview()
+        assert img.array.shape[0] == 3  # should have 3 bands
+        assert img.nodata is None
+        assert img.array[0, 0, 0] == 255
+        assert img.array[0, -1, -1] == 0
+        assert numpy.unique(img.array.mask) == numpy.array([False])
+
+        # reproject the data in a second step
+        imgr = img.reproject("EPSG:3857")
+
+        # compare rioxarray reprojected array with our reprojected array
+        img = dst.preview(dst_crs="EPSG:3857")
+        numpy.testing.assert_array_equal(imgr.array.data, img.array.data)
+        numpy.testing.assert_array_equal(imgr.array.mask[0], img.array.mask[0])

@@ -378,6 +378,8 @@ class XarrayReader(BaseReader):
         elif (nodata := self.options.get("nodata")) is not None:
             da = da.rio.write_nodata(nodata)
 
+        nodata = da.rio.nodata
+
         # Forward valid_min/valid_max to the ImageData object
         minv, maxv = da.attrs.get("valid_min"), da.attrs.get("valid_max")
         stats = None
@@ -461,11 +463,10 @@ class XarrayReader(BaseReader):
             shape=(height, width),
             transform=from_bounds(w, s, e, n, width, height),
             resampling=Resampling[reproject_method],
-            nodata=nodata,
         )
 
         arr = da.to_masked_array()
-        arr.mask |= arr.data == da.rio.nodata
+        arr.mask |= arr.data == nodata
         if out_dtype:
             arr = arr.astype(out_dtype)
 
@@ -480,7 +481,7 @@ class XarrayReader(BaseReader):
             crs=da.rio.crs,
             dataset_statistics=stats,
             band_descriptions=band_descriptions,
-            nodata=da.rio.nodata,
+            nodata=nodata,
         )
 
     def preview(  # noqa: C901
@@ -522,6 +523,8 @@ class XarrayReader(BaseReader):
             da = da.rio.write_nodata(nodata)
         elif (nodata := self.options.get("nodata")) is not None:
             da = da.rio.write_nodata(nodata)
+
+        nodata = da.rio.nodata
 
         if dst_crs and dst_crs != self.crs:
             src_width = da.rio.width
@@ -579,7 +582,6 @@ class XarrayReader(BaseReader):
                 shape=(h, w),
                 transform=dst_transform,
                 resampling=Resampling[reproject_method],
-                nodata=nodata,
             )
 
         # Forward valid_min/valid_max to the ImageData object
@@ -604,7 +606,7 @@ class XarrayReader(BaseReader):
             crs=da.rio.crs,
             dataset_statistics=stats,
             band_descriptions=band_descriptions,
-            nodata=da.rio.nodata,
+            nodata=nodata,
         )
 
         height, width = output_size(
