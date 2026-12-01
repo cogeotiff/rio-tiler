@@ -1154,6 +1154,7 @@ def test_xarray_reader_nodata_option():
 
 def test_xarray_reader_issue1091():
     """https://github.com/cogeotiff/rio-tiler/issues/1091"""
+    # Multi band dataset
     data = numpy.zeros((3, 16, 16), dtype=numpy.uint8)
     data[0, 0:5, 0:5] = 255
     da = xarray.DataArray(
@@ -1188,3 +1189,59 @@ def test_xarray_reader_issue1091():
         img = dst.preview(dst_crs="EPSG:3857")
         numpy.testing.assert_array_equal(imgr.array.data, img.array.data)
         numpy.testing.assert_array_equal(imgr.array.mask[0], img.array.mask[0])
+
+    # Single band dataset
+    data = numpy.zeros((1, 16, 16), dtype=numpy.uint8)
+    data[0, 0:5, 0:5] = 255
+    da = xarray.DataArray(
+        data,
+        dims=("band", "y", "x"),
+        coords={
+            "band": [1],
+            "y": numpy.linspace(48.0, 40.0, 16),
+            "x": numpy.linspace(-116.0, -108.0, 16),
+        },
+    ).rio.write_crs("EPSG:4326")
+
+    with XarrayReader(input=da, options={}) as dst:
+        info = dst.info()
+        assert info.height == 16
+        assert info.width == 16
+        assert info.count == 1
+        assert info.nodata_type == "None"
+        assert info.dtype == "uint8"
+
+        img = dst.preview()
+        assert img.array.shape[0] == 1  # should have 1 bands
+        assert img.nodata is None
+        assert img.array[0, 0, 0] == 255
+        assert img.array[0, -1, -1] == 0
+        assert numpy.unique(img.array.mask) == numpy.array([False])
+
+        # reproject the data in a second step
+        imgr = img.reproject("EPSG:3857")
+
+        # compare rioxarray reprojected array with our reprojected array
+        img = dst.preview(dst_crs="EPSG:3857")
+        numpy.testing.assert_array_equal(imgr.array.data, img.array.data)
+        numpy.testing.assert_array_equal(imgr.array.mask[0], img.array.mask[0])
+
+    # Tile Method
+    with XarrayReader(input=da, options={}) as dst:
+        # Tile covering the top-left corner of the dataset
+        img = dst.tile(5, 11, 5)
+        assert img.nodata is None
+        assert img.array.dtype == numpy.uint8
+
+        # outside the dataset footprint
+        assert img.array.mask[0, 0, 0]
+        assert img.mask[0, 0] == 0
+
+        # valid 255 pixel (not converted to 254)
+        assert not img.array.mask[0, 50, 200]
+        assert img.array[0, 50, 200] == 255
+        assert img.mask[50, 200] == 255
+
+        # valid 0 pixel
+        assert not img.array.mask[0, -1, -1]
+        assert img.array[0, -1, -1] == 0

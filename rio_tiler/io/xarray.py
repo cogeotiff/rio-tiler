@@ -458,6 +458,18 @@ class XarrayReader(BaseReader):
             max_size=max_size,
         )
 
+        # Without nodata, rioxarray fills integer arrays with a dtype default
+        # value (e.g 255 for uint8) which collides with valid data. Casting
+        # to float makes rioxarray use NaN instead.
+        # ref: https://github.com/cogeotiff/rio-tiler/issues/1091
+        src_dtype = da.dtype
+        if (
+            nodata is None
+            and numpy.issubdtype(src_dtype, numpy.integer)
+            and src_dtype.itemsize <= 4
+        ):
+            da = da.astype("float32" if src_dtype.itemsize <= 2 else "float64")
+
         da = da.rio.reproject(
             dst_crs,
             shape=(height, width),
@@ -466,6 +478,13 @@ class XarrayReader(BaseReader):
         )
 
         arr = da.to_masked_array()
+        if arr.dtype != src_dtype:
+            info = numpy.iinfo(src_dtype)
+            arr = numpy.ma.MaskedArray(
+                numpy.clip(arr.filled(0).round(), info.min, info.max).astype(src_dtype),
+                mask=arr.mask,
+            )
+
         arr.mask |= arr.data == nodata
         if out_dtype:
             arr = arr.astype(out_dtype)
@@ -525,6 +544,7 @@ class XarrayReader(BaseReader):
             da = da.rio.write_nodata(nodata)
 
         nodata = da.rio.nodata
+        src_dtype = da.dtype
 
         if dst_crs and dst_crs != self.crs:
             src_width = da.rio.width
@@ -577,6 +597,18 @@ class XarrayReader(BaseReader):
             dst_transform, w, h = calculate_default_transform(
                 self.crs, dst_crs, src_width, src_height, *src_bounds
             )
+
+            # Without nodata, rioxarray fills integer arrays with a dtype default
+            # value (e.g 255 for uint8) which collides with valid data. Casting
+            # to float makes rioxarray use NaN instead.
+            # ref: https://github.com/cogeotiff/rio-tiler/issues/1091
+            if (
+                nodata is None
+                and numpy.issubdtype(src_dtype, numpy.integer)
+                and src_dtype.itemsize <= 4
+            ):
+                da = da.astype("float32" if src_dtype.itemsize <= 2 else "float64")
+
             da = da.rio.reproject(
                 dst_crs,
                 shape=(h, w),
@@ -591,9 +623,16 @@ class XarrayReader(BaseReader):
             stats = ((minv, maxv),) * da.rio.count
 
         arr = da.to_masked_array()
+        if arr.dtype != src_dtype:
+            info = numpy.iinfo(src_dtype)
+            arr = numpy.ma.MaskedArray(
+                numpy.clip(arr.filled(0).round(), info.min, info.max).astype(src_dtype),
+                mask=arr.mask,
+            )
+
         if out_dtype:
             arr = cast(numpy.ma.MaskedArray, arr.astype(out_dtype))
-        arr.mask |= arr.data == da.rio.nodata
+        arr.mask |= arr.data == nodata
 
         output_bounds = da.rio._unordered_bounds()
         if output_bounds[1] > output_bounds[3] and da.rio.transform().e > 0:
