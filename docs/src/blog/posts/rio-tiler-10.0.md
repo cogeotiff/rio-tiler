@@ -1,17 +1,20 @@
 ---
 date:
   created: 2026-11-27
+  updated: 2026-12-02
 authors:
   - vincentsarago
 categories:
   - Releases
-slug: rio-tiler-10-0-0a1
+slug: rio-tiler-10-0
 ---
 
-# rio-tiler 10.0.0a1: a pre-release
+# rio-tiler 10.0 is almost here
 
-rio-tiler `10.0.0a1` is out. It is the first **pre-release** of rio-tiler 10. The
-async-geotiff, zarr-python and async STAC readers leave `experimental`. zarr-python readers now use named
+rio-tiler 10 is almost ready, and pre-releases are available on PyPI. It brings many breaking
+changes and new features. We will keep this post up to date until `10.0.0` is out.
+
+The async-geotiff, zarr-python and async STAC readers leave `experimental`. zarr-python readers now use named
 dimensions, `ImageData` supports N-D data, and the readers that don't use GDAL's `WarpedVRT`
 now warp in a single pass and pick overviews with GDAL's rule.
 
@@ -21,17 +24,15 @@ now warp in a single pass and pick overviews with GDAL's rule.
 
     This post was written with the help of [Claude Code](https://claude.com/claude-code) (Anthropic).
 
-!!! warning "This is a pre-release"
+!!! warning "Pre-releases"
 
-    `10.0.0a1` is an **alpha**. The API can still change before `10.0.0`. Please don't pin it
+    The API can still change before `10.0.0`. Please don't pin pre-releases
     in production yet.
 
-    `pip` doesn't install pre-releases by default. To try it, ask for it:
+    `pip` doesn't install pre-releases by default. To try the latest one, ask for it:
 
     ```bash
     python -m pip install --pre rio-tiler
-    # or
-    python -m pip install "rio-tiler==10.0.0a1"
     ```
 
     Please test it with your code and tell us what breaks, in a
@@ -53,9 +54,15 @@ The changes that affect most users:
 - Mosaic readers no longer copy the first asset's `band_names` and `band_descriptions` to the
   output. The descriptions are in `metadata["band_descriptions"]`.
 - The zarr-python readers replace `indexes` with `sel`, and `band_names` with `coordinates`.
+- APIs deprecated in 9.x are removed: `MultiBandReader` (use `MultiBaseReader`),
+  `rio_tiler.experimental._zarr.ZarrReader`, the `lastbandhight` pixel selection alias and the
+  `chunk_size` option of `async_mosaic_reader`.
+- `MultiBaseReader` no longer drops the `asset_indexes` option. It is passed to the asset reader,
+  which raises a `TypeError`. Use `assets=[{"name": "asset", "indexes": [1, 2]}]` instead.
+- All readers raise `IndexError` for out-of-range band indexes.
 
-If you only use `rio_tiler.io.Reader` or `STACReader` with COGs, the first three points are
-probably all you need to check.
+If you only use `rio_tiler.io.Reader` or `STACReader` with COGs, the first three points and the
+`asset_indexes` change are probably all you need to check.
 
 The full list is in the [release notes](../../release-notes.md).
 
@@ -203,13 +210,32 @@ with `rio_tiler.io.Reader`.
   ([#1045](https://github.com/cogeotiff/rio-tiler/issues/1045)).
 - Warping no longer raises `ZeroDivisionError` when the source contains a pole and the output
   CRS is geographic.
+- `XarrayReader` handles integer arrays without nodata correctly: valid `255` values are no
+  longer masked.
 
 ---
 
 ## What's next
 
 We will publish more pre-releases until the API is stable, then `10.0.0`. Your feedback decides
-what changes before then. Please try `10.0.0a1`, read the
+what changes before then. Please try the latest pre-release, read the
 [migration guide](../../migrations/v10_migration.md), and
 [open an issue](https://github.com/cogeotiff/rio-tiler/issues/new/choose) if something is wrong
 or missing.
+
+---
+
+## Pre-releases
+
+| Version | Date | Changes |
+| --- | --- | --- |
+| `10.0.0b1` | 2026-12-02 | [10.0.0a1...10.0.0b1](https://github.com/cogeotiff/rio-tiler/compare/10.0.0a1...10.0.0b1) |
+| `10.0.0a1` | 2026-11-27 | [9.4.13...10.0.0a1](https://github.com/cogeotiff/rio-tiler/compare/9.4.13...10.0.0a1) |
+
+## Post updates
+
+- **2026-12-02** (`10.0.0b1`): the post now covers every pre-release, not only `10.0.0a1`.
+  Added the removed deprecated APIs (`MultiBandReader`, `ZarrReader`, `lastbandhight`,
+  `chunk_size`), the `asset_indexes` change, `IndexError` for out-of-range band indexes, and
+  the `XarrayReader` integer nodata fix.
+- **2026-11-27** (`10.0.0a1`): first version of the post.
