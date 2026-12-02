@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* feat(zarr): add support for `per-variable` `sel` option 
+
 ## [10.0.0b1](https://github.com/cogeotiff/rio-tiler/compare/10.0.0a1...10.0.0b1) (2026-12-02)
 
 * fix xarray reader to correctly handle integer arrays without nodata by casting to float and preserving valid 255 values

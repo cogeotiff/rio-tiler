@@ -89,7 +89,7 @@ ref: <https://gdal.org/en/stable/api/gdalwarp_cpp.html#_CPPv415GDALResampleAlg>
 """
 
 
-class AssetWithOptions(TypedDict, extra_items=True):  # type: ignore[call-arg]
+class AssetWithOptions(TypedDict, extra_items=Any):  # type: ignore[call-arg]
     """Asset with additional options."""
 
     name: str
