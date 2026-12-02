@@ -10,7 +10,7 @@
       
       
       
-        <link rel="canonical" href="https://cogeotiff.github.io/rio-tiler/latest/blog/2026/11/27/rio-tiler-10-0-0a1/">
+        <link rel="canonical" href="https://cogeotiff.github.io/rio-tiler/latest/blog/2026/11/27/rio-tiler-10-0/">
       
       
         <link rel="prev" href="../../19/anatomy-of-a-tile-request-cog-vs-geozarr/">
@@ -25,7 +25,7 @@
     
     
       
-        <title>rio-tiler 10.0.0a1: a pre-release - rio-tiler</title>
+        <title>rio-tiler 10.0 is almost here - rio-tiler</title>
       
     
     
@@ -78,7 +78,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#rio-tiler-1000a1-a-pre-release" class="md-skip">
+        <a href="#rio-tiler-100-is-almost-here" class="md-skip">
           Skip to content
         </a>
       
@@ -118,7 +118,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              rio-tiler 10.0.0a1: a pre-release
+              rio-tiler 10.0 is almost here
             
           </span>
         </div>
@@ -2708,7 +2708,7 @@
   <span class="md-ellipsis">
     
   
-    rio-tiler 10.0.0a1
+    rio-tiler 10.0
   
 
     
@@ -3111,6 +3111,28 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#pre-releases" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pre-releases
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#post-updates" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Post updates
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -3171,6 +3193,13 @@
                       </div>
                     </li>
                     
+                      <li class="md-nav__item">
+                        <div class="md-nav__link">
+                          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M15 13h1.5v2.82l2.44 1.41-.75 1.3L15 16.69zm4-5H5v11h4.67c-.43-.91-.67-1.93-.67-3a7 7 0 0 1 7-7c1.07 0 2.09.24 3 .67zM5 21a2 2 0 0 1-2-2V5c0-1.11.89-2 2-2h1V1h2v2h8V1h2v2h1a2 2 0 0 1 2 2v6.1c1.24 1.26 2 2.99 2 4.9a7 7 0 0 1-7 7c-1.91 0-3.64-.76-4.9-2zm11-9.85A4.85 4.85 0 0 0 11.15 16c0 2.68 2.17 4.85 4.85 4.85A4.85 4.85 0 0 0 20.85 16c0-2.68-2.17-4.85-4.85-4.85"/></svg>
+                          <time datetime="2026-12-02 00:00:00+00:00" class="md-ellipsis">December 2, 2026</time>
+                        </div>
+                      </li>
+                    
                     
                       <li class="md-nav__item">
                         <div class="md-nav__link">
@@ -3216,9 +3245,10 @@
   
 
 
-<h1 id="rio-tiler-1000a1-a-pre-release">rio-tiler 10.0.0a1: a pre-release<a class="headerlink" href="#rio-tiler-1000a1-a-pre-release" title="Permanent link">&para;</a></h1>
-<p>rio-tiler <code>10.0.0a1</code> is out. It is the first <strong>pre-release</strong> of rio-tiler 10. The
-async-geotiff, zarr-python and async STAC readers leave <code>experimental</code>. zarr-python readers now use named
+<h1 id="rio-tiler-100-is-almost-here">rio-tiler 10.0 is almost here<a class="headerlink" href="#rio-tiler-100-is-almost-here" title="Permanent link">&para;</a></h1>
+<p>rio-tiler 10 is almost ready, and pre-releases are available on PyPI. It brings many breaking
+changes and new features. We will keep this post up to date until <code>10.0.0</code> is out.</p>
+<p>The async-geotiff, zarr-python and async STAC readers leave <code>experimental</code>. zarr-python readers now use named
 dimensions, <code>ImageData</code> supports N-D data, and the readers that don't use GDAL's <code>WarpedVRT</code>
 now warp in a single pass and pick overviews with GDAL's rule.</p>
 <!-- more -->
@@ -3228,13 +3258,11 @@ now warp in a single pass and pick overviews with GDAL's rule.</p>
 <p>This post was written with the help of <a href="https://claude.com/claude-code">Claude Code</a> (Anthropic).</p>
 </div>
 <div class="admonition warning">
-<p class="admonition-title">This is a pre-release</p>
-<p><code>10.0.0a1</code> is an <strong>alpha</strong>. The API can still change before <code>10.0.0</code>. Please don't pin it
+<p class="admonition-title">Pre-releases</p>
+<p>The API can still change before <code>10.0.0</code>. Please don't pin pre-releases
 in production yet.</p>
-<p><code>pip</code> doesn't install pre-releases by default. To try it, ask for it:</p>
+<p><code>pip</code> doesn't install pre-releases by default. To try the latest one, ask for it:</p>
 <div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>rio-tiler
-<span class="c1"># or</span>
-python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"rio-tiler==10.0.0a1"</span>
 </code></pre></div>
 <p>Please test it with your code and tell us what breaks, in a
 <a href="https://github.com/cogeotiff/rio-tiler/issues/new/choose">GitHub issue</a>.</p>
@@ -3252,9 +3280,15 @@ python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </sp
 <li>Mosaic readers no longer copy the first asset's <code>band_names</code> and <code>band_descriptions</code> to the
   output. The descriptions are in <code>metadata["band_descriptions"]</code>.</li>
 <li>The zarr-python readers replace <code>indexes</code> with <code>sel</code>, and <code>band_names</code> with <code>coordinates</code>.</li>
+<li>APIs deprecated in 9.x are removed: <code>MultiBandReader</code> (use <code>MultiBaseReader</code>),
+  <code>rio_tiler.experimental._zarr.ZarrReader</code>, the <code>lastbandhight</code> pixel selection alias and the
+  <code>chunk_size</code> option of <code>async_mosaic_reader</code>.</li>
+<li><code>MultiBaseReader</code> no longer drops the <code>asset_indexes</code> option. It is passed to the asset reader,
+  which raises a <code>TypeError</code>. Use <code>assets=[{"name": "asset", "indexes": [1, 2]}]</code> instead.</li>
+<li>All readers raise <code>IndexError</code> for out-of-range band indexes.</li>
 </ul>
-<p>If you only use <code>rio_tiler.io.Reader</code> or <code>STACReader</code> with COGs, the first three points are
-probably all you need to check.</p>
+<p>If you only use <code>rio_tiler.io.Reader</code> or <code>STACReader</code> with COGs, the first three points and the
+<code>asset_indexes</code> change are probably all you need to check.</p>
 <p>The full list is in the <a href="../../../../../release-notes/">release notes</a>.</p>
 <hr />
 <h2 id="new-features">New features<a class="headerlink" href="#new-features" title="Permanent link">&para;</a></h2>
@@ -3369,14 +3403,47 @@ with <code>rio_tiler.io.Reader</code>.</p>
   (<a href="https://github.com/cogeotiff/rio-tiler/issues/1045">#1045</a>).</li>
 <li>Warping no longer raises <code>ZeroDivisionError</code> when the source contains a pole and the output
   CRS is geographic.</li>
+<li><code>XarrayReader</code> handles integer arrays without nodata correctly: valid <code>255</code> values are no
+  longer masked.</li>
 </ul>
 <hr />
 <h2 id="whats-next">What's next<a class="headerlink" href="#whats-next" title="Permanent link">&para;</a></h2>
 <p>We will publish more pre-releases until the API is stable, then <code>10.0.0</code>. Your feedback decides
-what changes before then. Please try <code>10.0.0a1</code>, read the
+what changes before then. Please try the latest pre-release, read the
 <a href="../../../../../migrations/v10_migration/">migration guide</a>, and
 <a href="https://github.com/cogeotiff/rio-tiler/issues/new/choose">open an issue</a> if something is wrong
 or missing.</p>
+<hr />
+<h2 id="pre-releases">Pre-releases<a class="headerlink" href="#pre-releases" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Version</th>
+<th>Date</th>
+<th>Changes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>10.0.0b1</code></td>
+<td>2026-12-02</td>
+<td><a href="https://github.com/cogeotiff/rio-tiler/compare/10.0.0a1...10.0.0b1">10.0.0a1...10.0.0b1</a></td>
+</tr>
+<tr>
+<td><code>10.0.0a1</code></td>
+<td>2026-11-27</td>
+<td><a href="https://github.com/cogeotiff/rio-tiler/compare/9.4.13...10.0.0a1">9.4.13...10.0.0a1</a></td>
+</tr>
+</tbody>
+</table>
+<h2 id="post-updates">Post updates<a class="headerlink" href="#post-updates" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>2026-12-02</strong> (<code>10.0.0b1</code>): the post now covers every pre-release, not only <code>10.0.0a1</code>.
+  Added the removed deprecated APIs (<code>MultiBandReader</code>, <code>ZarrReader</code>, <code>lastbandhight</code>,
+  <code>chunk_size</code>), the <code>asset_indexes</code> change, <code>IndexError</code> for out-of-range band indexes, and
+  the <code>XarrayReader</code> integer nodata fix.</li>
+<li><strong>2026-11-27</strong> (<code>10.0.0a1</code>): first version of the post.</li>
+</ul>
 
 
 
