@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## [10.0.0b1](https://github.com/cogeotiff/rio-tiler/compare/10.0.0a1...10.0.0b1) (2026-12-02)
+
 * fix xarray reader to correctly handle integer arrays without nodata by casting to float and preserving valid 255 values
 * fix `rio_tiler._warp.warp` to accept only dst_crs option.
 * fix band indexes validation: all readers raise `IndexError` (with `band index {idx} out of range`) for out of range indexes
