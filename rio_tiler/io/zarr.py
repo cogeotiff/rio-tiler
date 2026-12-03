@@ -2575,7 +2575,7 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
             group_crs = _get_proj_crs(attributes)
 
         if find_convention(conventions, SPATIAL_CONVENTION_UUID):
-            group_spatial_dims = attributes["spatial:dimensions"]
+            group_spatial_dims = attributes.get("spatial:dimensions")
             group_transform = _get_transform(attributes)
             group_bbox = attributes.get("spatial:bbox")
 
@@ -3582,7 +3582,7 @@ class GroupReader(BaseReader, GroupMixin):
             group_crs = _get_proj_crs(attributes)
 
         if find_convention(conventions, SPATIAL_CONVENTION_UUID):
-            group_spatial_dims = attributes["spatial:dimensions"]
+            group_spatial_dims = attributes.get("spatial:dimensions")
             group_transform = _get_transform(attributes)
             group_bbox = attributes.get("spatial:bbox")
 
