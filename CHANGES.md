@@ -8,6 +8,11 @@
 * **breaking** `ImageData.bounds`, `ImageData.crs` and `ImageData.transform` are read-only after creation (`attr.exceptions.FrozenAttributeError`), and `ImageData.array` can only be replaced by an array with the same spatial shape (height, width) (`ValueError`). Create a new `ImageData` to change them.
 * **breaking** `PointData.coordinates`, `PointData.crs` and `PointData.pixel_location` are read-only after creation (`attr.exceptions.FrozenAttributeError`). Create a new `PointData` to change them.
 * `ImageData.create_from_list` no longer resizes the input `ImageData` arrays in place
+* fix rotated affine transforms support in `GeoArrayReader`, `rio_tiler.io.zarr`, `rio_tiler.io.geotiff` and `rio_tiler.experimental.rasterio` readers:
+    * `part`/`tile` no longer raise `ZeroDivisionError` for 90° rotations (`a = e = 0`)
+    * output size and multiscale/overview selection use the pixel size along X/Y (`hypot(a, b)`, `hypot(d, e)`) instead of `|a|`/`|e|`
+    * `point` raises `PointOutsideBounds` for a point within the dataset bounds but outside the (rotated) array
+* add `rio_tiler.utils.window_from_bounds`, a rotation-aware alternative to `rasterio.windows.from_bounds`
 
 ## [10.0.0b1](https://github.com/cogeotiff/rio-tiler/compare/10.0.0a1...10.0.0b1) (2026-12-02)
 
