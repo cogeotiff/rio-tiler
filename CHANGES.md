@@ -1,6 +1,8 @@
 
 # Unreleased
 
+* fix `rio_tiler._warp.warp` to accept only dst_crs option (backported from 10.0).
+
 ## 9.4.15 (2026-12-01)
 
 * fix: correctly handle integer arrays without nodata in `XarrayReader` reprojection by casting to float and preserving valid 255 values (https://github.com/cogeotiff/rio-tiler/pull/1094)

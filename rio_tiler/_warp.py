@@ -7,7 +7,7 @@ from rasterio.crs import CRS
 from rasterio.dtypes import dtype_ranges
 from rasterio.enums import Resampling
 from rasterio.transform import from_bounds
-from rasterio.warp import calculate_default_transform, reproject
+from rasterio.warp import calculate_default_transform, reproject, transform_bounds
 
 from rio_tiler.models import ImageData
 from rio_tiler.types import BBox, RIOResampling, WarpResampling
@@ -18,13 +18,13 @@ from rio_tiler.utils import resize_array
 _TILE_SIZE = 2048
 
 
-def warp(
+def warp(  # noqa: C901
     img: ImageData,
     *,
     dst_crs: CRS,
-    dst_bounds: BBox,
-    dst_width: int,
-    dst_height: int,
+    dst_bounds: BBox | None = None,
+    dst_width: int | None = None,
+    dst_height: int | None = None,
     reproject_method: WarpResampling = "nearest",
     resampling_method: RIOResampling = "nearest",
 ) -> ImageData:
@@ -40,7 +40,20 @@ def warp(
     Processing is done tile-by-tile over the output grid so that the peak
     intermediate allocation is bounded by _TILE_SIZE rather than the full
     native resolution extent.
+
+    When `dst_bounds` is not set, the image's bounds transformed to `dst_crs` are used.
+
+    When neither `dst_width` nor `dst_height` is set, the output size matches the
+    image resolution in `dst_crs` (like a WarpedVRT). When only one is set, the
+    other is derived from the `dst_bounds` aspect ratio.
     """
+    if dst_bounds is None:
+        dst_bounds = (
+            img.bounds
+            if img.crs == dst_crs
+            else transform_bounds(img.crs, dst_crs, *img.bounds, densify_pts=21)
+        )
+
     # Compute native resolution in dst_crs
     dst_transform, _, _ = calculate_default_transform(
         img.crs, dst_crs, img.width, img.height, *img.bounds
@@ -49,6 +62,22 @@ def warp(
     w_res = dst_transform.a  # positive
     h_res = dst_transform.e  # negative (north-up)
     w, s, e, n = dst_bounds
+
+    if dst_width is not None and dst_height is None:
+        dst_height = max(1, round(dst_width * (n - s) / (e - w)))
+
+    elif dst_height is not None and dst_width is None:
+        dst_width = max(1, round(dst_height * (e - w) / (n - s)))
+
+    elif dst_width is None or dst_height is None:
+        if img.crs == dst_crs:
+            x_res, y_res = abs(img.transform.a), abs(img.transform.e)
+        else:
+            x_res, y_res = abs(w_res), abs(h_res)
+
+        dst_width = max(1, round((e - w) / x_res))
+        dst_height = max(1, round((n - s) / y_res))
+
     native_width = max(1, round((e - w) / w_res))
     native_height = max(1, round((s - n) / h_res))
 
