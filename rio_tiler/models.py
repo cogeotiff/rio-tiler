@@ -184,19 +184,24 @@ class PointData:
         nodata (NoData, optional): nodata value for the data.
         pixel_location (tuple, optional): Pixel location (row, column) within the original dataset.
 
+    Note: `coordinates`, `crs` and `pixel_location` are read-only after creation.
+    Create a new `PointData` to change them.
+
     """
 
     array: numpy.ma.MaskedArray = attr.ib(converter=to_masked)
     dimensions: list[str] = attr.ib(kw_only=True)
     band_names: list[str] | dict[str, list[str]] = attr.ib(kw_only=True)
     band_descriptions: list[str] | dict[str, list[str]] = attr.ib(kw_only=True)
-    coordinates: tuple[float, float] | None = attr.ib(default=None, kw_only=True)
-    crs: CRS | None = attr.ib(default=None, kw_only=True)
+    coordinates: tuple[float, float] | None = attr.ib(
+        default=None, kw_only=True, on_setattr=attr.setters.frozen
+    )
+    crs: CRS | None = attr.ib(default=None, kw_only=True, on_setattr=attr.setters.frozen)
     assets: list | None = attr.ib(default=None, kw_only=True)
     metadata: dict | None = attr.ib(factory=dict, kw_only=True)
     nodata: NoData | None = attr.ib(default=None, kw_only=True)
     pixel_location: tuple[float | int, float | int] | None = attr.ib(
-        default=None, kw_only=True
+        default=None, kw_only=True, on_setattr=attr.setters.frozen
     )
 
     @array.validator
@@ -525,6 +530,16 @@ def masked_and_3d(array: numpy.ndarray) -> numpy.ma.MaskedArray:
     return array
 
 
+def _check_spatial_shape(instance, attribute, value):
+    """attrs `on_setattr` hook: a new array must keep the spatial shape (height, width)."""
+    if value.shape[-2:] != instance.array.shape[-2:]:
+        raise ValueError(
+            f"Cannot replace array of spatial shape {instance.array.shape[-2:]} with an array of spatial shape {value.shape[-2:]}, create a new ImageData instead."
+        )
+
+    return value
+
+
 @attr.s
 class ImageData:
     """Image Data class.
@@ -546,17 +561,29 @@ class ImageData:
 
     Note: `mask` should be considered as `PER_BAND` so shape should be similar as the data
 
+    Note: `bounds`, `crs` and `transform` are read-only after creation, and `array` can only
+    be replaced by an array with the same spatial shape (height, width), so the georeferencing
+    always matches the data. Create a new `ImageData` to change them.
+
     """
 
-    array: numpy.ma.MaskedArray = attr.ib(converter=masked_and_3d)
+    array: numpy.ma.MaskedArray = attr.ib(
+        converter=masked_and_3d,
+        on_setattr=attr.setters.pipe(attr.setters.convert, _check_spatial_shape),
+    )
     dimensions: list[str] = attr.ib(kw_only=True)
     band_names: list[str] | dict[str, list[str]] = attr.ib(kw_only=True)
     band_descriptions: list[str] | dict[str, list[str]] = attr.ib(kw_only=True)
     bounds: BoundingBox | None = attr.ib(
-        default=None, converter=to_coordsbbox, kw_only=True
+        default=None,
+        converter=to_coordsbbox,
+        kw_only=True,
+        on_setattr=attr.setters.frozen,
     )
-    crs: CRS | None = attr.ib(default=None, kw_only=True)
-    transform: Affine | None = attr.ib(default=None, kw_only=True)
+    crs: CRS | None = attr.ib(default=None, kw_only=True, on_setattr=attr.setters.frozen)
+    transform: Affine | None = attr.ib(
+        default=None, kw_only=True, on_setattr=attr.setters.frozen
+    )
     assets: list | None = attr.ib(default=None, kw_only=True)
     metadata: dict | None = attr.ib(factory=dict, kw_only=True)
     nodata: NoData | None = attr.ib(default=None, kw_only=True)
@@ -643,10 +670,13 @@ class ImageData:
             assert len(self.dimensions) == 3, "Dimensions should match the array shape."
 
         if self.transform is None:
-            self.transform = (
+            # NOTE: `transform` is frozen, we need to bypass attrs `on_setattr`
+            object.__setattr__(
+                self,
+                "transform",
                 from_bounds(*self.bounds, self.width, self.height)
                 if self.bounds
-                else Affine.scale(self.width, -self.height)
+                else Affine.scale(self.width, -self.height),
             )
 
     @property
@@ -787,17 +817,19 @@ class ImageData:
         cutline_mask = ref_img.cutline_mask
         transform = ref_img.transform
 
+        # NOTE: input ImageData are not modified, resized arrays are only used for the output
+        arrays = [img.array for img in data]
         if len(set(h)) > 1 or len(set(w)) > 1:
             warnings.warn(
                 "Cannot concatenate images with different sizes. Will resize using max width/height.",
                 UserWarning,
             )
-            for img in data:
+            for ix, img in enumerate(data):
                 if img.height == max_h and img.width == max_w:
                     continue
                 # N-D data are flattened to 3D for resizing
                 out_shape = (*img.array.shape[:-2], max_h, max_w)
-                arr = numpy.ma.MaskedArray(
+                arrays[ix] = numpy.ma.MaskedArray(
                     resize_array(img._as_3d(img.array.data), max_h, max_w).reshape(  # type: ignore [arg-type]
                         out_shape
                     ),
@@ -805,7 +837,6 @@ class ImageData:
                     .astype("bool")
                     .reshape(out_shape),
                 )
-                img.array = arr
 
         assets = list(
             dict.fromkeys(
@@ -826,7 +857,7 @@ class ImageData:
         if stack_on_dim and all(
             img.dimensions[0] == "b" and img.array.shape[:-2] == (1,) for img in data
         ):
-            arr = numpy.ma.concatenate([img.array for img in data])
+            arr = numpy.ma.concatenate(arrays)
             dimensions = [stack_on_dim, *data[0].dimensions[1:]]
             band_names = [f"{stack_on_dim}{ix + 1}" for ix in range(len(data))]
             band_descriptions = band_names.copy()
@@ -834,7 +865,7 @@ class ImageData:
 
         # 3D data (or higher) are stacked along the new dimension
         elif stack_on_dim:
-            arr = numpy.ma.stack([img.array for img in data])
+            arr = numpy.ma.stack(arrays)
             dimensions = [stack_on_dim, *data[0].dimensions]
 
             # 3D data have list band_names/band_descriptions for the first dimension
@@ -859,7 +890,7 @@ class ImageData:
 
         # If no stacking dimension is provided, concatenate along the existing dimensions
         else:
-            arr = numpy.ma.concatenate([img.array for img in data])
+            arr = numpy.ma.concatenate(arrays)
             dimensions = data[0].dimensions
 
             band_names = list(

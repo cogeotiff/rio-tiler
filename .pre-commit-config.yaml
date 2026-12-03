@@ -25,7 +25,7 @@ repos:
         # No reason to run if only tests have changed. They intentionally break typing.
         exclude: tests/.*
         additional_dependencies:
-        - types-attrs
+        - attrs
         - types-cachetools
 
   - repo: https://github.com/nbQA-dev/nbQA
