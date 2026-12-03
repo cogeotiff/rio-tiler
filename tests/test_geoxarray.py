@@ -9,9 +9,9 @@ import xarray
 import zarr
 from affine import Affine
 from rasterio.crs import CRS
-from rasterio.warp import reproject, transform_bounds
-from rasterio.transform import array_bounds, from_bounds
 from rasterio.enums import Resampling
+from rasterio.transform import array_bounds, from_bounds
+from rasterio.warp import reproject, transform_bounds
 from xarray.backends.zarr import FillValueCoder
 
 from rio_tiler.errors import PointOutsideBounds
