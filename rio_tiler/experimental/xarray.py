@@ -16,7 +16,6 @@ from rasterio.transform import array_bounds, rowcol
 from rasterio.warp import calculate_default_transform
 from rasterio.warp import transform as transform_coords
 from rasterio.warp import transform_bounds
-from rasterio.windows import from_bounds as window_from_bounds
 
 from rio_tiler._warp import warp
 from rio_tiler.constants import (
@@ -39,6 +38,7 @@ from rio_tiler.utils import (
     cast_to_sequence,
     estimate_output,
     output_size,
+    window_from_bounds,
 )
 
 try:
@@ -492,7 +492,7 @@ class GeoArrayReader(XarrayReader):
         )
 
         # 3. Build pixel window from bounds in dataset CRS
-        window = window_from_bounds(*dst_bounds, transform=self.transform)
+        window = window_from_bounds(*dst_bounds, transform=self.transform)  # type: ignore
 
         # 4. Validate window intersection
         row_off = math.floor(window.row_off)
@@ -665,6 +665,9 @@ class GeoArrayReader(XarrayReader):
             raise PointOutsideBounds("Point is outside dataset bounds")
 
         y, x = rowcol(self.transform, [lon], [lat])
+        # NOTE: with a rotated transform, a point within the bounds can still be outside the array
+        if not (0 <= y[0] < self.height and 0 <= x[0] < self.width):
+            raise PointOutsideBounds("Point is outside dataset bounds")
 
         da, band_descriptions = self._sel_indexes(indexes)
         arr: numpy.ma.MaskedArray
