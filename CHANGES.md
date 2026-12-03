@@ -13,6 +13,7 @@
     * output size and multiscale/overview selection use the pixel size along X/Y (`hypot(a, b)`, `hypot(d, e)`) instead of `|a|`/`|e|`
     * `point` raises `PointOutsideBounds` for a point within the dataset bounds but outside the (rotated) array
 * add `rio_tiler.utils.window_from_bounds`, a rotation-aware alternative to `rasterio.windows.from_bounds` (raises `rasterio.errors.WindowError` for inverted bounds)
+* fix `rio_tiler.io.zarr.GroupReader`/`AsyncGroupReader` for a group that declares the `spatial` convention with no `spatial:dimensions` (e.g. a store root with only `spatial:bbox`): `spatial:dimensions` is required on arrays only
 
 ## [10.0.0b1](https://github.com/cogeotiff/rio-tiler/compare/10.0.0a1...10.0.0b1) (2026-12-02)
 
