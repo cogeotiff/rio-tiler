@@ -12,7 +12,12 @@ import xarray
 from rasterio.crs import CRS as rioCRS
 from rasterio.transform import from_bounds
 
-from rio_tiler.errors import InvalidGeographicBounds, MaxArraySizeError, MissingCRS
+from rio_tiler.errors import (
+    InvalidGeographicBounds,
+    MaxArraySizeError,
+    MissingCRS,
+    UnsupportedTransformError,
+)
 from rio_tiler.io import Reader, XarrayReader
 
 PREFIX = os.path.join(os.path.dirname(__file__), "fixtures")
@@ -1275,3 +1280,23 @@ def test_xarray_reader_issue1091():
         # valid 0 pixel
         assert not img.array.mask[0, -1, -1]
         assert img.array[0, -1, -1] == 0
+
+
+def test_xarray_reader_rotated_transform():
+    """XarrayReader (rioxarray) raises a clear error for rotation or shear terms."""
+    from affine import Affine
+
+    arr = numpy.arange(0, 200 * 300, dtype="float32").reshape(200, 300)
+    data = xarray.DataArray(arr, dims=("y", "x")).rio.write_crs("epsg:4326")
+
+    rotated = (
+        Affine.translation(10.0, 41.0)
+        @ Affine.rotation(30.0)
+        @ Affine.scale(0.004, -0.004)
+    )
+    with pytest.raises(UnsupportedTransformError, match="rotation or shear"):
+        XarrayReader(data.rio.write_transform(rotated))
+
+    north_up = Affine(0.004, 0.0, 10.0, 0.0, -0.004, 41.0)
+    with XarrayReader(data.rio.write_transform(north_up)) as src:
+        assert src.transform == north_up

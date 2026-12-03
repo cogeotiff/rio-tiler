@@ -31,6 +31,7 @@ from rio_tiler.errors import (
     MissingCRS,
     PointOutsideBounds,
     TileOutsideBounds,
+    UnsupportedTransformError,
 )
 from rio_tiler.io.base import BaseReader
 from rio_tiler.models import BandStatistics, ImageData, Info, PointData
@@ -123,6 +124,13 @@ class XarrayReader(BaseReader):
             )
 
         self.transform = self.input.rio.transform()
+        # NOTE: rioxarray clips with the scale and translation terms only
+        if self.transform.b != 0 or self.transform.d != 0:
+            raise UnsupportedTransformError(
+                "XarrayReader doesn't support Affine transform with rotation or shear terms "
+                f"(b={self.transform.b}, d={self.transform.d}). "
+                "Use `rio_tiler.experimental.xarray.GeoArrayReader`."
+            )
         self.height = self.input.rio.height
         self.width = self.input.rio.width
 

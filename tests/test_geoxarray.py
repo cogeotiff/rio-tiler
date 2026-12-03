@@ -9,8 +9,12 @@ import xarray
 import zarr
 from affine import Affine
 from rasterio.crs import CRS
+from rasterio.warp import reproject, transform_bounds
+from rasterio.transform import array_bounds, from_bounds
+from rasterio.enums import Resampling
 from xarray.backends.zarr import FillValueCoder
 
+from rio_tiler.errors import PointOutsideBounds
 from rio_tiler.experimental.xarray import GeoArrayReader
 from rio_tiler.io import XarrayReader
 
@@ -640,3 +644,179 @@ def test_geoxarray_reader_coords():
 
     img = geods.preview()
     assert img.band_descriptions == ["2024-01-01T00:00:00Z"]
+
+
+def _index_array() -> numpy.ndarray:
+    """Array where each value gives its position: row * 1000 + column."""
+    return (numpy.arange(200)[:, None] * 1000 + numpy.arange(300)[None, :]).astype(
+        "float32"
+    )
+
+
+def _reference(transform, bbox, shape, dst_crs=CRS.from_epsg(4326)):
+    """The array warped in one pass by rasterio, with the full Affine transform."""
+    dst = numpy.full(shape, numpy.nan, dtype="float32")
+    reproject(
+        _index_array(),
+        dst,
+        src_transform=transform,
+        src_crs=CRS.from_epsg(4326),
+        dst_transform=from_bounds(*bbox, shape[1], shape[0]),
+        dst_crs=dst_crs,
+        resampling=Resampling.nearest,
+        src_nodata=None,
+        dst_nodata=numpy.nan,
+    )
+    return dst
+
+
+def _assert_same(img, reference):
+    """Same valid pixels and same values as the reference."""
+    got = img.array[0].astype("float32").filled(numpy.nan)
+    numpy.testing.assert_array_equal(numpy.isfinite(got), numpy.isfinite(reference))
+    valid = numpy.isfinite(reference)
+    assert valid.any()
+    numpy.testing.assert_allclose(got[valid], reference[valid])
+
+
+ROTATED_TRANSFORMS = {
+    "rotation": Affine.translation(10.0, 41.0)
+    @ Affine.rotation(30.0)
+    @ Affine.scale(0.004, -0.004),
+    # X follows the rows: rectilinear, but not axis-aligned
+    "rotation-90": Affine(0.0, 0.004, 10.0, 0.004, 0.0, 40.0),
+    "shear": Affine(0.004, 0.001, 10.0, 0.0005, -0.004, 41.0),
+    # sensor grid of a polar orbit: rotation near 90 degrees, with shear
+    "sensor-grid": Affine(3.6e-05, -0.00266, 10.9, -0.00242, -4.4e-05, 41.0),
+}
+
+
+@pytest.mark.parametrize(
+    "transform", ROTATED_TRANSFORMS.values(), ids=ROTATED_TRANSFORMS.keys()
+)
+def test_geoxarray_rotated_transform(transform):
+    """A transform with rotation or shear terms gives the same result as rasterio.warp."""
+    crs = CRS.from_epsg(4326)
+    data = xarray.DataArray(_index_array(), dims=("y", "x"))
+
+    with GeoArrayReader(data, crs=crs, transform=transform) as src:
+        # bounds: bounding box of the four corners of the array
+        xs, ys = zip(
+            *(
+                (
+                    transform.a * col + transform.b * row + transform.c,
+                    transform.d * col + transform.e * row + transform.f,
+                )
+                for col, row in ((0, 0), (300, 0), (300, 200), (0, 200))
+            ),
+            strict=True,
+        )
+        assert src.bounds == pytest.approx((min(xs), min(ys), max(xs), max(ys)))
+        w, s, e, n = src.bounds
+        cx, cy, dx, dy = (w + e) / 2, (s + n) / 2, (e - w) / 4, (n - s) / 4
+
+        # part: inside the array, and over its edge
+        for bbox in ((cx - dx, cy - dy, cx + dx, cy + dy), (w - dx, s - dy, cx, cy)):
+            img = src.part(bbox, bounds_crs=crs, width=64, height=64)
+            assert img.crs == crs
+            assert img.bounds == pytest.approx(bbox)
+            _assert_same(img, _reference(transform, bbox, (64, 64)))
+
+        # part: reprojection
+        bbox = transform_bounds(
+            crs, "EPSG:3857", cx - dx, cy - dy, cx + dx, cy + dy, densify_pts=21
+        )
+        img = src.part(bbox, bounds_crs="EPSG:3857", width=64, height=64)
+        _assert_same(img, _reference(transform, bbox, (64, 64), CRS.from_epsg(3857)))
+
+        # part: outside the array
+        with pytest.raises(ValueError, match="do not intersect"):
+            src.part((e + 1, n + 1, e + 2, n + 2), bounds_crs=crs)
+
+        # tile
+        tile = src.tms.tile(cx, cy, src.maxzoom)
+        img = src.tile(tile.x, tile.y, tile.z)
+        _assert_same(
+            img,
+            _reference(
+                transform, src.tms.xy_bounds(tile), (256, 256), CRS.from_epsg(3857)
+            ),
+        )
+
+        # preview: the array, with its own (rotated) transform
+        img = src.preview(max_size=None)
+        numpy.testing.assert_array_equal(img.array[0], _index_array())
+        assert img.transform.almost_equals(transform)
+        assert img.bounds == pytest.approx(src.bounds)
+
+        # point: centre of the pixel (row 120, column 77)
+        x = transform.a * 77.5 + transform.b * 120.5 + transform.c
+        y = transform.d * 77.5 + transform.e * 120.5 + transform.f
+        assert src.point(x, y, coord_crs=crs).array[0] == 120077
+
+        # statistics and info don't depend on the transform
+        assert src.statistics()["b1"].max == 199299
+        assert src.info().bounds == pytest.approx(src.bounds)
+
+
+def test_geoxarray_rotated_transform_point_outside():
+    """A point in the bounds of a rotated array, but not in the array, is outside."""
+    transform = ROTATED_TRANSFORMS["rotation"]
+    data = xarray.DataArray(_index_array(), dims=("y", "x"))
+    with GeoArrayReader(data, crs=CRS.from_epsg(4326), transform=transform) as src:
+        w, s, e, n = src.bounds
+        with pytest.raises(PointOutsideBounds):
+            src.point(e - 1e-4, s + 1e-4, coord_crs=CRS.from_epsg(4326))
+
+
+def test_geoxarray_rotated_transform_zoom():
+    """The zoom levels of a rotated array are the ones of the same array not rotated."""
+    crs = CRS.from_epsg(4326)
+    data = xarray.DataArray(_index_array(), dims=("y", "x"))
+    north_up = Affine(0.004, 0.0, 10.0, 0.0, -0.004, 41.0)
+    with GeoArrayReader(data, crs=crs, transform=north_up) as src:
+        expected = src.maxzoom
+
+    for name in ("rotation", "rotation-90"):
+        with GeoArrayReader(data, crs=crs, transform=ROTATED_TRANSFORMS[name]) as src:
+            assert src.maxzoom == expected
+            assert src.minzoom == expected
+
+
+def test_geoxarray_rotated_transform_conventions():
+    """The transform with rotation terms comes from the `spatial` zarr convention."""
+    transform = ROTATED_TRANSFORMS["sensor-grid"]
+    data = xarray.DataArray(_index_array(), dims=("y", "x"))
+    data.attrs.update(
+        {
+            "zarr_conventions": [
+                {"uuid": "689b58e2-cf7b-45e0-9fff-9cfc0883d6b4", "name": "spatial:"},
+                {"uuid": "f17cb550-5864-4468-aeb7-f3180cfb622f", "name": "proj:"},
+            ],
+            "spatial:dimensions": ["y", "x"],
+            "spatial:transform": list(transform)[:6],
+            "proj:code": "EPSG:4326",
+        }
+    )
+    with GeoArrayReader(data) as src:
+        assert src.transform == transform
+        w, s, e, n = src.bounds
+        bbox = (w, s, (w + e) / 2, (s + n) / 2)
+        img = src.part(bbox, bounds_crs=src.crs, width=32, height=32)
+        _assert_same(img, _reference(transform, bbox, (32, 32)))
+
+
+@pytest.mark.parametrize(
+    "transform",
+    [
+        Affine(0.004, 0.0, 10.0, 0.0, -0.004, 41.0),  # north up
+        Affine(0.004, 0.0, 10.0, 0.0, 0.004, 40.2),  # south up
+    ],
+    ids=["north-up", "south-up"],
+)
+def test_geoxarray_axis_aligned_transform(transform):
+    """Axis-aligned transforms keep the usual code path."""
+    data = xarray.DataArray(_index_array(), dims=("y", "x"))
+    with GeoArrayReader(data, crs=CRS.from_epsg(4326), transform=transform) as src:
+        assert src.transform == transform
+        assert src.bounds == pytest.approx(array_bounds(200, 300, transform))

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+* `rio_tiler.experimental.xarray.GeoArrayReader`: fix reading an array with an Affine transform with rotation or shear terms:
+    * `part` and `tile` with a rotation of 90 degrees raised `ZeroDivisionError`
+    * `part` with no output size used the scale terms only for the resolution (output far too large)
+    * `point` raises `PointOutsideBounds` for a point in the bounds but outside the array (it raised `IndexError`, or read a wrong pixel for a negative index)
+* `rio_tiler.io.xarray.XarrayReader` raises `rio_tiler.errors.UnsupportedTransformError` for an Affine transform with rotation or shear terms (it raised `WindowError`)
+
 * add `transform` attribute to `ImageData`, forwarded by all readers and `ImageData` methods. This keeps rotated/sheared affine transforms (ref: https://github.com/cogeotiff/rio-tiler/issues/993)
 * fix `XarrayReader` output transform for datasets with increasing Y coordinates (the array was flipped to north-up but the transform was not)
 * **breaking** `ImageData.transform` is now set at creation (from `bounds` and array shape when not provided) and is no longer re-computed when `array` or `bounds` are changed

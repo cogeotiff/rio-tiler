@@ -101,6 +101,10 @@ class InvalidGeographicBounds(RioTilerError):
     """Invalid Geographic bounds."""
 
 
+class UnsupportedTransformError(RioTilerError):
+    """Affine transform has rotation or shear terms that the reader can't handle."""
+
+
 class RioTilerExperimentalWarning(UserWarning):
     """A rio-tiler specific experimental functionality warning."""
 

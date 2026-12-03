@@ -212,6 +212,10 @@ class GeoArrayReader(XarrayReader):
             "Affine transform is required, either as an argument or in `spatial` zarr_conventions"
         )
 
+        # NOTE: with rotation or shear terms, the resolution and the read window
+        # can't come from the scale terms only
+        self._axis_aligned = self.transform.b == 0 and self.transform.d == 0
+
         # CRS
         _has_proj = find_convention(conventions, PROJ_CONVENTION_UUID)
         if not self.crs and _has_proj:
@@ -481,9 +485,15 @@ class GeoArrayReader(XarrayReader):
             bbox = transform_bounds(bounds_crs, dst_crs, *bbox, densify_pts=21)
 
         # 2. Estimate output shape and read window
+        dataset_transform = self.transform
+        if not self._axis_aligned:
+            # square pixels with the area of the pixels of the array
+            res = math.sqrt(abs(self.transform.determinant))
+            dataset_transform = Affine.scale(res, -res)
+
         height, width, dst_bounds = estimate_output(
             dataset_crs=self.crs,
-            dataset_transform=self.transform,  # type: ignore
+            dataset_transform=dataset_transform,  # type: ignore
             output_bounds=bbox,
             output_crs=dst_crs,
             output_height=height,
@@ -492,16 +502,29 @@ class GeoArrayReader(XarrayReader):
         )
 
         # 3. Build pixel window from bounds in dataset CRS
-        window = window_from_bounds(*dst_bounds, transform=self.transform)
+        if self._axis_aligned:
+            window = window_from_bounds(*dst_bounds, transform=self.transform)
+            row_off = math.floor(window.row_off)
+            col_off = math.floor(window.col_off)
+            win_width = math.ceil(window.width) + 1
+            win_height = math.ceil(window.height) + 1
+            col_end = min(self.width, math.ceil(window.col_off + window.width))
+            row_end = min(self.height, math.ceil(window.row_off + window.height))
+
+        else:
+            # NOTE: `window_from_bounds` checks the bounds against the sign of the
+            # scale terms, which has no meaning here. The sides of the bounds stay
+            # straight lines in pixel space: the window is the box of its 4 corners.
+            w, s, e, n = dst_bounds
+            rows, cols = rowcol(self.transform, [w, w, e, e], [s, n, s, n], op=float)
+            row_off = math.floor(min(rows))
+            col_off = math.floor(min(cols))
+            win_width = math.ceil(max(cols)) - col_off + 1
+            win_height = math.ceil(max(rows)) - row_off + 1
+            col_end = min(self.width, math.ceil(max(cols)))
+            row_end = min(self.height, math.ceil(max(rows)))
 
         # 4. Validate window intersection
-        row_off = math.floor(window.row_off)
-        col_off = math.floor(window.col_off)
-        win_width = math.ceil(window.width) + 1
-        win_height = math.ceil(window.height) + 1
-
-        col_end = min(self.width, math.ceil(window.col_off + window.width))
-        row_end = min(self.height, math.ceil(window.row_off + window.height))
         if col_off >= col_end or row_off >= row_end:
             raise ValueError("Input BBOX and dataset bounds do not intersect")
 
@@ -510,6 +533,10 @@ class GeoArrayReader(XarrayReader):
         clipped_row_off = max(0, row_off)
         clipped_col_stop = min(self.width, col_off + win_width)
         clipped_row_stop = min(self.height, row_off + win_height)
+        # NOTE: a window fully before the first row or column passes the check
+        # above and would give a negative stop
+        if clipped_col_off >= clipped_col_stop or clipped_row_off >= clipped_row_stop:
+            raise ValueError("Input BBOX and dataset bounds do not intersect")
 
         # 6. Read data from zarr array
         img = self._read(
@@ -665,6 +692,10 @@ class GeoArrayReader(XarrayReader):
             raise PointOutsideBounds("Point is outside dataset bounds")
 
         y, x = rowcol(self.transform, [lon], [lat])
+        # NOTE: with rotation or shear terms, the array doesn't fill its bounds
+        # (and a negative index would silently read the other side of the array)
+        if not (0 <= y[0] < self.height and 0 <= x[0] < self.width):
+            raise PointOutsideBounds("Point is outside dataset bounds")
 
         da, band_descriptions = self._sel_indexes(indexes)
         arr: numpy.ma.MaskedArray
