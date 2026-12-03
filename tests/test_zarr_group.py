@@ -1712,3 +1712,87 @@ async def test_async_group_reader_default_coordinates(geozarr_no_coords_store):
         assert {
             v["name"]: v["selectable_dimensions"] for v in variables
         } == NO_COORDS_EXPECTED
+
+
+@pytest.fixture
+def geozarr_root_footprint_store():
+    """Root group with only a footprint: `spatial:bbox` and a CRS, no `spatial:dimensions`.
+
+    The `spatial` convention requires `spatial:dimensions` on arrays only, so a group
+    can declare the convention with a bounding box alone (e.g. the store root of the
+    EOPF Explorer GeoZarr products).
+    """
+    store = zarr.storage.MemoryStore()
+    root = zarr.open_group(
+        store,
+        mode="w",
+        zarr_format=3,
+        attributes={
+            "zarr_conventions": [spatial_conventions, proj_conventions],
+            "spatial:bbox": [14.99, 37.92, 15.01, 37.93],
+            "proj:code": "EPSG:4326",
+        },
+    )
+    group = root.create_group(
+        name="data",
+        attributes={
+            "zarr_conventions": [spatial_conventions, proj_conventions],
+            "spatial:dimensions": ["y", "x"],
+            "spatial:bbox": [500000, 4199000, 501000, 4200000],
+            "proj:code": "EPSG:32633",
+            "spatial:transform": list(
+                Affine.translation(500000, 4200000) @ Affine.scale(10, -10)
+            ),
+        },
+    )
+    arr = group.create_array(
+        "a",
+        shape=(100, 100),
+        chunks=(50, 50),
+        dtype="float32",
+        fill_value=0,
+        dimension_names=["y", "x"],
+    )
+    arr[:] = numpy.ones((100, 100), dtype="float32")
+
+    return store
+
+
+def test_group_reader_root_without_spatial_dimensions(geozarr_root_footprint_store):
+    """A group with the `spatial` convention but no `spatial:dimensions` can be read."""
+    with GroupReader(
+        input=zarr.open_group(geozarr_root_footprint_store, mode="r")
+    ) as src:
+        assert src.get_group_metadata()["arrays"] == {}
+        assert [v["long_name"] for v in src.list_variables()] == ["data:a"]
+
+        img = src.part(
+            (500100, 4199100, 500900, 4199900),
+            dst_crs="EPSG:32633",
+            bounds_crs="EPSG:32633",
+            variables=["/data:a"],
+        )
+        assert img.array.shape == (1, 80, 80)
+        assert not img.array.mask.any()
+
+
+@pytest.mark.asyncio
+async def test_async_group_reader_root_without_spatial_dimensions(
+    geozarr_root_footprint_store,
+):
+    """A group with the `spatial` convention but no `spatial:dimensions` can be read."""
+    group = await zarr.api.asynchronous.open_group(
+        store=geozarr_root_footprint_store, mode="r"
+    )
+    async with AsyncGroupReader(input=group) as src:
+        assert (await src.get_group_metadata())["arrays"] == {}
+        assert [v["long_name"] for v in await src.list_variables()] == ["data:a"]
+
+        img = await src.part(
+            (500100, 4199100, 500900, 4199900),
+            dst_crs="EPSG:32633",
+            bounds_crs="EPSG:32633",
+            variables=["/data:a"],
+        )
+        assert img.array.shape == (1, 80, 80)
+        assert not img.array.mask.any()
