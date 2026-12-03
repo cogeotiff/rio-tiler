@@ -1,6 +1,8 @@
 
 # Unreleased
 
+## 9.4.16 (2026-12-03)
+
 * fix `rio_tiler._warp.warp` to accept only dst_crs option (backported from 10.0).
 
 ## 9.4.15 (2026-12-01)
