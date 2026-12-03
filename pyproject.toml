@@ -181,7 +181,7 @@ exclude = [
 max-complexity = 14
 
 [tool.bumpversion]
-current_version = "9.4.15"
+current_version = "9.4.16"
 parse = """(?x)
     (?P<major>\\d+)\\.
     (?P<minor>\\d+)\\.
