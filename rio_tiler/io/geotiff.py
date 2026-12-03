@@ -698,6 +698,7 @@ class Reader(AsyncBaseReader):
             data,
             bounds=array_bounds(array.height, array.width, array.transform),
             crs=CRS.from_user_input(array.crs),
+            transform=array.transform,
             band_names=[f"b{ix}" for ix in indexes],
             band_descriptions=[f"b{ix}" for ix in indexes],
             dataset_statistics=dataset_statistics,

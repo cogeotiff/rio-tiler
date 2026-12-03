@@ -771,10 +771,11 @@ class GeoArrayReader(XarrayReader):
 
         return ImageData(
             arr,
+            crs=self.crs,
             bounds=read_bounds,
+            transform=read_transform,
             band_names=[f"b{idx}" for idx in indexes],
             band_descriptions=band_descriptions,
-            crs=self.crs,
             dataset_statistics=stats,
             nodata=nodata,
         )

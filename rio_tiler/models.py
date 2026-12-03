@@ -536,6 +536,7 @@ class ImageData:
         band_descriptions (list or dict, optional): description of each band. Defaults to `["b1", "b2", "b3"]` for 3 bands image.
         bounds (BoundingBox, optional): bounding box of the data.
         crs (rasterio.crs.CRS, optional): Coordinates Reference System of the bounds.
+        transform (Affine, optional): Affine transform for the image.
         assets (list, optional): list of assets used to construct the data values.
         metadata (dict, optional): Additional metadata. Defaults to `{}`.
         nodata (NoData, optional): nodata value for the data.
@@ -555,6 +556,7 @@ class ImageData:
         default=None, converter=to_coordsbbox, kw_only=True
     )
     crs: CRS | None = attr.ib(default=None, kw_only=True)
+    transform: Affine | None = attr.ib(default=None, kw_only=True)
     assets: list | None = attr.ib(default=None, kw_only=True)
     metadata: dict | None = attr.ib(factory=dict, kw_only=True)
     nodata: NoData | None = attr.ib(default=None, kw_only=True)
@@ -639,6 +641,13 @@ class ImageData:
                 "Band names should match the array shape."
             )
             assert len(self.dimensions) == 3, "Dimensions should match the array shape."
+
+        if self.transform is None:
+            self.transform = (
+                from_bounds(*self.bounds, self.width, self.height)
+                if self.bounds
+                else Affine.scale(self.width, -self.height)
+            )
 
     @property
     def is_nd(self) -> bool:
@@ -912,15 +921,6 @@ class ImageData:
     def height(self) -> int:
         """Height of the data array."""
         return self.array.shape[-2]
-
-    @property
-    def transform(self) -> Affine:
-        """Returns the affine transform."""
-        return (
-            from_bounds(*self.bounds, self.width, self.height)
-            if self.bounds
-            else Affine.scale(self.width, -self.height)
-        )
 
     def rescale(
         self,

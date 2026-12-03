@@ -322,10 +322,16 @@ def read(
             windows.bounds(window, dataset.transform) if window else dataset.bounds
         )
 
+        # Window transform scaled to the output shape (keeps rotation/shear terms)
+        out_transform = (
+            windows.transform(window, dataset.transform) if window else dataset.transform
+        ) * Affine.scale(max_width / width, max_height / height)
+
         return ImageData(
             data,
             bounds=out_bounds,
             crs=dataset.crs,
+            transform=out_transform,
             band_names=[f"b{idx}" for idx in indexes],
             band_descriptions=[
                 dataset.descriptions[ix - 1] or f"b{idx}" for idx in indexes
@@ -519,6 +525,7 @@ def part(
             img.array[:, padding:-padding, padding:-padding],
             bounds=bounds,
             crs=img.crs,
+            transform=img.transform * Affine.translation(padding, padding),
             band_names=img.band_names,
             band_descriptions=img.band_descriptions,
             dataset_statistics=img.dataset_statistics,
