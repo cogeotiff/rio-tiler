@@ -9,6 +9,7 @@ from affine import Affine
 from async_geotiff import GeoTIFF
 from obstore.store import LocalStore
 from rasterio.crs import CRS
+from rasterio.errors import WindowError
 from rasterio.windows import from_bounds as rio_window_from_bounds
 
 from rio_tiler.errors import PointOutsideBounds
@@ -98,6 +99,14 @@ def test_window_from_bounds(rotation):
     assert window.row_off <= 1e-6
     assert window.col_off + window.width >= WIDTH - 1e-6
     assert window.row_off + window.height >= HEIGHT - 1e-6
+
+    # inverted bounds
+    left, bottom, right, top = bounds
+    with pytest.raises(WindowError):
+        window_from_bounds(right, bottom, left, top, transform=transform)
+
+    with pytest.raises(WindowError):
+        window_from_bounds(left, top, right, bottom, transform=transform)
 
 
 @pytest.mark.parametrize("rotation,shape", ROTATIONS)

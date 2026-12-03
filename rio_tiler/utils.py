@@ -18,7 +18,7 @@ from rasterio import windows
 from rasterio.crs import CRS
 from rasterio.dtypes import _gdal_typename, dtype_ranges
 from rasterio.enums import ColorInterp, MaskFlags, Resampling
-from rasterio.errors import NotGeoreferencedWarning
+from rasterio.errors import NotGeoreferencedWarning, WindowError
 from rasterio.features import is_valid_geom
 from rasterio.io import DatasetReader, DatasetWriter, MemoryFile
 from rasterio.rio.helpers import coords
@@ -1082,6 +1082,11 @@ def window_from_bounds(
     a 90° rotation, so we project the 4 bounds corners into pixel space instead.
 
     """
+    # NOTE: rasterio checks the bounds direction against the sign of `transform.a`/`transform.e`,
+    # which only works for north-up transforms. Bounds are in map coordinates so we check them directly.
+    if left > right or bottom > top:
+        raise WindowError("Bounds are inverted (left > right or bottom > top)")
+
     inv_transform = ~transform
     cols, rows = zip(
         *[
