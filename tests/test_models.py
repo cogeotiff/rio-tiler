@@ -307,6 +307,35 @@ def test_merge_with_diffsize():
         img = ImageData.create_from_list([img1, img2])
 
 
+def test_pointdata_locked_georeferencing():
+    """coordinates, crs and pixel_location are read-only."""
+    pt = PointData(
+        numpy.array([1, 2, 3]),
+        coordinates=(10.0, 20.0),
+        crs=CRS.from_epsg(4326),
+        pixel_location=(5, 6),
+    )
+
+    with pytest.raises(attr.exceptions.FrozenAttributeError):
+        pt.coordinates = (0.0, 0.0)
+
+    with pytest.raises(attr.exceptions.FrozenAttributeError):
+        pt.crs = CRS.from_epsg(3857)
+
+    with pytest.raises(attr.exceptions.FrozenAttributeError):
+        pt.pixel_location = (0, 0)
+
+    assert pt.coordinates == (10.0, 20.0)
+    assert pt.crs == CRS.from_epsg(4326)
+    assert pt.pixel_location == (5, 6)
+
+    # other attributes are still mutable
+    pt.array = numpy.ma.MaskedArray([4, 5])
+    pt.metadata = {"a": 1}
+    pt.band_descriptions = ["red", "green"]
+    assert pt.metadata == {"a": 1}
+
+
 def test_imagedata_locked_georeferencing():
     """bounds, crs and transform are read-only, array keeps its spatial shape."""
     img = ImageData(

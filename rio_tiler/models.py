@@ -184,19 +184,24 @@ class PointData:
         nodata (NoData, optional): nodata value for the data.
         pixel_location (tuple, optional): Pixel location (row, column) within the original dataset.
 
+    Note: `coordinates`, `crs` and `pixel_location` are read-only after creation.
+    Create a new `PointData` to change them.
+
     """
 
     array: numpy.ma.MaskedArray = attr.ib(converter=to_masked)
     dimensions: list[str] = attr.ib(kw_only=True)
     band_names: list[str] | dict[str, list[str]] = attr.ib(kw_only=True)
     band_descriptions: list[str] | dict[str, list[str]] = attr.ib(kw_only=True)
-    coordinates: tuple[float, float] | None = attr.ib(default=None, kw_only=True)
-    crs: CRS | None = attr.ib(default=None, kw_only=True)
+    coordinates: tuple[float, float] | None = attr.ib(
+        default=None, kw_only=True, on_setattr=attr.setters.frozen
+    )
+    crs: CRS | None = attr.ib(default=None, kw_only=True, on_setattr=attr.setters.frozen)
     assets: list | None = attr.ib(default=None, kw_only=True)
     metadata: dict | None = attr.ib(factory=dict, kw_only=True)
     nodata: NoData | None = attr.ib(default=None, kw_only=True)
     pixel_location: tuple[float | int, float | int] | None = attr.ib(
-        default=None, kw_only=True
+        default=None, kw_only=True, on_setattr=attr.setters.frozen
     )
 
     @array.validator
