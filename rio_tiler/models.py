@@ -733,6 +733,7 @@ class ImageData:
                         array,
                         crs=dataset.crs,
                         bounds=dataset.bounds,
+                        transform=dataset.transform,
                         band_names=[f"b{idx}" for idx in indexes],
                         band_descriptions=[
                             dataset.descriptions[ix - 1] or "" for idx in indexes
@@ -780,11 +781,11 @@ class ImageData:
 
         h, w = zip(*[(img.height, img.width) for img in data])
 
-        # Get cutline mask at highest resolution.
+        # Get cutline mask and transform at highest resolution.
         max_h, max_w = max(h), max(w)
-        cutline_mask = next(
-            img.cutline_mask for img in data if img.height == max_h and img.width == max_w
-        )
+        ref_img = next(img for img in data if img.height == max_h and img.width == max_w)
+        cutline_mask = ref_img.cutline_mask
+        transform = ref_img.transform
 
         if len(set(h)) > 1 or len(set(w)) > 1:
             warnings.warn(
@@ -894,6 +895,7 @@ class ImageData:
             assets=assets,
             crs=crs,
             bounds=bounds,
+            transform=transform,
             metadata=metadata,
             dataset_statistics=dataset_statistics,
             cutline_mask=cutline_mask,
@@ -1002,6 +1004,7 @@ class ImageData:
             assets=self.assets,
             crs=self.crs,
             bounds=self.bounds,
+            transform=self.transform,
             metadata=self.metadata,
             # NOTE: make sure masked part from initial data are also masked in alpha band
             alpha_mask=numpy.where(~self._mask, invalid, alpha),
@@ -1056,6 +1059,7 @@ class ImageData:
             assets=self.assets,
             crs=self.crs,
             bounds=self.bounds,
+            transform=self.transform,
             band_descriptions=band_descriptions,
             metadata=self.metadata,
             dataset_statistics=stats,
@@ -1105,6 +1109,7 @@ class ImageData:
             assets=self.assets,
             crs=self.crs,
             bounds=self.bounds,
+            transform=self.transform,
             metadata=metadata,
             nodata=self.nodata,
             cutline_mask=self.cutline_mask,
@@ -1142,6 +1147,8 @@ class ImageData:
             assets=self.assets,
             crs=self.crs,
             bounds=self.bounds,
+            transform=self.transform
+            @ Affine.scale(self.width / width, self.height / height),
             band_names=self.band_names,
             band_descriptions=self.band_descriptions,
             dimensions=self.dimensions,
@@ -1166,6 +1173,8 @@ class ImageData:
             assets=self.assets,
             crs=self.crs,
             bounds=bbox,
+            transform=self.transform
+            @ Affine.translation(col_slice.start, row_slice.start),
             band_names=self.band_names,
             band_descriptions=self.band_descriptions,
             dimensions=self.dimensions,
@@ -1203,6 +1212,7 @@ class ImageData:
             self.array.copy(),
             crs=self.crs,
             bounds=self.bounds,
+            transform=self.transform,
             assets=self.assets,
             metadata=self.metadata,
             dataset_statistics=self.dataset_statistics,
