@@ -14,7 +14,8 @@ from rasterio.env import get_gdal_config
 from rasterio.transform import from_bounds
 from rasterio.warp import calculate_default_transform, reproject, transform_bounds
 
-from rio_tiler.constants import OVERVIEW_OVERSAMPLING_THRESHOLD
+from rio_tiler.constants import MAX_ARRAY_SIZE, OVERVIEW_OVERSAMPLING_THRESHOLD
+from rio_tiler.errors import MaxArraySizeError
 from rio_tiler.models import ImageData
 from rio_tiler.types import BBox, RIOResampling, WarpResampling
 from rio_tiler.utils import resize_array
@@ -204,6 +205,11 @@ def warp(  # noqa: C901
     leading = img.array.shape[:-2]
     src_array = img.array.reshape((-1, img.height, img.width))
     count = src_array.shape[0]
+
+    if count * dst_height * dst_width * img.array.dtype.itemsize > MAX_ARRAY_SIZE:
+        raise MaxArraySizeError(
+            f"Maximum array limit {MAX_ARRAY_SIZE} reached, trying to put Array of {(count, dst_height, dst_width)} in memory."
+        )
 
     # NOTE: `rasterio.warp.reproject` merges the band masks of a masked source
     # into a single validity band, where a pixel is invalid if ANY band is masked
