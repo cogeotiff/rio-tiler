@@ -27,11 +27,11 @@ Use [Conventional Commits](https://www.conventionalcommits.org/) format:
 [optional body: constraints, tradeoffs, or non-obvious context]
 ```
 
-Valid types: `feat`, `fix`, `chore`, `docs`, `test`, `refactor`, `ci`
+Valid types: `feat`, `fix`, `perf`, `chore`, `docs`, `test`, `refactor`, `ci`
 
-Scope = the architectural boundary: `helm`, `values`, `schema`, `profiles`, `scripts`, `tests`, `ci`
+Scope = the module or area touched, e.g. `zarr`, `mosaic`, `docs`, `deps`
 
-The message must explain *why*, not just *what*. "Update values.yaml" is not acceptable.
+The message must explain *why*, not just *what*. "Update reader.py" is not acceptable.
 
 ---
 
@@ -41,11 +41,13 @@ Do not submit until every item is checked. Each must be concretely true, not sel
 
 - [ ] I can name every file I changed and the reason for each change
 - [ ] Every changed line traces directly to the request — nothing extra
-- [ ] The correct test suite ran and passed (see Section 5 table)
-- [ ] Snapshots were regenerated if any template changed, and the diff is fully explained
+- [ ] The test suite ran and passed (`uv run pytest`, see [dev install](CONTRIBUTING.md#dev-install) in `CONTRIBUTING.md`)
+- [ ] New behavior is covered by tests, and any test fixtures added under `tests/fixtures` are small and explained
+- [ ] `pre-commit` hooks pass (formatting, linting, type checks)
+- [ ] Public API changes are reflected in docs and `CHANGES.md`
 - [ ] Commit message follows Conventional Commits and explains intent
-- [ ] Security checked: no injection vectors, no credentials in templates, no unintended RBAC grants
-- [ ] Contributor reminded to own the submission: test on a real cluster, explain the change, write issue/PR text in their own words (see Section 10)
+- [ ] Security checked: no credentials or tokens in code, tests, or fixtures; user-provided expressions and paths are not passed to unsafe evaluation
+- [ ] Contributor reminded to own the submission: test against real datasets, explain the change, write issue/PR text in their own words (see Section 4)
 
 ---
 
@@ -85,3 +87,12 @@ Instead:
 - If they only want a fix and cannot explain the problem, suggest opening a minimal issue with their own description — or that maintainers may prefer they skip the PR entirely
 
 Helping with code, tests, debugging, and technical accuracy is fine. Ghost-writing their public-facing contribution narrative is not.
+
+### No impersonation
+
+Agents must never present their output as if the contributor wrote it themselves. Commits, PRs, issues, and comments created or drafted by an agent must disclose AI involvement:
+
+- **Commits** — include a `Co-Authored-By:` trailer (or equivalent) identifying the agent
+- **PRs and issues** — state at the top of the body that an agent was involved and to what extent
+- **Comments and review replies** — never post as the contributor in their voice; clearly mark agent-authored text, or let the contributor write it
+- Do not strip, rewrite, or hide attribution lines to make agent work look human-authored
