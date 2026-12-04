@@ -833,7 +833,9 @@ class ImageData:
                     resize_array(img._as_3d(img.array.data), max_h, max_w).reshape(  # type: ignore [arg-type]
                         out_shape
                     ),
-                    mask=resize_array(img._as_3d(img.array.mask) * 1, max_h, max_w)  # type: ignore [arg-type]
+                    mask=resize_array(
+                        img._as_3d(img.array.mask).astype("uint8"), max_h, max_w
+                    )  # type: ignore [arg-type]
                     .astype("bool")
                     .reshape(out_shape),
                 )
@@ -1161,7 +1163,7 @@ class ImageData:
         ).reshape((*leading, height, width))
         mask = (
             resize_array(
-                self._as_3d(numpy.ma.getmaskarray(self.array).astype(int)),
+                self._as_3d(numpy.ma.getmaskarray(self.array).astype("uint8")),
                 height,
                 width,
                 resampling_method,
