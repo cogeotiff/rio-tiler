@@ -1,6 +1,7 @@
 """Tests for rio_tiler._warp."""
 
 import numpy
+import pytest
 import rasterio
 from rasterio.crs import CRS
 from rasterio.enums import Resampling
@@ -10,6 +11,7 @@ from rasterio.vrt import WarpedVRT
 from rasterio.warp import transform_bounds
 
 from rio_tiler._warp import get_downsampling_factor, get_overview_level, warp
+from rio_tiler.errors import MaxArraySizeError
 from rio_tiler.models import ImageData
 
 WGS84 = CRS.from_epsg(4326)
@@ -531,3 +533,26 @@ def test_warp_source_with_pole():
     assert out.array.shape == (1, 256, 256)
     assert not out.array.mask.all()
     assert (out.array[~out.array.mask] == 1).all()
+
+
+def test_warp_max_array_size(monkeypatch):
+    """Should raise MaxArraySizeError when the output array is too big."""
+    monkeypatch.setattr("rio_tiler._warp.MAX_ARRAY_SIZE", 10_000)
+
+    img = _make_gradient_image(64, 64, WGS84, WGS84_BOUNDS)
+    dst_bounds = transform_bounds(WGS84, WEB_MERCATOR, *WGS84_BOUNDS)
+
+    with pytest.raises(MaxArraySizeError):
+        warp(
+            img,
+            dst_crs=WEB_MERCATOR,
+            dst_bounds=dst_bounds,
+            dst_width=128,
+            dst_height=128,
+        )
+
+    # Should not raise error when using a small output
+    out = warp(
+        img, dst_crs=WEB_MERCATOR, dst_bounds=dst_bounds, dst_width=64, dst_height=64
+    )
+    assert out.array.shape == (1, 64, 64)
