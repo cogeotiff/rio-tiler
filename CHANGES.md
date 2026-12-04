@@ -108,6 +108,12 @@
 * use `@` instead of `*` for affine matrix multiplication
 * compute cumulative weights in `float64` in `rio_tiler.utils._weighted_quantiles` (wrong `median`/`percentile_*` with `float32` coverage arrays, https://github.com/cogeotiff/rio-tiler/issues/1045)
 
+## 9.6.0 (2026-12-04)
+
+Backported from 10.0 (https://github.com/cogeotiff/rio-tiler/pull/1108):
+
+* **breaking** add upper memory limit (`RIO_TILER_MAX_ARRAY_SIZE`, default 1GB) to `rio_tiler.reader.read` (used by `rio_tiler.io.Reader`/`ImageReader`), `rio_tiler.experimental.geotiff.Reader`, `rio_tiler._warp.warp` (output size) and `ImageData.resize`. Raises `MaxArraySizeError` when the output array would exceed the limit
+
 ## 9.5.0 (2026-12-04)
 
 Backported from 10.0 (https://github.com/cogeotiff/rio-tiler/pull/1102):
