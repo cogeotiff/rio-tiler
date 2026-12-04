@@ -11,9 +11,11 @@ from rasterio.crs import CRS
 from rasterio.vrt import WarpedVRT
 from rasterio.warp import transform as transform_coords
 
+from rio_tiler.constants import WGS84_CRS
 from rio_tiler.errors import (
     ExpressionMixingWarning,
     InvalidBufferSize,
+    MaxArraySizeError,
     PointOutsideBounds,
     TileOutsideBounds,
 )
@@ -821,3 +823,23 @@ def test_reader_point_poles_antimeridian():
         pt = src.point(0, 90)
         assert pt.data.tolist() == [-9999]
         assert numpy.ma.getmaskarray(pt.array).tolist() == [True]
+
+
+def test_max_array_size(monkeypatch):
+    """Should raise MaxArraySizeError when trying to put too many pixels in memory."""
+    monkeypatch.setattr("rio_tiler.experimental.rasterio.MAX_ARRAY_SIZE", 300_000)
+
+    with ExpReader(_path("cog.tif")) as src:
+        with pytest.raises(MaxArraySizeError):
+            src.preview()
+
+        with pytest.raises(MaxArraySizeError):
+            src.read()
+
+        # Should not raise error when using a small output
+        img = src.preview(max_size=256)
+        assert img.array.shape[0] == 1
+        img = src.tile(
+            *src.tms.tile(*src.get_geographic_bounds(WGS84_CRS)[:2], src.minzoom)
+        )
+        assert img.array.shape == (1, 256, 256)
