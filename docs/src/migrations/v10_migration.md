@@ -91,6 +91,46 @@ with Reader("cog.tif") as src:
 This also applies to custom `MosaicMethodBase` implementations or any code that read `img.count` / `pt.count`.
 
 
+## `ImageData.transform` and Read-Only Georeferencing
+
+`ImageData.transform` is now an **attribute** instead of a property computed from `bounds`. All readers and `ImageData` methods forward the dataset's affine transform, so rotated/sheared transforms are kept. When not provided, it is still derived from `bounds` and the array shape at creation, but it is no longer re-computed when `array` or `bounds` change.
+
+To keep the georeferencing consistent with the data:
+
+- `ImageData.bounds`, `ImageData.crs` and `ImageData.transform` are **read-only** after creation (`attr.exceptions.FrozenAttributeError`)
+- `ImageData.array` can only be replaced by an array with the same spatial shape (height, width), otherwise a `ValueError` is raised
+- `PointData.coordinates`, `PointData.crs` and `PointData.pixel_location` are **read-only** after creation (`attr.exceptions.FrozenAttributeError`)
+
+Create a new object to change them:
+
+```python
+import attr
+from rio_tiler.models import ImageData
+
+# before (9.x)
+img.bounds = new_bounds
+img.crs = new_crs
+
+# now (10.x)
+img = attr.evolve(img, bounds=new_bounds, crs=new_crs, transform=None)  # transform re-derived from bounds
+# or
+img = ImageData(img.array, bounds=new_bounds, crs=new_crs)
+```
+
+```python
+# before (9.x)
+img.array = img.array[:, 0:128, 0:128]
+
+# now (10.x)
+img.array = img.array[:, 0:128, 0:128]
+>> ValueError: Cannot replace array of spatial shape (256, 256) with an array of spatial shape (128, 128), create a new ImageData instead.
+```
+
+Replacing the array with one of the same spatial shape (e.g. changing the values or the number of bands) still works.
+
+`ImageData.create_from_list` no longer resizes the input `ImageData` arrays in place.
+
+
 ## Band Names and Descriptions in Mosaic Readers
 
 `mosaic_reader`, `mosaic_point_reader` and `async_mosaic_reader` no longer forward the `band_names` and `band_descriptions` of the first asset to the output `ImageData`/`PointData`. The output uses the default values (`b1`, `b2`, ...) and the first asset's `band_descriptions` are stored in `metadata["band_descriptions"]`.
@@ -470,6 +510,20 @@ print(img.dimensions)
 
 The zarr Array readers' `tile` method now accepts a `resampling_method` option.
 
+### Rotated Affine Transforms
+
+The `rio_tiler.io.geotiff`, `rio_tiler.io.zarr`, `rio_tiler.experimental.rasterio` readers and `GeoArrayReader` now support rotated affine transforms (e.g. 90° rotations no longer raise `ZeroDivisionError`).
+
+`rio_tiler.utils.window_from_bounds` is a rotation-aware alternative to `rasterio.windows.from_bounds`:
+
+```python
+from rio_tiler.utils import window_from_bounds
+
+window = window_from_bounds(*bounds, transform=dataset.transform)
+```
+
+It raises a `rasterio.errors.WindowError` for inverted bounds (`left > right` or `bottom > top`).
+
 ### `rio_tiler.utils.run_sync`
 
 Run a blocking function in a worker thread (`asyncio.to_thread`), forwarding the active rasterio environment. The async readers (`rio_tiler.io.geotiff.Reader`, `rio_tiler.io.zarr.AsyncArrayReader`) and `AsyncBaseBackend` now use it for warp/reproject/resize/rasterize operations to avoid blocking the event loop.
@@ -489,22 +543,24 @@ img = await run_sync(img.resize, 512, 512)
 
 3. **Replace `.count`** - Use `img.array.shape[0]` (or `img.dimensions`/`img.array.shape` for N-D data)
 
-4. **Update mosaic band descriptions handling** - Read the first asset's descriptions from `img.metadata["band_descriptions"]`
+4. **Stop mutating `ImageData`/`PointData` georeferencing** - `bounds`, `crs`, `transform` (and `PointData.coordinates`, `pixel_location`) are read-only, and `ImageData.array` must keep its spatial shape: create a new object instead
 
-5. **Handle N-D data** - If you consume `ImageData`/`PointData` from the zarr readers, `band_names`/`band_descriptions` can be `dict`; check `img.is_nd` and use `reduce()` before rendering
+5. **Update mosaic band descriptions handling** - Read the first asset's descriptions from `img.metadata["band_descriptions"]`
 
-6. **Update zarr Array readers init** - Replace `band_names` with `coordinates` and set `dimensions`/`spatial_dims` if not in the zarr metadata
+6. **Handle N-D data** - If you consume `ImageData`/`PointData` from the zarr readers, `band_names`/`band_descriptions` can be `dict`; check `img.is_nd` and use `reduce()` before rendering
 
-7. **Replace `indexes` with `sel`** - In all zarr readers' methods
+7. **Update zarr Array readers init** - Replace `band_names` with `coordinates` and set `dimensions`/`spatial_dims` if not in the zarr metadata
 
-8. **Update zarr expressions and statistics keys** - Use `{dimension}{n}` (e.g. `band1`) for Array readers and `variables{n}` for Group readers
+8. **Replace `indexes` with `sel`** - In all zarr readers' methods
 
-9. **Update custom zarr reader subclasses** - `_read(row_slice=, col_slice=)` -> `_read(y_slice=, x_slice=, sel=)`
+9. **Update zarr expressions and statistics keys** - Use `{dimension}{n}` (e.g. `band1`) for Array readers and `variables{n}` for Group readers
 
-10. **Update imports** - `rio_tiler.experimental.geotiff` -> `rio_tiler.io.geotiff`, `rio_tiler.experimental.zarr` -> `rio_tiler.io.zarr`, `rio_tiler.experimental.async_stac` -> `rio_tiler.io.stac`
+10. **Update custom zarr reader subclasses** - `_read(row_slice=, col_slice=)` -> `_read(y_slice=, x_slice=, sel=)`
 
-11. **Catch `IndexError` for invalid `indexes`** - `XarrayReader` no longer raises `AssertionError`/`ValueError`
+11. **Update imports** - `rio_tiler.experimental.geotiff` -> `rio_tiler.io.geotiff`, `rio_tiler.experimental.zarr` -> `rio_tiler.io.zarr`, `rio_tiler.experimental.async_stac` -> `rio_tiler.io.stac`
 
-12. **Replace `rio_tiler.experimental._zarr.ZarrReader`** - Use `rio_tiler.io.zarr.GroupReader`/`AsyncGroupReader` or `rio_tiler.io.XarrayReader`
+12. **Catch `IndexError` for invalid `indexes`** - `XarrayReader` no longer raises `AssertionError`/`ValueError`
 
-13. **Remove other deprecated usages** - `MultiBandReader` -> `MultiBaseReader`, `asset_indexes=` -> `assets=[{"name": ..., "indexes": [...]}]`, `PixelSelectionMethod.lastbandhight` -> `lastbandhigh`, drop `chunk_size=` from `async_mosaic_reader`
+13. **Replace `rio_tiler.experimental._zarr.ZarrReader`** - Use `rio_tiler.io.zarr.GroupReader`/`AsyncGroupReader` or `rio_tiler.io.XarrayReader`
+
+14. **Remove other deprecated usages** - `MultiBandReader` -> `MultiBaseReader`, `asset_indexes=` -> `assets=[{"name": ..., "indexes": [...]}]`, `PixelSelectionMethod.lastbandhight` -> `lastbandhigh`, drop `chunk_size=` from `async_mosaic_reader`
