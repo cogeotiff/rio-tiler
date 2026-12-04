@@ -8,6 +8,7 @@
 * **breaking** `ImageData.bounds`, `ImageData.crs` and `ImageData.transform` are read-only after creation (`attr.exceptions.FrozenAttributeError`)
 * **breaking** `PointData.coordinates`, `PointData.crs` and `PointData.pixel_location` are read-only after creation (`attr.exceptions.FrozenAttributeError`)
 * fix `rio_tiler.io.zarr.GroupReader`/`AsyncGroupReader` for a group that declares the `spatial` convention with no `spatial:dimensions`
+* fix memory usage when resizing masks in `ImageData.resize`, `ImageData.create_from_list` and mosaic readers (masks are resized as `uint8` instead of `int64`)
 * **breaking** add upper memory limit (`RIO_TILER_MAX_ARRAY_SIZE`, default 1GB) to `rio_tiler.reader.read` (used by `rio_tiler.io.Reader`/`ImageReader`), `rio_tiler.io.geotiff.Reader`, `rio_tiler.experimental.rasterio.Reader`, `rio_tiler._warp.warp` (output size) and `ImageData.resize`. Raises `MaxArraySizeError` when the output array would exceed the limit
 
 ## [10.0.0b1](https://github.com/cogeotiff/rio-tiler/compare/10.0.0a1...10.0.0b1) (2026-12-02)
