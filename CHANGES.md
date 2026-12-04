@@ -1,6 +1,21 @@
 
 # Unreleased
 
+Backported from 10.0 (https://github.com/cogeotiff/rio-tiler/pull/1102):
+
+* add `transform` attribute to `ImageData`, forwarded by all readers and `ImageData` methods. This keeps rotated/sheared affine transforms (ref: https://github.com/cogeotiff/rio-tiler/issues/993)
+* fix `XarrayReader` output transform for datasets with increasing Y coordinates (the array was flipped to north-up but the transform was not)
+* **breaking** `ImageData.transform` is now set at creation (from `bounds` and array shape when not provided) and is no longer re-computed when `array` or `bounds` are changed
+* **breaking** `ImageData.bounds`, `ImageData.crs` and `ImageData.transform` are read-only after creation (`attr.exceptions.FrozenAttributeError`), and `ImageData.array` can only be replaced by an array with the same spatial shape (height, width) (`ValueError`). Create a new `ImageData` to change them.
+* **breaking** `PointData.coordinates`, `PointData.crs` and `PointData.pixel_location` are read-only after creation (`attr.exceptions.FrozenAttributeError`). Create a new `PointData` to change them.
+* `ImageData.create_from_list` no longer resizes the input `ImageData` arrays in place
+* fix rotated affine transforms support in `rio_tiler.experimental.xarray.GeoArrayReader`, `rio_tiler.experimental.zarr` and `rio_tiler.experimental.geotiff` readers:
+    * `part`/`tile` no longer raise `ZeroDivisionError` for 90° rotations (`a = e = 0`)
+    * output size and multiscale/overview selection use the pixel size along X/Y (`hypot(a, b)`, `hypot(d, e)`) instead of `|a|`/`|e|`
+    * `point` raises `PointOutsideBounds` for a point within the dataset bounds but outside the (rotated) array
+    * `part` raises an error when the bbox is entirely left of/above the dataset (instead of reading an empty window)
+* add `rio_tiler.utils.window_from_bounds`, a rotation-aware alternative to `rasterio.windows.from_bounds` (raises `rasterio.errors.WindowError` for inverted bounds)
+
 ## 9.4.16 (2026-12-03)
 
 * fix `rio_tiler._warp.warp` to accept only dst_crs option (backported from 10.0).

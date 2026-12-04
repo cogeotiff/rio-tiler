@@ -7,6 +7,7 @@ from typing import Any, TypedDict, cast
 
 import attr
 import numpy
+from affine import Affine
 from morecantile import Tile, TileMatrixSet
 from rasterio import windows
 from rasterio.crs import CRS
@@ -489,14 +490,18 @@ class XarrayReader(BaseReader):
             arr = arr.astype(out_dtype)
 
         output_bounds = da.rio._unordered_bounds()
-        if output_bounds[1] > output_bounds[3] and da.rio.transform().e > 0:
+        output_transform = da.rio.transform()
+        if output_bounds[1] > output_bounds[3] and output_transform.e > 0:
             yaxis = self.input.dims.index(self.input.rio.y_dim)
             arr = numpy.flip(arr, axis=yaxis)
+            # Move the origin to the (new) top row and invert the y axis
+            output_transform = output_transform * Affine(1, 0, 0, 0, -1, arr.shape[-2])
 
         return ImageData(
             arr,
             bounds=bbox,
             crs=da.rio.crs,
+            transform=output_transform,
             dataset_statistics=stats,
             band_descriptions=band_descriptions,
             nodata=nodata,
@@ -634,14 +639,18 @@ class XarrayReader(BaseReader):
         arr.mask |= arr.data == nodata
 
         output_bounds = da.rio._unordered_bounds()
-        if output_bounds[1] > output_bounds[3] and da.rio.transform().e > 0:
+        output_transform = da.rio.transform()
+        if output_bounds[1] > output_bounds[3] and output_transform.e > 0:
             yaxis = self.input.dims.index(self.input.rio.y_dim)
             arr = cast(numpy.ma.MaskedArray, numpy.flip(arr, axis=yaxis))
+            # Move the origin to the (new) top row and invert the y axis
+            output_transform = output_transform * Affine(1, 0, 0, 0, -1, arr.shape[-2])
 
         img = ImageData(
             arr,
             bounds=da.rio.bounds(),
             crs=da.rio.crs,
+            transform=output_transform,
             dataset_statistics=stats,
             band_descriptions=band_descriptions,
             nodata=nodata,
