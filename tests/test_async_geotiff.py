@@ -7,7 +7,12 @@ import pytest
 from async_geotiff import GeoTIFF
 from obstore.store import LocalStore
 
-from rio_tiler.errors import ExpressionMixingWarning, TileOutsideBounds
+from rio_tiler.constants import WGS84_CRS
+from rio_tiler.errors import (
+    ExpressionMixingWarning,
+    MaxArraySizeError,
+    TileOutsideBounds,
+)
 from rio_tiler.experimental.geotiff import Reader as GeoTIFFReader
 from rio_tiler.io import Reader
 from rio_tiler.models import BandStatistics
@@ -567,3 +572,22 @@ async def test_async_reader_info_minmax():
         assert meta.offsets
         assert meta.band_metadata
         assert meta.minmax == [(-894.0, 13413.0)]
+
+
+@pytest.mark.asyncio
+async def test_async_reader_max_array_size(monkeypatch):
+    """Should raise MaxArraySizeError when trying to put too many pixels in memory."""
+    monkeypatch.setattr("rio_tiler.experimental.geotiff.MAX_ARRAY_SIZE", 300_000)
+
+    geotiff = await GeoTIFF.open("cog.tif", store=store)
+    async with GeoTIFFReader(geotiff) as src:
+        with pytest.raises(MaxArraySizeError):
+            await src.preview()
+
+        # Should not raise error when using a small output
+        img = await src.preview(max_size=256)
+        assert img.array.shape[0] == 1
+        img = await src.tile(
+            *src.tms.tile(*src.get_geographic_bounds(WGS84_CRS)[:2], src.minzoom)
+        )
+        assert img.array.shape == (1, 256, 256)

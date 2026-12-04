@@ -24,6 +24,7 @@ from rio_tiler.errors import (
     ExpressionMixingWarning,
     InvalidBufferSize,
     InvalidExpression,
+    MaxArraySizeError,
     NoOverviewWarning,
     TileOutsideBounds,
     ZoomOutsideNativeRangeWarning,
@@ -1323,3 +1324,23 @@ def test_rotated_affine():
             numpy.testing.assert_array_equal(img.array, vrt_array)
             assert img.transform == vrt.transform
             assert img.bounds == vrt.bounds
+
+
+def test_max_array_size(monkeypatch):
+    """Should raise MaxArraySizeError when trying to put too many pixels in memory."""
+    monkeypatch.setattr("rio_tiler.reader.MAX_ARRAY_SIZE", 300_000)
+
+    with Reader(COGEO) as src:
+        with pytest.raises(MaxArraySizeError):
+            src.preview()
+
+        with pytest.raises(MaxArraySizeError):
+            src.read()
+
+        # Should not raise error when using a small output
+        img = src.preview(max_size=256)
+        assert img.array.shape[0] == 1
+        img = src.tile(
+            *src.tms.tile(*src.get_geographic_bounds(WGS84_CRS)[:2], src.minzoom)
+        )
+        assert img.array.shape == (1, 256, 256)

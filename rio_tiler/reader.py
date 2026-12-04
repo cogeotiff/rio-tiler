@@ -17,8 +17,13 @@ from rasterio.vrt import WarpedVRT
 from rasterio.warp import transform as transform_coords
 from rasterio.warp import transform_bounds
 
-from rio_tiler.constants import WGS84_CRS
-from rio_tiler.errors import InvalidBufferSize, PointOutsideBounds, TileOutsideBounds
+from rio_tiler.constants import MAX_ARRAY_SIZE, WGS84_CRS
+from rio_tiler.errors import (
+    InvalidBufferSize,
+    MaxArraySizeError,
+    PointOutsideBounds,
+    TileOutsideBounds,
+)
 from rio_tiler.models import ImageData, PointData
 from rio_tiler.types import BBox, Indexes, NoData, RIOResampling, WarpResampling
 from rio_tiler.utils import _requested_tile_aligned_with_internal_tile as is_aligned
@@ -173,6 +178,12 @@ def read(
             output_width=width,
             max_size=max_size,
         )
+
+        itemsize = numpy.dtype(out_dtype or dataset.dtypes[indexes[0] - 1]).itemsize
+        if len(indexes) * height * width * itemsize > MAX_ARRAY_SIZE:
+            raise MaxArraySizeError(
+                f"Maximum array limit {MAX_ARRAY_SIZE} reached, trying to put Array of {(len(indexes), height, width)} in memory."
+            )
 
         src_colorinterp = src_dst.colorinterp
         dst_colorinterp = dataset.colorinterp
