@@ -10,6 +10,7 @@ import pytest
 import rioxarray
 import xarray
 from rasterio.crs import CRS as rioCRS
+from rasterio.transform import from_bounds
 
 from rio_tiler.errors import InvalidGeographicBounds, MaxArraySizeError, MissingCRS
 from rio_tiler.io import Reader, XarrayReader
@@ -874,6 +875,35 @@ def test_xarray_reader_Y_axis():
             y = xy[1]
             pt = dst.point(x, y)
             assert pt.data[0] == data.sel(x=x, y=y, method="nearest")
+
+
+def test_xarray_reader_Y_axis_transform():
+    """ImageData transform should match the (flipped) north-up array."""
+    arr = numpy.arange(0, 33 * 35).reshape(1, 33, 35)
+    data = xarray.DataArray(
+        arr,
+        dims=("time", "y", "x"),
+        coords={
+            "x": numpy.arange(-170, 180, 10),
+            "y": numpy.arange(-80, 85, 5),
+            "time": [datetime(2022, 1, 1)],
+        },
+    )
+    data.rio.write_crs("epsg:4326", inplace=True)
+    assert data.rio.transform().e > 0
+
+    with XarrayReader(data) as dst:
+        for img in [dst.preview(), dst.part((-90, -45, 90, 45)), dst.tile(1, 1, 2)]:
+            # array is north-up so the transform should be too
+            assert img.transform.e < 0
+            assert img.transform == from_bounds(*img.bounds, img.width, img.height)
+
+        img = dst.preview()
+        # top-left pixel should be the northern-most row of the input
+        lon, lat = img.transform * (0.5, 0.5)
+        assert img.array[0, 0, 0] == data.sel(x=lon, y=lat, method="nearest")
+        lon, lat = img.transform * (img.width - 0.5, img.height - 0.5)
+        assert img.array[0, -1, -1] == data.sel(x=lon, y=lat, method="nearest")
 
 
 def test_compare_readers():

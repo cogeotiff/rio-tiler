@@ -30,7 +30,6 @@ from rasterio.warp import transform as transform_coords
 from rasterio.warp import transform_bounds
 from rasterio.windows import Window
 from rasterio.windows import bounds as window_bounds
-from rasterio.windows import from_bounds as window_from_bounds
 
 from rio_tiler._warp import get_downsampling_factor, get_overview_level, warp
 from rio_tiler.constants import WGS84_CRS
@@ -49,6 +48,7 @@ from rio_tiler.utils import (
     estimate_output,
     non_alpha_indexes,
     output_size,
+    window_from_bounds,
 )
 
 
@@ -551,10 +551,14 @@ class Reader(RasterioReader):
         ):
             raise PointOutsideBounds("Point is outside dataset bounds")
 
+        rows, cols = rowcol(self.transform, xs=[lon], ys=[lat], op=lambda x: x)
+        # NOTE: with a rotated transform, a point within the bounds can still be outside the array
+        if not (0 <= rows[0] < self.height and 0 <= cols[0] < self.width):
+            raise PointOutsideBounds("Point is outside dataset bounds")
+
         if interpolate:
             # Ref: https://github.com/cogeotiff/rio-tiler/issues/793
             # https://github.com/OSGeo/gdal/blob/a3d68b069e6b3676ba437faca5dca6ae2076ce24/swig/python/gdal-utils/osgeo_utils/samples/gdallocationinfo.py#L185-L197
-            rows, cols = rowcol(self.transform, xs=[lon], ys=[lat], op=lambda x: x)
             row, col = float(rows[0]), float(cols[0])
             # Clamp the 1x1 window inside the dataset (points within half a pixel of the edges)
             row_off = min(max(row - 0.5, 0.0), self.height - 1.0)

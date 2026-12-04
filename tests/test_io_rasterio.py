@@ -58,6 +58,8 @@ COG_MASK = os.path.join(PREFIX, "my-bucket", KEY_MASK)
 KEY_EXTMASK = "hro_sources/colorado/201404_13SED190110_201404_0x1500m_CL_1_extmask.tif"
 COG_EXTMASK = os.path.join(PREFIX, "my-bucket", KEY_EXTMASK)
 
+GTIFF_ROTATED = os.path.join(PREFIX, "rot_issue993.tif")
+
 
 def test_spatial_info_valid():
     """Should work as expected (get spatial info)"""
@@ -1360,3 +1362,29 @@ def test_tile_exists_outside_crs_validity_area():
     # dataset CRS and still exist
     with Reader(os.path.join(PREFIX, "cog_south_pole.tif"), tms=tms) as src:
         assert src.tile_exists(60, 63, 6)
+
+
+def test_rotated_affine():
+    """Should correctly read rotated affine GeoTIFF."""
+    with (
+        rasterio.open(GTIFF_ROTATED) as riosrc,
+        Reader(input=GTIFF_ROTATED, options={}) as src,
+    ):
+        rio_bounds = riosrc.bounds
+        bounds = src.bounds
+        # Check bounds
+        assert bounds == rio_bounds
+
+        # Check that the read array matches the rasterio read array
+        img = src.read()
+        rioarray = riosrc.read(masked=True)
+        numpy.testing.assert_array_equal(img.array, rioarray)
+
+        assert img.transform == src.transform == riosrc.transform
+
+        with WarpedVRT(riosrc, crs="EPSG:4326") as vrt:
+            vrt_array = vrt.read(masked=True)
+            img = src.read(dst_crs="EPSG:4326")
+            numpy.testing.assert_array_equal(img.array, vrt_array)
+            assert img.transform == vrt.transform
+            assert img.bounds == vrt.bounds
