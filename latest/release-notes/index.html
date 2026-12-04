@@ -8494,6 +8494,7 @@
 <li><strong>breaking</strong> <code>ImageData.bounds</code>, <code>ImageData.crs</code> and <code>ImageData.transform</code> are read-only after creation (<code>attr.exceptions.FrozenAttributeError</code>)</li>
 <li><strong>breaking</strong> <code>PointData.coordinates</code>, <code>PointData.crs</code> and <code>PointData.pixel_location</code> are read-only after creation (<code>attr.exceptions.FrozenAttributeError</code>)</li>
 <li>fix <code>rio_tiler.io.zarr.GroupReader</code>/<code>AsyncGroupReader</code> for a group that declares the <code>spatial</code> convention with no <code>spatial:dimensions</code></li>
+<li><strong>breaking</strong> add upper memory limit (<code>RIO_TILER_MAX_ARRAY_SIZE</code>, default 1GB) to <code>rio_tiler.reader.read</code> (used by <code>rio_tiler.io.Reader</code>/<code>ImageReader</code>), <code>rio_tiler.io.geotiff.Reader</code>, <code>rio_tiler.experimental.rasterio.Reader</code>, <code>rio_tiler._warp.warp</code> (output size) and <code>ImageData.resize</code>. Raises <code>MaxArraySizeError</code> when the output array would exceed the limit</li>
 </ul>
 <h2 id="1000b1-2026-12-02"><a href="https://github.com/cogeotiff/rio-tiler/compare/10.0.0a1...10.0.0b1">10.0.0b1</a> (2026-12-02)<a class="headerlink" href="#1000b1-2026-12-02" title="Permanent link">&para;</a></h2>
 <ul>
