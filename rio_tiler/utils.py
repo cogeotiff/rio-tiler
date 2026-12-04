@@ -17,7 +17,7 @@ from rasterio import windows
 from rasterio.crs import CRS
 from rasterio.dtypes import _gdal_typename, dtype_ranges
 from rasterio.enums import ColorInterp, MaskFlags, Resampling
-from rasterio.errors import NotGeoreferencedWarning
+from rasterio.errors import NotGeoreferencedWarning, WindowError
 from rasterio.features import is_valid_geom
 from rasterio.io import DatasetReader, DatasetWriter, MemoryFile
 from rasterio.rio.helpers import coords
@@ -1041,6 +1041,40 @@ def output_size(
     return max(1, output_height), max(1, output_width)
 
 
+def window_from_bounds(
+    left: float,
+    bottom: float,
+    right: float,
+    top: float,
+    *,
+    transform: Affine,
+) -> windows.Window:
+    """Get the window covering the input bounds, for any (rotated) affine transform.
+
+    NOTE: rasterio's `windows.from_bounds` divides by `transform.a` which is 0 for
+    a 90° rotation, so we project the 4 bounds corners into pixel space instead.
+
+    """
+    # NOTE: rasterio checks the bounds direction against the sign of `transform.a`/`transform.e`,
+    # which only works for north-up transforms. Bounds are in map coordinates so we check them directly.
+    if left > right or bottom > top:
+        raise WindowError("Bounds are inverted (left > right or bottom > top)")
+
+    inv_transform = ~transform
+    cols, rows = zip(
+        *[
+            inv_transform * (x, y)
+            for x, y in ((left, bottom), (left, top), (right, bottom), (right, top))
+        ]
+    )
+    return windows.Window(
+        col_off=min(cols),
+        row_off=min(rows),
+        width=max(cols) - min(cols),
+        height=max(rows) - min(rows),
+    )
+
+
 def estimate_output(
     *,
     dataset_crs: CRS,
@@ -1053,6 +1087,10 @@ def estimate_output(
 ) -> tuple[int, int, BBox]:
     """Estimate output shape and bounds."""
     # 1. Estimate output dimensions
+    # NOTE: dataset pixel size along the X/Y axes, valid for rotated transforms (equals `|a|`/`|e|` when north-up)
+    x_res = math.hypot(dataset_transform.a, dataset_transform.b)
+    y_res = math.hypot(dataset_transform.d, dataset_transform.e)
+
     # Reprojection needed
     if output_crs != dataset_crs:
         # Reproject output bbox to dataset CRS
@@ -1061,14 +1099,8 @@ def estimate_output(
         )
 
         # Compute native output shape in dataset resolution/CRS
-        native_src_w = max(
-            1,
-            round((output_bounds[2] - output_bounds[0]) / abs(dataset_transform.a)),
-        )
-        native_src_h = max(
-            1,
-            round((output_bounds[3] - output_bounds[1]) / abs(dataset_transform.e)),
-        )
+        native_src_w = max(1, round((output_bounds[2] - output_bounds[0]) / x_res))
+        native_src_h = max(1, round((output_bounds[3] - output_bounds[1]) / y_res))
 
         # Compute output shape in output CRS
         _, width, height = calculate_default_transform(
@@ -1078,12 +1110,8 @@ def estimate_output(
     # No reprojection needed
     else:
         # Compute output shape in dataset resolution/CRS
-        width = max(
-            1, round((output_bounds[2] - output_bounds[0]) / abs(dataset_transform.a))
-        )
-        height = max(
-            1, round((output_bounds[3] - output_bounds[1]) / abs(dataset_transform.e))
-        )
+        width = max(1, round((output_bounds[2] - output_bounds[0]) / x_res))
+        height = max(1, round((output_bounds[3] - output_bounds[1]) / y_res))
 
     output_height, output_width = output_size(
         dataset_height=height,

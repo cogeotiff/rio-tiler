@@ -1,6 +1,14 @@
 
 # Unreleased
 
+Backported from 10.0 (https://github.com/cogeotiff/rio-tiler/pull/1102):
+
+* fix rotated/inverted affine transforms support
+* add `rio_tiler.utils.window_from_bounds`, a rotation-aware alternative to `rasterio.windows.from_bounds` (raises `rasterio.errors.WindowError` for inverted bounds)
+* **breaking** add `transform` attribute to `ImageData` (instead of a property), forwarded by all readers and `ImageData` methods. This keeps rotated/sheared affine transforms (ref: https://github.com/cogeotiff/rio-tiler/issues/993)
+* **breaking** `ImageData.bounds`, `ImageData.crs` and `ImageData.transform` are read-only after creation (`attr.exceptions.FrozenAttributeError`)
+* **breaking** `PointData.coordinates`, `PointData.crs` and `PointData.pixel_location` are read-only after creation (`attr.exceptions.FrozenAttributeError`)
+
 ## 9.4.16 (2026-12-03)
 
 * fix `rio_tiler._warp.warp` to accept only dst_crs option (backported from 10.0).

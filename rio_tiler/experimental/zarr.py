@@ -22,7 +22,6 @@ from rasterio.transform import array_bounds, from_bounds, rowcol
 from rasterio.warp import calculate_default_transform
 from rasterio.warp import transform as transform_coords
 from rasterio.warp import transform_bounds, transform_geom
-from rasterio.windows import from_bounds as window_from_bounds
 
 from rio_tiler._warp import warp
 from rio_tiler.constants import MAX_ARRAY_SIZE, WEB_MERCATOR_TMS, WGS84_CRS
@@ -46,6 +45,7 @@ from rio_tiler.utils import (
     estimate_output,
     has_width_or_height,
     output_size,
+    window_from_bounds,
 )
 
 MULTISCALE_CONVENTION_UUID = "d35379db-88df-4056-af3a-620245f8e347"
@@ -538,7 +538,7 @@ class AsyncArrayReader(AsyncBaseReader, ArrayMixin):
 
         col_end = min(self.width, math.ceil(window.col_off + window.width))
         row_end = min(self.height, math.ceil(window.row_off + window.height))
-        if col_off >= col_end or row_off >= row_end:
+        if max(col_off, 0) >= col_end or max(row_off, 0) >= row_end:
             raise InvalidBounds("Input BBOX and dataset bounds do not intersect")
 
         # 5. Clamp window to array bounds
@@ -713,6 +713,9 @@ class AsyncArrayReader(AsyncBaseReader, ArrayMixin):
             raise PointOutsideBounds("Point is outside dataset bounds")
 
         y, x = rowcol(self.transform, lon, lat)
+        # NOTE: with a rotated transform, a point within the bounds can still be outside the array
+        if not (0 <= y < self.height and 0 <= x < self.width):
+            raise PointOutsideBounds("Point is outside dataset bounds")
 
         img = await self._read(
             row_slice=slice(y, y + 1),
@@ -906,6 +909,7 @@ class AsyncArrayReader(AsyncBaseReader, ArrayMixin):
             masked_data,
             bounds=read_bounds,
             crs=self.crs,
+            transform=read_transform,
             band_names=[f"b{idx}" for idx in indexes],
             band_descriptions=band_descriptions,
             nodata=nodata,
@@ -1137,7 +1141,7 @@ class ArrayReader(BaseReader, ArrayMixin):
 
         col_end = min(self.width, math.ceil(window.col_off + window.width))
         row_end = min(self.height, math.ceil(window.row_off + window.height))
-        if col_off >= col_end or row_off >= row_end:
+        if max(col_off, 0) >= col_end or max(row_off, 0) >= row_end:
             raise InvalidBounds("Input BBOX and dataset bounds do not intersect")
 
         # 5. Clamp window to array bounds
@@ -1312,6 +1316,9 @@ class ArrayReader(BaseReader, ArrayMixin):
             raise PointOutsideBounds("Point is outside dataset bounds")
 
         y, x = rowcol(self.transform, lon, lat)
+        # NOTE: with a rotated transform, a point within the bounds can still be outside the array
+        if not (0 <= y < self.height and 0 <= x < self.width):
+            raise PointOutsideBounds("Point is outside dataset bounds")
 
         img = self._read(
             row_slice=slice(y, y + 1),
@@ -1505,6 +1512,7 @@ class ArrayReader(BaseReader, ArrayMixin):
             masked_data,
             bounds=read_bounds,
             crs=self.crs,
+            transform=read_transform,
             band_names=[f"b{idx}" for idx in indexes],
             band_descriptions=band_descriptions,
             nodata=nodata,
@@ -1680,8 +1688,15 @@ def get_multiscale_level(
     zoom_level_strategy: Literal["AUTO", "LOWER", "UPPER"] = "AUTO",
 ) -> ArrayMetadata:
     """Return the multiscale level corresponding to the desired resolution."""
+    # NOTE: pixel size along the X/Y axes, valid for rotated transforms
     ms_resolutions: list[tuple[float, ArrayMetadata]] = [
-        (min(abs(ms["transform"][0]), abs(ms["transform"][4])), ms)
+        (
+            min(
+                math.hypot(ms["transform"][0], ms["transform"][1]),
+                math.hypot(ms["transform"][3], ms["transform"][4]),
+            ),
+            ms,
+        )
         for ms in variable_metadata
     ]
 
@@ -1853,8 +1868,14 @@ class GroupMixin(SpatialMixin):
             w = self.width
             h = self.height
             if not self.width or not self.height:
-                w = round((self.bounds[2] - self.bounds[0]) / abs(self.transform.a))
-                h = round((self.bounds[3] - self.bounds[1]) / abs(self.transform.e))
+                w = round(
+                    (self.bounds[2] - self.bounds[0])
+                    / math.hypot(self.transform.a, self.transform.b)
+                )
+                h = round(
+                    (self.bounds[3] - self.bounds[1])
+                    / math.hypot(self.transform.d, self.transform.e)
+                )
 
             dst_affine = self.transform
             tms_crs = self.tms.rasterio_crs

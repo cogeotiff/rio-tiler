@@ -20,7 +20,6 @@ from rasterio.transform import array_bounds, from_bounds
 from rasterio.warp import calculate_default_transform
 from rasterio.warp import transform as transform_coords
 from rasterio.warp import transform_bounds, transform_geom
-from rasterio.windows import from_bounds as window_from_bounds
 
 from rio_tiler._warp import warp
 from rio_tiler.constants import WEB_MERCATOR_TMS, WGS84_CRS
@@ -39,6 +38,7 @@ from rio_tiler.utils import (
     cast_to_sequence,
     estimate_output,
     output_size,
+    window_from_bounds,
 )
 
 if TYPE_CHECKING:
@@ -91,10 +91,18 @@ class Reader(AsyncBaseReader):
         zoom_level_strategy: Literal["AUTO", "LOWER", "UPPER"] = "AUTO",
     ) -> int:
         """Return the overview level corresponding to the resolution."""
-        src_res = max(abs(self.input.transform.a), abs(self.input.transform.e))
+        # NOTE: pixel size along the X/Y axes, valid for rotated transforms
+        src_transform = self.input.transform
+        src_res = max(
+            math.hypot(src_transform.a, src_transform.b),
+            math.hypot(src_transform.d, src_transform.e),
+        )
 
         available_resolutions = [src_res] + [
-            min(abs(ovr.transform.a), abs(ovr.transform.e))
+            min(
+                math.hypot(ovr.transform.a, ovr.transform.b),
+                math.hypot(ovr.transform.d, ovr.transform.e),
+            )
             for ovr in self.input.overviews
         ]
 
@@ -547,6 +555,9 @@ class Reader(AsyncBaseReader):
             raise PointOutsideBounds("Point is outside dataset bounds")
 
         row, col = self.input.index(lon, lat)
+        # NOTE: with a rotated transform, a point within the bounds can still be outside the array
+        if not (0 <= row < self.height and 0 <= col < self.width):
+            raise PointOutsideBounds("Point is outside dataset bounds")
         window = Window(row_off=row, col_off=col, width=1, height=1)
         img = await self._read(
             self.input, indexes=indexes, window=window, unscale=unscale
@@ -706,6 +717,7 @@ class Reader(AsyncBaseReader):
             data,
             bounds=array_bounds(array.height, array.width, array.transform),
             crs=CRS.from_user_input(array.crs),
+            transform=array.transform,
             band_names=[f"b{ix}" for ix in indexes],
             band_descriptions=[f"b{ix}" for ix in indexes],
             dataset_statistics=dataset_statistics,
