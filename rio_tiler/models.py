@@ -13,7 +13,6 @@ from affine import Affine
 from color_operations import parse_operations, scale_dtype, to_math_type
 from numpy.typing import NDArray
 from pydantic import BaseModel
-from rasterio import windows
 from rasterio.coords import BoundingBox
 from rasterio.crs import CRS
 from rasterio.dtypes import dtype_ranges
@@ -52,6 +51,7 @@ from rio_tiler.utils import (
     non_alpha_indexes,
     render,
     resize_array,
+    window_from_bounds,
 )
 
 
@@ -1191,7 +1191,7 @@ class ImageData:
 
     def clip(self, bbox: BBox) -> "ImageData":
         """Clip data and mask to a bbox."""
-        row_slice, col_slice = windows.from_bounds(
+        row_slice, col_slice = window_from_bounds(
             *bbox, transform=self.transform
         ).toslices()
 

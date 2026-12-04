@@ -502,7 +502,7 @@ class GeoArrayReader(XarrayReader):
 
         col_end = min(self.width, math.ceil(window.col_off + window.width))
         row_end = min(self.height, math.ceil(window.row_off + window.height))
-        if col_off >= col_end or row_off >= row_end:
+        if max(col_off, 0) >= col_end or max(row_off, 0) >= row_end:
             raise ValueError("Input BBOX and dataset bounds do not intersect")
 
         # 5. Clamp window to array bounds
