@@ -3063,6 +3063,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#imagedata-keeps-the-dataset-transform" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ImageData keeps the dataset transform
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#a-rasterio-reader-without-warpedvrt-experimental" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3196,7 +3207,7 @@
                       <li class="md-nav__item">
                         <div class="md-nav__link">
                           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M15 13h1.5v2.82l2.44 1.41-.75 1.3L15 16.69zm4-5H5v11h4.67c-.43-.91-.67-1.93-.67-3a7 7 0 0 1 7-7c1.07 0 2.09.24 3 .67zM5 21a2 2 0 0 1-2-2V5c0-1.11.89-2 2-2h1V1h2v2h8V1h2v2h1a2 2 0 0 1 2 2v6.1c1.24 1.26 2 2.99 2 4.9a7 7 0 0 1-7 7c-1.91 0-3.64-.76-4.9-2zm11-9.85A4.85 4.85 0 0 0 11.15 16c0 2.68 2.17 4.85 4.85 4.85A4.85 4.85 0 0 0 20.85 16c0-2.68-2.17-4.85-4.85-4.85"/></svg>
-                          <time datetime="2026-12-02 00:00:00+00:00" class="md-ellipsis">December 2, 2026</time>
+                          <time datetime="2026-12-04 00:00:00+00:00" class="md-ellipsis">December 4, 2026</time>
                         </div>
                       </li>
                     
@@ -3218,7 +3229,7 @@
                           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 20a8 8 0 0 0 8-8 8 8 0 0 0-8-8 8 8 0 0 0-8 8 8 8 0 0 0 8 8m0-18a10 10 0 0 1 10 10 10 10 0 0 1-10 10C6.47 22 2 17.5 2 12A10 10 0 0 1 12 2m.5 5v5.25l4.5 2.67-.75 1.23L11 13V7z"/></svg>
                           <span class="md-ellipsis">
                             
-                              5 min read
+                              6 min read
                             
                           </span>
                         </div>
@@ -3277,6 +3288,9 @@ in production yet.</p>
 <li>Python <strong>&gt;=3.12</strong>, <code>rasterio&gt;=1.5.1</code> and <code>affine&gt;=3.0</code> are now required. Use <code>@</code> instead of
   <code>*</code> to multiply <code>Affine</code> matrices.</li>
 <li><code>ImageData</code> and <code>PointData</code> no longer have <code>scales</code>, <code>offsets</code> and <code>count</code> attributes.</li>
+<li><code>ImageData.bounds</code>, <code>crs</code> and <code>transform</code> (and <code>PointData.coordinates</code>, <code>crs</code> and
+  <code>pixel_location</code>) are read-only. <code>ImageData.array</code> can only be replaced by an array with the
+  same height and width. Create a new object to change them.</li>
 <li>Mosaic readers no longer copy the first asset's <code>band_names</code> and <code>band_descriptions</code> to the
   output. The descriptions are in <code>metadata["band_descriptions"]</code>.</li>
 <li>The zarr-python readers replace <code>indexes</code> with <code>sel</code>, and <code>band_names</code> with <code>coordinates</code>.</li>
@@ -3287,7 +3301,7 @@ in production yet.</p>
   which raises a <code>TypeError</code>. Use <code>assets=[{"name": "asset", "indexes": [1, 2]}]</code> instead.</li>
 <li>All readers raise <code>IndexError</code> for out-of-range band indexes.</li>
 </ul>
-<p>If you only use <code>rio_tiler.io.Reader</code> or <code>STACReader</code> with COGs, the first three points and the
+<p>If you only use <code>rio_tiler.io.Reader</code> or <code>STACReader</code> with COGs, the first four points and the
 <code>asset_indexes</code> change are probably all you need to check.</p>
 <p>The full list is in the <a href="../../../../../release-notes/">release notes</a>.</p>
 <hr />
@@ -3374,6 +3388,14 @@ then warp them in memory. In 10.0:</p>
   don't block the event loop. The helper is public: <code>rio_tiler.utils.run_sync</code>.</li>
 </ul>
 <p>Tiles from these readers are now much closer to tiles from <code>rio_tiler.io.Reader</code>.</p>
+<h3 id="imagedata-keeps-the-dataset-transform"><code>ImageData</code> keeps the dataset transform<a class="headerlink" href="#imagedata-keeps-the-dataset-transform" title="Permanent link">&para;</a></h3>
+<p><code>ImageData.transform</code> is now an attribute, not a property computed from <code>bounds</code>. All readers
+and <code>ImageData</code> methods pass the dataset's affine transform through, so rotated and sheared
+datasets keep their georeferencing
+(<a href="https://github.com/cogeotiff/rio-tiler/issues/993">#993</a>).</p>
+<p>The async-geotiff, zarr-python and <code>GeoArrayReader</code> readers (and the experimental rasterio
+reader below) now support rotated transforms. The new <code>rio_tiler.utils.window_from_bounds</code> is a
+rotation-aware alternative to <code>rasterio.windows.from_bounds</code>.</p>
 <h3 id="a-rasterio-reader-without-warpedvrt-experimental">A rasterio reader without <code>WarpedVRT</code> (experimental)<a class="headerlink" href="#a-rasterio-reader-without-warpedvrt-experimental" title="Permanent link">&para;</a></h3>
 <p><code>rio_tiler.experimental.rasterio.Reader</code> is a variant of <code>rio_tiler.io.Reader</code> that reads
 native pixels with rasterio, then warps them with the same code as the async-geotiff reader:</p>
@@ -3405,6 +3427,11 @@ with <code>rio_tiler.io.Reader</code>.</p>
   CRS is geographic.</li>
 <li><code>XarrayReader</code> handles integer arrays without nodata correctly: valid <code>255</code> values are no
   longer masked.</li>
+<li><code>XarrayReader</code> returns the right transform for datasets with increasing Y coordinates.</li>
+<li>Rotated datasets: <code>part()</code>/<code>tile()</code> no longer raise <code>ZeroDivisionError</code> for 90° rotations, and
+  <code>point()</code> raises <code>PointOutsideBounds</code> for a point inside the bounds but outside the array.</li>
+<li>zarr-python group readers can read a group that declares the <code>spatial</code> convention without
+  <code>spatial:dimensions</code>.</li>
 </ul>
 <hr />
 <h2 id="whats-next">What's next<a class="headerlink" href="#whats-next" title="Permanent link">&para;</a></h2>
@@ -3438,6 +3465,8 @@ or missing.</p>
 </table>
 <h2 id="post-updates">Post updates<a class="headerlink" href="#post-updates" title="Permanent link">&para;</a></h2>
 <ul>
+<li><strong>2026-12-04</strong> (unreleased): added the <code>ImageData.transform</code> attribute, read-only
+  <code>ImageData</code>/<code>PointData</code> georeferencing, rotated transforms support and <code>window_from_bounds</code>.</li>
 <li><strong>2026-12-02</strong> (<code>10.0.0b1</code>): the post now covers every pre-release, not only <code>10.0.0a1</code>.
   Added the removed deprecated APIs (<code>MultiBandReader</code>, <code>ZarrReader</code>, <code>lastbandhight</code>,
   <code>chunk_size</code>), the <code>asset_indexes</code> change, <code>IndexError</code> for out-of-range band indexes, and

@@ -1682,6 +1682,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#imagedatatransform-and-read-only-georeferencing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ImageData.transform and Read-Only Georeferencing
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#band-names-and-descriptions-in-mosaic-readers" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1919,6 +1930,17 @@
     <span class="md-ellipsis">
       
         resampling_method in Zarr Array Readers tile
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rotated-affine-transforms" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rotated Affine Transforms
       
     </span>
   </a>
@@ -3372,6 +3394,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#imagedatatransform-and-read-only-georeferencing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ImageData.transform and Read-Only Georeferencing
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#band-names-and-descriptions-in-mosaic-readers" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3616,6 +3649,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#rotated-affine-transforms" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rotated Affine Transforms
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#rio_tilerutilsrun_sync" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3738,6 +3782,36 @@ document aims to help with migrating your code to use <code>rio-tiler</code> 10.
     <span class="o">&gt;&gt;</span> <span class="mi">3</span>
 </code></pre></div>
 <p>This also applies to custom <code>MosaicMethodBase</code> implementations or any code that read <code>img.count</code> / <code>pt.count</code>.</p>
+<h2 id="imagedatatransform-and-read-only-georeferencing"><code>ImageData.transform</code> and Read-Only Georeferencing<a class="headerlink" href="#imagedatatransform-and-read-only-georeferencing" title="Permanent link">&para;</a></h2>
+<p><code>ImageData.transform</code> is now an <strong>attribute</strong> instead of a property computed from <code>bounds</code>. All readers and <code>ImageData</code> methods forward the dataset's affine transform, so rotated/sheared transforms are kept. When not provided, it is still derived from <code>bounds</code> and the array shape at creation, but it is no longer re-computed when <code>array</code> or <code>bounds</code> change.</p>
+<p>To keep the georeferencing consistent with the data:</p>
+<ul>
+<li><code>ImageData.bounds</code>, <code>ImageData.crs</code> and <code>ImageData.transform</code> are <strong>read-only</strong> after creation (<code>attr.exceptions.FrozenAttributeError</code>)</li>
+<li><code>ImageData.array</code> can only be replaced by an array with the same spatial shape (height, width), otherwise a <code>ValueError</code> is raised</li>
+<li><code>PointData.coordinates</code>, <code>PointData.crs</code> and <code>PointData.pixel_location</code> are <strong>read-only</strong> after creation (<code>attr.exceptions.FrozenAttributeError</code>)</li>
+</ul>
+<p>Create a new object to change them:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">attr</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">rio_tiler.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">ImageData</span>
+
+<span class="c1"># before (9.x)</span>
+<span class="n">img</span><span class="o">.</span><span class="n">bounds</span> <span class="o">=</span> <span class="n">new_bounds</span>
+<span class="n">img</span><span class="o">.</span><span class="n">crs</span> <span class="o">=</span> <span class="n">new_crs</span>
+
+<span class="c1"># now (10.x)</span>
+<span class="n">img</span> <span class="o">=</span> <span class="n">attr</span><span class="o">.</span><span class="n">evolve</span><span class="p">(</span><span class="n">img</span><span class="p">,</span> <span class="n">bounds</span><span class="o">=</span><span class="n">new_bounds</span><span class="p">,</span> <span class="n">crs</span><span class="o">=</span><span class="n">new_crs</span><span class="p">,</span> <span class="n">transform</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>  <span class="c1"># transform re-derived from bounds</span>
+<span class="c1"># or</span>
+<span class="n">img</span> <span class="o">=</span> <span class="n">ImageData</span><span class="p">(</span><span class="n">img</span><span class="o">.</span><span class="n">array</span><span class="p">,</span> <span class="n">bounds</span><span class="o">=</span><span class="n">new_bounds</span><span class="p">,</span> <span class="n">crs</span><span class="o">=</span><span class="n">new_crs</span><span class="p">)</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="c1"># before (9.x)</span>
+<span class="n">img</span><span class="o">.</span><span class="n">array</span> <span class="o">=</span> <span class="n">img</span><span class="o">.</span><span class="n">array</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">:</span><span class="mi">128</span><span class="p">,</span> <span class="mi">0</span><span class="p">:</span><span class="mi">128</span><span class="p">]</span>
+
+<span class="c1"># now (10.x)</span>
+<span class="n">img</span><span class="o">.</span><span class="n">array</span> <span class="o">=</span> <span class="n">img</span><span class="o">.</span><span class="n">array</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">:</span><span class="mi">128</span><span class="p">,</span> <span class="mi">0</span><span class="p">:</span><span class="mi">128</span><span class="p">]</span>
+<span class="o">&gt;&gt;</span> <span class="ne">ValueError</span><span class="p">:</span> <span class="n">Cannot</span> <span class="n">replace</span> <span class="n">array</span> <span class="n">of</span> <span class="n">spatial</span> <span class="n">shape</span> <span class="p">(</span><span class="mi">256</span><span class="p">,</span> <span class="mi">256</span><span class="p">)</span> <span class="k">with</span> <span class="n">an</span> <span class="n">array</span> <span class="n">of</span> <span class="n">spatial</span> <span class="n">shape</span> <span class="p">(</span><span class="mi">128</span><span class="p">,</span> <span class="mi">128</span><span class="p">),</span> <span class="n">create</span> <span class="n">a</span> <span class="n">new</span> <span class="n">ImageData</span> <span class="n">instead</span><span class="o">.</span>
+</code></pre></div>
+<p>Replacing the array with one of the same spatial shape (e.g. changing the values or the number of bands) still works.</p>
+<p><code>ImageData.create_from_list</code> no longer resizes the input <code>ImageData</code> arrays in place.</p>
 <h2 id="band-names-and-descriptions-in-mosaic-readers">Band Names and Descriptions in Mosaic Readers<a class="headerlink" href="#band-names-and-descriptions-in-mosaic-readers" title="Permanent link">&para;</a></h2>
 <p><code>mosaic_reader</code>, <code>mosaic_point_reader</code> and <code>async_mosaic_reader</code> no longer forward the <code>band_names</code> and <code>band_descriptions</code> of the first asset to the output <code>ImageData</code>/<code>PointData</code>. The output uses the default values (<code>b1</code>, <code>b2</code>, ...) and the first asset's <code>band_descriptions</code> are stored in <code>metadata["band_descriptions"]</code>.</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">rio_tiler.io</span><span class="w"> </span><span class="kn">import</span> <span class="n">Reader</span>
@@ -4042,6 +4116,14 @@ document aims to help with migrating your code to use <code>rio-tiler</code> 10.
 </code></pre></div>
 <h3 id="resampling_method-in-zarr-array-readers-tile"><code>resampling_method</code> in Zarr Array Readers <code>tile</code><a class="headerlink" href="#resampling_method-in-zarr-array-readers-tile" title="Permanent link">&para;</a></h3>
 <p>The zarr Array readers' <code>tile</code> method now accepts a <code>resampling_method</code> option.</p>
+<h3 id="rotated-affine-transforms">Rotated Affine Transforms<a class="headerlink" href="#rotated-affine-transforms" title="Permanent link">&para;</a></h3>
+<p>The <code>rio_tiler.io.geotiff</code>, <code>rio_tiler.io.zarr</code>, <code>rio_tiler.experimental.rasterio</code> readers and <code>GeoArrayReader</code> now support rotated affine transforms (e.g. 90° rotations no longer raise <code>ZeroDivisionError</code>).</p>
+<p><code>rio_tiler.utils.window_from_bounds</code> is a rotation-aware alternative to <code>rasterio.windows.from_bounds</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">rio_tiler.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">window_from_bounds</span>
+
+<span class="n">window</span> <span class="o">=</span> <span class="n">window_from_bounds</span><span class="p">(</span><span class="o">*</span><span class="n">bounds</span><span class="p">,</span> <span class="n">transform</span><span class="o">=</span><span class="n">dataset</span><span class="o">.</span><span class="n">transform</span><span class="p">)</span>
+</code></pre></div>
+<p>It raises a <code>rasterio.errors.WindowError</code> for inverted bounds (<code>left &gt; right</code> or <code>bottom &gt; top</code>).</p>
 <h3 id="rio_tilerutilsrun_sync"><code>rio_tiler.utils.run_sync</code><a class="headerlink" href="#rio_tilerutilsrun_sync" title="Permanent link">&para;</a></h3>
 <p>Run a blocking function in a worker thread (<code>asyncio.to_thread</code>), forwarding the active rasterio environment. The async readers (<code>rio_tiler.io.geotiff.Reader</code>, <code>rio_tiler.io.zarr.AsyncArrayReader</code>) and <code>AsyncBaseBackend</code> now use it for warp/reproject/resize/rasterize operations to avoid blocking the event loop.</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">rio_tiler.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">run_sync</span>
@@ -4058,6 +4140,9 @@ document aims to help with migrating your code to use <code>rio-tiler</code> 10.
 </li>
 <li>
 <p><strong>Replace <code>.count</code></strong> - Use <code>img.array.shape[0]</code> (or <code>img.dimensions</code>/<code>img.array.shape</code> for N-D data)</p>
+</li>
+<li>
+<p><strong>Stop mutating <code>ImageData</code>/<code>PointData</code> georeferencing</strong> - <code>bounds</code>, <code>crs</code>, <code>transform</code> (and <code>PointData.coordinates</code>, <code>pixel_location</code>) are read-only, and <code>ImageData.array</code> must keep its spatial shape: create a new object instead</p>
 </li>
 <li>
 <p><strong>Update mosaic band descriptions handling</strong> - Read the first asset's descriptions from <code>img.metadata["band_descriptions"]</code></p>
