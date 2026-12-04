@@ -108,7 +108,25 @@
 * use `@` instead of `*` for affine matrix multiplication
 * compute cumulative weights in `float64` in `rio_tiler.utils._weighted_quantiles` (wrong `median`/`percentile_*` with `float32` coverage arrays, https://github.com/cogeotiff/rio-tiler/issues/1045)
 
+## 9.5.0 (2026-12-04)
+
+Backported from 10.0 (https://github.com/cogeotiff/rio-tiler/pull/1102):
+
+* fix rotated/inverted affine transforms support
+* add `rio_tiler.utils.window_from_bounds`, a rotation-aware alternative to `rasterio.windows.from_bounds` (raises `rasterio.errors.WindowError` for inverted bounds)
+* **breaking** add `transform` attribute to `ImageData` (instead of a property), forwarded by all readers and `ImageData` methods. This keeps rotated/sheared affine transforms (ref: https://github.com/cogeotiff/rio-tiler/issues/993)
+* **breaking** `ImageData.bounds`, `ImageData.crs` and `ImageData.transform` are read-only after creation (`attr.exceptions.FrozenAttributeError`)
+* **breaking** `PointData.coordinates`, `PointData.crs` and `PointData.pixel_location` are read-only after creation (`attr.exceptions.FrozenAttributeError`)
+
+## 9.4.16 (2026-12-03)
+
+Backported from 10.0 (https://github.com/cogeotiff/rio-tiler/pull/1093):
+
+* fix `rio_tiler._warp.warp` to accept only dst_crs option
+
 ## 9.4.15 (2026-12-01)
+
+Backported from 10.0 (https://github.com/cogeotiff/rio-tiler/pull/1094):
 
 * fix: correctly handle integer arrays without nodata in `XarrayReader` reprojection by casting to float and preserving valid 255 values (https://github.com/cogeotiff/rio-tiler/pull/1094)
 
