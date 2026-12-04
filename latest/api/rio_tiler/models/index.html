@@ -2532,17 +2532,6 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#rio_tiler.models.ImageData.transform" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;transform
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#rio_tiler.models.ImageData.width" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2946,6 +2935,17 @@
         
       </ul>
     </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rio_tiler.models._check_spatial_shape" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;_check_spatial_shape
+      
+    </span>
+  </a>
   
 </li>
         
@@ -3715,17 +3715,6 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#rio_tiler.models.ImageData.transform" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;transform
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#rio_tiler.models.ImageData.width" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4133,6 +4122,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#rio_tiler.models._check_spatial_shape" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;_check_spatial_shape
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#rio_tiler.models._reduce_band_metadata" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4415,6 +4415,14 @@
           </div>
         </li>
         <li class="doc-section-item field-body">
+          <b><code><span title="rio_tiler.models.ImageData.transform">transform</span></code></b>
+              (<code><span title="affine.Affine">Affine</span></code>)
+          –
+          <div class="doc-md-description">
+            <p>Affine transform for the image.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
           <b><code><span title="rio_tiler.models.ImageData.assets">assets</span></code></b>
               (<code><span title="list">list</span></code>)
           –
@@ -4469,6 +4477,9 @@
         </li>
     </ul>
         <p>Note: <code>mask</code> should be considered as <code>PER_BAND</code> so shape should be similar as the data</p>
+<p>Note: <code>bounds</code>, <code>crs</code> and <code>transform</code> are read-only after creation, and <code>array</code> can only
+be replaced by an array with the same spatial shape (height, width), so the georeferencing
+always matches the data. Create a new <code>ImageData</code> to change them.</p>
 
 
 
@@ -4603,30 +4614,6 @@
     <div class="doc doc-contents ">
 
         <p>Return Mask in form of rasterio dataset mask.</p>
-
-    </div>
-
-</div>
-
-<div class="doc doc-object doc-attribute">
-
-
-
-<h4 id="rio_tiler.models.ImageData.transform" class="doc doc-heading">
-            <span class="doc doc-object-name doc-attribute-name">transform</span>
-
-
-  <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-property"><code>property</code></small>
-  </span>
-
-<a href="#rio_tiler.models.ImageData.transform" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="doc-signature codehilite"><pre><span></span><code><span class="n">transform</span><span class="p">:</span> <span class="n"><span title="affine.Affine">Affine</span></span>
-</code></pre></div>
-
-    <div class="doc doc-contents ">
-
-        <p>Returns the affine transform.</p>
 
     </div>
 
@@ -5537,6 +5524,8 @@ sufficient (&lt;10% error) and require less memory.</p>
           </div>
         </li>
     </ul>
+        <p>Note: <code>coordinates</code>, <code>crs</code> and <code>pixel_location</code> are read-only after creation.
+Create a new <code>PointData</code> to change them.</p>
 
 
 
@@ -5883,6 +5872,26 @@ sufficient (&lt;10% error) and require less memory.</p>
 
 </div>
 
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rio_tiler.models._check_spatial_shape" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">_check_spatial_shape</span>
+
+
+<a href="#rio_tiler.models._check_spatial_shape" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature codehilite"><pre><span></span><code><span class="nf">_check_spatial_shape</span><span class="p">(</span><span class="n">instance</span><span class="p">,</span> <span class="n">attribute</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>attrs <code>on_setattr</code> hook: a new array must keep the spatial shape (height, width).</p>
+
+
+    </div>
+
+</div>
 
 <div class="doc doc-object doc-function">
 

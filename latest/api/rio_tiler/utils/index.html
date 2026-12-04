@@ -2951,6 +2951,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#rio_tiler.utils.window_from_bounds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;window_from_bounds
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -3795,6 +3806,17 @@
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;run_sync
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rio_tiler.utils.window_from_bounds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;window_from_bounds
       
     </span>
   </a>
@@ -5055,6 +5077,28 @@ multispectral intensities.</p>
         <p>Run a blocking function in a worker thread to avoid blocking the event loop.</p>
 <p>rasterio's GDAL environment is thread-local, so options from an active
 <code>rasterio.Env</code> are re-applied in the worker thread.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rio_tiler.utils.window_from_bounds" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">window_from_bounds</span>
+
+
+<a href="#rio_tiler.utils.window_from_bounds" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature codehilite"><pre><span></span><code><span class="nf">window_from_bounds</span><span class="p">(</span><span class="n">left</span><span class="p">:</span> <span class="n"><span title="float">float</span></span><span class="p">,</span> <span class="n">bottom</span><span class="p">:</span> <span class="n"><span title="float">float</span></span><span class="p">,</span> <span class="n">right</span><span class="p">:</span> <span class="n"><span title="float">float</span></span><span class="p">,</span> <span class="n">top</span><span class="p">:</span> <span class="n"><span title="float">float</span></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">transform</span><span class="p">:</span> <span class="n"><span title="affine.Affine">Affine</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="rasterio.windows.Window">Window</span></span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Get the window covering the input bounds, for any (rotated) affine transform.</p>
+<p>NOTE: rasterio's <code>windows.from_bounds</code> divides by <code>transform.a</code> which is 0 for
+a 90° rotation, so we project the 4 bounds corners into pixel space instead.</p>
 
 
     </div>

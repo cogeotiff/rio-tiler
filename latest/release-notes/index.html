@@ -8488,6 +8488,19 @@
 <h1 id="release-notes">Release Notes<a class="headerlink" href="#release-notes" title="Permanent link">&para;</a></h1>
 <h2 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
 <ul>
+<li>add <code>transform</code> attribute to <code>ImageData</code>, forwarded by all readers and <code>ImageData</code> methods. This keeps rotated/sheared affine transforms (ref: <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/cogeotiff/rio-tiler/issues/993" title="GitHub Issue: cogeotiff/rio-tiler #993">cogeotiff/rio-tiler#993</a>)</li>
+<li>fix <code>XarrayReader</code> output transform for datasets with increasing Y coordinates (the array was flipped to north-up but the transform was not)</li>
+<li><strong>breaking</strong> <code>ImageData.transform</code> is now set at creation (from <code>bounds</code> and array shape when not provided) and is no longer re-computed when <code>array</code> or <code>bounds</code> are changed</li>
+<li><strong>breaking</strong> <code>ImageData.bounds</code>, <code>ImageData.crs</code> and <code>ImageData.transform</code> are read-only after creation (<code>attr.exceptions.FrozenAttributeError</code>), and <code>ImageData.array</code> can only be replaced by an array with the same spatial shape (height, width) (<code>ValueError</code>). Create a new <code>ImageData</code> to change them.</li>
+<li><strong>breaking</strong> <code>PointData.coordinates</code>, <code>PointData.crs</code> and <code>PointData.pixel_location</code> are read-only after creation (<code>attr.exceptions.FrozenAttributeError</code>). Create a new <code>PointData</code> to change them.</li>
+<li><code>ImageData.create_from_list</code> no longer resizes the input <code>ImageData</code> arrays in place</li>
+<li>fix rotated affine transforms support in <code>GeoArrayReader</code>, <code>rio_tiler.io.zarr</code>, <code>rio_tiler.io.geotiff</code> and <code>rio_tiler.experimental.rasterio</code> readers:<ul>
+<li><code>part</code>/<code>tile</code> no longer raise <code>ZeroDivisionError</code> for 90° rotations (<code>a = e = 0</code>)</li>
+<li>output size and multiscale/overview selection use the pixel size along X/Y (<code>hypot(a, b)</code>, <code>hypot(d, e)</code>) instead of <code>|a|</code>/<code>|e|</code></li>
+<li><code>point</code> raises <code>PointOutsideBounds</code> for a point within the dataset bounds but outside the (rotated) array</li>
+</ul>
+</li>
+<li>add <code>rio_tiler.utils.window_from_bounds</code>, a rotation-aware alternative to <code>rasterio.windows.from_bounds</code> (raises <code>rasterio.errors.WindowError</code> for inverted bounds)</li>
 <li>fix <code>rio_tiler.io.zarr.GroupReader</code>/<code>AsyncGroupReader</code> for a group that declares the <code>spatial</code> convention with no <code>spatial:dimensions</code> (e.g. a store root with only <code>spatial:bbox</code>): <code>spatial:dimensions</code> is required on arrays only</li>
 </ul>
 <h2 id="1000b1-2026-12-02"><a href="https://github.com/cogeotiff/rio-tiler/compare/10.0.0a1...10.0.0b1">10.0.0b1</a> (2026-12-02)<a class="headerlink" href="#1000b1-2026-12-02" title="Permanent link">&para;</a></h2>
