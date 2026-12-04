@@ -1,6 +1,8 @@
 
 # Unreleased
 
+## 9.5.0 (2026-12-04)
+
 Backported from 10.0 (https://github.com/cogeotiff/rio-tiler/pull/1102):
 
 * fix rotated/inverted affine transforms support
