@@ -1,6 +1,7 @@
 """Tests for rio_tiler._warp.warp() two-step pipeline."""
 
 import numpy
+import pytest
 from rasterio.crs import CRS
 from rasterio.enums import Resampling
 from rasterio.io import MemoryFile
@@ -9,6 +10,7 @@ from rasterio.vrt import WarpedVRT
 from rasterio.warp import transform_bounds
 
 from rio_tiler._warp import warp
+from rio_tiler.errors import MaxArraySizeError
 from rio_tiler.models import ImageData
 
 WGS84 = CRS.from_epsg(4326)
@@ -331,3 +333,26 @@ def test_warp_vs_warped_vrt_bilinear():
         vrt_data.data[valid].astype(float),
         atol=5,
     )
+
+
+def test_warp_max_array_size(monkeypatch):
+    """Should raise MaxArraySizeError when the output array is too big."""
+    monkeypatch.setattr("rio_tiler._warp.MAX_ARRAY_SIZE", 10_000)
+
+    img = _make_gradient_image(64, 64, WGS84, WGS84_BOUNDS)
+    dst_bounds = transform_bounds(WGS84, WEB_MERCATOR, *WGS84_BOUNDS)
+
+    with pytest.raises(MaxArraySizeError):
+        warp(
+            img,
+            dst_crs=WEB_MERCATOR,
+            dst_bounds=dst_bounds,
+            dst_width=128,
+            dst_height=128,
+        )
+
+    # Should not raise error when using a small output
+    out = warp(
+        img, dst_crs=WEB_MERCATOR, dst_bounds=dst_bounds, dst_width=64, dst_height=64
+    )
+    assert out.array.shape == (1, 64, 64)

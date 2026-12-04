@@ -25,10 +25,11 @@ from rasterio.transform import array_bounds, from_bounds
 from rasterio.warp import calculate_default_transform, reproject, transform_geom
 
 from rio_tiler.colormap import apply_cmap
-from rio_tiler.constants import WGS84_CRS
+from rio_tiler.constants import MAX_ARRAY_SIZE, WGS84_CRS
 from rio_tiler.errors import (
     InvalidDatatypeWarning,
     InvalidPointDataError,
+    MaxArraySizeError,
 )
 from rio_tiler.expression import (
     apply_expression,
@@ -774,6 +775,12 @@ class ImageData:
         resampling_method: RIOResampling = "nearest",
     ) -> "ImageData":
         """Resize data and mask."""
+        shape = (self.count, height, width)
+        if numpy.prod(shape) * self.array.dtype.itemsize > MAX_ARRAY_SIZE:
+            raise MaxArraySizeError(
+                f"Maximum array limit {MAX_ARRAY_SIZE} reached, trying to put Array of {shape} in memory."
+            )
+
         data = resize_array(self.array.data, height, width, resampling_method)  # type: ignore [arg-type]
         mask = resize_array(self.array.mask * 1, height, width, resampling_method).astype(  # type: ignore [arg-type]
             "bool"

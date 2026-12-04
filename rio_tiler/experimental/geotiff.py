@@ -22,9 +22,10 @@ from rasterio.warp import transform as transform_coords
 from rasterio.warp import transform_bounds, transform_geom
 
 from rio_tiler._warp import warp
-from rio_tiler.constants import WEB_MERCATOR_TMS, WGS84_CRS
+from rio_tiler.constants import MAX_ARRAY_SIZE, WEB_MERCATOR_TMS, WGS84_CRS
 from rio_tiler.errors import (
     ExpressionMixingWarning,
+    MaxArraySizeError,
     PointOutsideBounds,
     TileOutsideBounds,
 )
@@ -661,6 +662,17 @@ class Reader(AsyncBaseReader):
         unscale: bool = False,
     ) -> ImageData:
         """Reader Data from GeoTIFF or Overview."""
+        # NOTE: async_geotiff reads all the bands of the window
+        shape = (
+            self.input.count,
+            window.height if window else dataset.height,
+            window.width if window else dataset.width,
+        )
+        if numpy.prod(shape) * numpy.dtype(self.input.dtype).itemsize > MAX_ARRAY_SIZE:
+            raise MaxArraySizeError(
+                f"Maximum array limit {MAX_ARRAY_SIZE} reached, trying to put Array of {shape} in memory."
+            )
+
         array = await dataset.read(window=window)
         data = array.as_masked()
 
