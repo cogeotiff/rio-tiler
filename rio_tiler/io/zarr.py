@@ -26,7 +26,6 @@ from rasterio.warp import calculate_default_transform
 from rasterio.warp import transform as transform_coords
 from rasterio.warp import transform_bounds, transform_geom
 from rasterio.windows import Window
-from rasterio.windows import from_bounds as window_from_bounds
 
 from rio_tiler._warp import get_overview_level, warp
 from rio_tiler.constants import MAX_ARRAY_SIZE, WEB_MERCATOR_TMS, WGS84_CRS
@@ -49,6 +48,7 @@ from rio_tiler.utils import (
     has_width_or_height,
     output_size,
     run_sync,
+    window_from_bounds,
 )
 
 try:
@@ -1159,6 +1159,9 @@ class AsyncArrayReader(AsyncBaseReader, ArrayMixin):
             raise PointOutsideBounds("Point is outside dataset bounds")
 
         y, x = rowcol(self.transform, lon, lat)
+        # NOTE: with a rotated transform, a point within the bounds can still be outside the array
+        if not (0 <= y < self.height and 0 <= x < self.width):
+            raise PointOutsideBounds("Point is outside dataset bounds")
 
         img = await self._read(
             y_slice=slice(y, y + 1),
@@ -1362,6 +1365,7 @@ class AsyncArrayReader(AsyncBaseReader, ArrayMixin):
             masked_data,
             bounds=read_bounds,
             crs=self.crs,
+            transform=read_transform,
             band_descriptions=band_descriptions,
             dimensions=dims,
             nodata=nodata,
@@ -1743,6 +1747,9 @@ class ArrayReader(BaseReader, ArrayMixin):
             raise PointOutsideBounds("Point is outside dataset bounds")
 
         y, x = rowcol(self.transform, lon, lat)
+        # NOTE: with a rotated transform, a point within the bounds can still be outside the array
+        if not (0 <= y < self.height and 0 <= x < self.width):
+            raise PointOutsideBounds("Point is outside dataset bounds")
 
         img = self._read(
             y_slice=slice(y, y + 1),
@@ -1944,6 +1951,7 @@ class ArrayReader(BaseReader, ArrayMixin):
             masked_data,
             bounds=read_bounds,
             crs=self.crs,
+            transform=read_transform,
             band_descriptions=band_descriptions,
             dimensions=dims,
             nodata=nodata,
@@ -2160,8 +2168,13 @@ def get_multiscale_level(
     with `threshold = 1.2` for `nearest` and `1.0` for other resampling methods.
 
     """
+    # NOTE: pixel size along the X/Y axes, valid for rotated transforms
     resolutions = [
-        min(abs(ms["transform"][0]), abs(ms["transform"][4])) for ms in variable_metadata
+        min(
+            math.hypot(ms["transform"][0], ms["transform"][1]),
+            math.hypot(ms["transform"][3], ms["transform"][4]),
+        )
+        for ms in variable_metadata
     ]
 
     # Full resolution level and the other levels (overviews) sorted from finest to coarsest
@@ -2322,8 +2335,14 @@ class GroupMixin(SpatialMixin):
             w = self.width
             h = self.height
             if not self.width or not self.height:
-                w = round((self.bounds[2] - self.bounds[0]) / abs(self.transform.a))
-                h = round((self.bounds[3] - self.bounds[1]) / abs(self.transform.e))
+                w = round(
+                    (self.bounds[2] - self.bounds[0])
+                    / math.hypot(self.transform.a, self.transform.b)
+                )
+                h = round(
+                    (self.bounds[3] - self.bounds[1])
+                    / math.hypot(self.transform.d, self.transform.e)
+                )
 
             dst_affine = self.transform
             tms_crs = self.tms.rasterio_crs
@@ -2680,7 +2699,7 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
             group_crs = _get_proj_crs(attributes)
 
         if find_convention(conventions, SPATIAL_CONVENTION_UUID):
-            group_spatial_dims = attributes["spatial:dimensions"]
+            group_spatial_dims = attributes.get("spatial:dimensions")
             group_transform = _get_transform(attributes)
             group_bbox = attributes.get("spatial:bbox")
 
@@ -3694,7 +3713,7 @@ class GroupReader(BaseReader, GroupMixin):
             group_crs = _get_proj_crs(attributes)
 
         if find_convention(conventions, SPATIAL_CONVENTION_UUID):
-            group_spatial_dims = attributes["spatial:dimensions"]
+            group_spatial_dims = attributes.get("spatial:dimensions")
             group_transform = _get_transform(attributes)
             group_bbox = attributes.get("spatial:bbox")
 
