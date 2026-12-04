@@ -2767,6 +2767,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#950-2026-12-04" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9.5.0 (2026-12-04)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9416-2026-12-03" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9.4.16 (2026-12-03)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#9415-2026-12-01" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5856,6 +5878,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#950-2026-12-04" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9.5.0 (2026-12-04)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9416-2026-12-03" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9.4.16 (2026-12-03)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#9415-2026-12-01" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8602,7 +8646,22 @@
 <li>use <code>@</code> instead of <code>*</code> for affine matrix multiplication</li>
 <li>compute cumulative weights in <code>float64</code> in <code>rio_tiler.utils._weighted_quantiles</code> (wrong <code>median</code>/<code>percentile_*</code> with <code>float32</code> coverage arrays, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/cogeotiff/rio-tiler/issues/1045" title="GitHub Issue: cogeotiff/rio-tiler #1045">cogeotiff/rio-tiler#1045</a>)</li>
 </ul>
+<h2 id="950-2026-12-04">9.5.0 (2026-12-04)<a class="headerlink" href="#950-2026-12-04" title="Permanent link">&para;</a></h2>
+<p>Backported from 10.0 (<a class="magiclink magiclink-github magiclink-pull" href="https://github.com/cogeotiff/rio-tiler/pull/1102" title="GitHub Pull Request: cogeotiff/rio-tiler #1102">cogeotiff/rio-tiler!1102</a>):</p>
+<ul>
+<li>fix rotated/inverted affine transforms support</li>
+<li>add <code>rio_tiler.utils.window_from_bounds</code>, a rotation-aware alternative to <code>rasterio.windows.from_bounds</code> (raises <code>rasterio.errors.WindowError</code> for inverted bounds)</li>
+<li><strong>breaking</strong> add <code>transform</code> attribute to <code>ImageData</code> (instead of a property), forwarded by all readers and <code>ImageData</code> methods. This keeps rotated/sheared affine transforms (ref: <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/cogeotiff/rio-tiler/issues/993" title="GitHub Issue: cogeotiff/rio-tiler #993">cogeotiff/rio-tiler#993</a>)</li>
+<li><strong>breaking</strong> <code>ImageData.bounds</code>, <code>ImageData.crs</code> and <code>ImageData.transform</code> are read-only after creation (<code>attr.exceptions.FrozenAttributeError</code>)</li>
+<li><strong>breaking</strong> <code>PointData.coordinates</code>, <code>PointData.crs</code> and <code>PointData.pixel_location</code> are read-only after creation (<code>attr.exceptions.FrozenAttributeError</code>)</li>
+</ul>
+<h2 id="9416-2026-12-03">9.4.16 (2026-12-03)<a class="headerlink" href="#9416-2026-12-03" title="Permanent link">&para;</a></h2>
+<p>Backported from 10.0 (<a class="magiclink magiclink-github magiclink-pull" href="https://github.com/cogeotiff/rio-tiler/pull/1093" title="GitHub Pull Request: cogeotiff/rio-tiler #1093">cogeotiff/rio-tiler!1093</a>):</p>
+<ul>
+<li>fix <code>rio_tiler._warp.warp</code> to accept only dst_crs option</li>
+</ul>
 <h2 id="9415-2026-12-01">9.4.15 (2026-12-01)<a class="headerlink" href="#9415-2026-12-01" title="Permanent link">&para;</a></h2>
+<p>Backported from 10.0 (<a class="magiclink magiclink-github magiclink-pull" href="https://github.com/cogeotiff/rio-tiler/pull/1094" title="GitHub Pull Request: cogeotiff/rio-tiler #1094">cogeotiff/rio-tiler!1094</a>):</p>
 <ul>
 <li>fix: correctly handle integer arrays without nodata in <code>XarrayReader</code> reprojection by casting to float and preserving valid 255 values (<a class="magiclink magiclink-github magiclink-pull" href="https://github.com/cogeotiff/rio-tiler/pull/1094" title="GitHub Pull Request: cogeotiff/rio-tiler #1094">cogeotiff/rio-tiler!1094</a>)</li>
 </ul>
