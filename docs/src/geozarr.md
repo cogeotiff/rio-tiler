@@ -122,7 +122,7 @@ An array is a valid variable if:
         - non-multiscales groups: at the array or group level (with the `spatial` convention)
         - multiscales groups: at the array (no convention required) or multiscales layout level
 
-- **coords** (Optional): `coords:coordinates` CAN be defined at the array or group level (with the `coords` convention) to describe the non-spatial dimensions
+- **coords** (Optional): `coords:coordinates` CAN be defined at the array or group level (with the `coords` convention) to describe the non-spatial dimensions. Supported coordinate types are `inline`, `interval` and `array` (see [Coordinate arrays](#coordinate-arrays)). Auxiliary coordinates (`indexed_by`) are not supported
 
 For **multiscales** groups:
 
@@ -221,7 +221,7 @@ for the non-spatial dimensions:
 - `sel`: list of `Selector` (`{"dimension": str, "values": Any, "method": str | None}`), one per non-spatial dimension
 - `values` can be a scalar (the dimension is dropped), a list of values or a `slice` (inclusive bounds)
 - `method` (per dimension): `None` (exact match, default), `nearest`, `pad`/`ffill` or `backfill`/`bfill`
-- Values are matched against the `coordinates` (inline or interval). When a dimension has no coordinates, the positions (`0, 1, ..., n - 1`) are used for selection and the values are labelled `{dimension}{position + 1}` (e.g `time1`).
+- Values are matched against the `coordinates` (inline, interval or array). When a dimension has no coordinates, the positions (`0, 1, ..., n - 1`) are used for selection and the values are labelled `{dimension}{position + 1}` (e.g `time1`).
 - Temporal coordinates accept ISO 8601 strings (e.g `"2025-01-01"`, `"2025-01-01T00:00:00Z"`)
 
 Unselected non-spatial dimensions are kept, so the output `ImageData` can be N-D, with shape `(*non-spatial dimensions, height, width)`.
@@ -253,6 +253,33 @@ print(img.array.shape, img.band_descriptions)
 
     N-D `ImageData` (more than 3 dimensions) have per-dimension `band_descriptions` and `band_names` (`dict`). Expressions, colormaps, statistics and image rendering (except `NPY`/`NPZ`) are only supported for 3D data, so use `sel` to reduce the data to a single non-spatial dimension first.
 
+#### Coordinate arrays
+
+Instead of embedding the values in the metadata, a non-spatial dimension can point to a 1D array, stored in the same Zarr store, holding its coordinate values (`coords` zarr-convention `type: "array"`):
+
+```python
+ds = AsyncArrayReader(
+    input=array,  # `analysed_sst` (dimensions: ["time", "lat", "lon"])
+    crs=CRS.from_epsg(4326),
+    transform=Affine.translation(xmin, ymax) @ Affine.scale(xres, -yres),
+    dimensions=["time", "lat", "lon"],
+    spatial_dims=["lat", "lon"],
+    coordinates={
+        # path relative to the `analysed_sst` array (sibling `time` array)
+        "time": {"type": "array", "path": "../time"},
+    },
+)
+
+# Same selection as with `inline` coordinates
+img = await ds.tile(9, 10, 5, sel=[{"dimension": "time", "values": time_arrray[9]}])
+```
+
+- `path` is relative to the node declaring the coordinates: the array (e.g `../time` for a sibling array) or, for the group readers, the group (e.g `time` for an array in the group). Paths starting with `/` are relative to the store root.
+- The coordinate array MUST be 1D and match the dimension size, otherwise the positions are used (with a warning).
+- Coordinate arrays are fetched on the first read (or `info(with_coordinates=True)`) and cached by the reader instance.
+- Temporal values (`datetime64`) are returned as ISO 8601 labels. Numeric values (e.g CF time `days since ...`) are used as stored.
+- Only the non-spatial dimensions are resolved: `array` coordinates for the spatial dimensions and auxiliary coordinates (`indexed_by`) are ignored.
+
 ## AsyncGroupReader
 
 The group readers list as `variables` the arrays (2D or more) found in the groups with Geo/Spatial conventions. 
@@ -263,7 +290,7 @@ Each variable is described by:
 - `group`: the group path (`None` for the opened group)
 - `long_name`: the variable identifier (`{group}:{name}`), to use in the `variables` option
 - `dimensions`: the array dimensions (e.g `('time', 'y', 'x')`). For multiscale groups, all the resolution levels are assumed to have the same dimensions
-- `selectable_dimensions`: the non-spatial dimensions and their coordinates (`{dimension: {...}}`, `coords` zarr-convention `inline` or `interval`), describing the values available for the `sel` option. Dimensions without coordinates get a position based interval (`{"type": "interval", "start": 0, "end": size - 1, "step": 1}`). Empty for 2D arrays
+- `selectable_dimensions`: the non-spatial dimensions and their coordinates (`{dimension: {...}}`, `coords` zarr-convention `inline`, `interval` or `array`), describing the values available for the `sel` option. `array` coordinates are not fetched and keep their `path` (made absolute, e.g `/group/time`, when declared at the group level). Dimensions without coordinates get a position based interval (`{"type": "interval", "start": 0, "end": size - 1, "step": 1}`). Empty for 2D arrays
 - `multiscale`: whether the group follows the multiscales convention
 
 #### Open Top level group in the Zarr store

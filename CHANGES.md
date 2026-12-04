@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* add support for zarr-coords `type: "array"` coordinates in the Zarr readers (`rio_tiler.io.zarr`). Coordinate values are fetched from the referenced 1D array (path relative to the declaring array or group) and used for `sel` and labels (<https://github.com/cogeotiff/rio-tiler/issues/1097>)
+* **breaking** remove `ArrayReader.coordinate_values`/`AsyncArrayReader.coordinate_values` properties
 * fix rotated/inverted affine transforms support
 * add `rio_tiler.utils.window_from_bounds`, a rotation-aware alternative to `rasterio.windows.from_bounds` (raises `rasterio.errors.WindowError` for inverted bounds)
 * **breaking** add `transform` attribute to `ImageData` (instead of a property), forwarded by all readers and `ImageData` methods. This keeps rotated/sheared affine transforms (ref: https://github.com/cogeotiff/rio-tiler/issues/993)
