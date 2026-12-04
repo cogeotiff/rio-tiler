@@ -835,8 +835,10 @@ class ImageData:
                         out_shape
                     ),
                     mask=resize_array(
-                        img._as_3d(img.array.mask).astype("uint8"), max_h, max_w
-                    )  # type: ignore [arg-type]
+                        img._as_3d(img.array.mask).astype("uint8"),  # type: ignore [arg-type]
+                        max_h,
+                        max_w,
+                    )
                     .astype("bool")
                     .reshape(out_shape),
                 )
