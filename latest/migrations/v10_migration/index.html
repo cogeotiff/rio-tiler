@@ -1937,6 +1937,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#per-variable-sel-in-zarr-group-readers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Per-variable sel in Zarr Group Readers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#coordinate-arrays-in-zarr-readers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Coordinate Arrays in Zarr Readers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#rotated-affine-transforms" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3649,6 +3671,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#per-variable-sel-in-zarr-group-readers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Per-variable sel in Zarr Group Readers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#coordinate-arrays-in-zarr-readers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Coordinate Arrays in Zarr Readers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#rotated-affine-transforms" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4116,6 +4160,31 @@ document aims to help with migrating your code to use <code>rio-tiler</code> 10.
 </code></pre></div>
 <h3 id="resampling_method-in-zarr-array-readers-tile"><code>resampling_method</code> in Zarr Array Readers <code>tile</code><a class="headerlink" href="#resampling_method-in-zarr-array-readers-tile" title="Permanent link">&para;</a></h3>
 <p>The zarr Array readers' <code>tile</code> method now accepts a <code>resampling_method</code> option.</p>
+<h3 id="per-variable-sel-in-zarr-group-readers">Per-variable <code>sel</code> in Zarr Group Readers<a class="headerlink" href="#per-variable-sel-in-zarr-group-readers" title="Permanent link">&para;</a></h3>
+<p>The zarr Group readers' <code>variables</code> option accepts <code>{"name": str, "sel": [...]}</code> dicts (<code>VariableWithOptions</code>) to select different non-spatial values for each variable. A variable's <code>sel</code> replaces the method's <code>sel</code> for that variable only (see <a href="../../geozarr/#per-variable-selection">Per-variable selection</a>):</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">rio_tiler.io.zarr</span><span class="w"> </span><span class="kn">import</span> <span class="n">GroupReader</span>
+
+<span class="k">with</span> <span class="n">GroupReader</span><span class="p">(</span><span class="n">group</span><span class="p">)</span> <span class="k">as</span> <span class="n">src</span><span class="p">:</span>
+    <span class="n">img</span> <span class="o">=</span> <span class="n">src</span><span class="o">.</span><span class="n">preview</span><span class="p">(</span>
+        <span class="n">variables</span><span class="o">=</span><span class="p">[</span>
+            <span class="p">{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"data:a"</span><span class="p">,</span> <span class="s2">"sel"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"dimension"</span><span class="p">:</span> <span class="s2">"time"</span><span class="p">,</span> <span class="s2">"values"</span><span class="p">:</span> <span class="s2">"2025-01-01"</span><span class="p">}]},</span>
+            <span class="s2">"data:b"</span><span class="p">,</span>  <span class="c1"># uses the method's `sel`</span>
+        <span class="p">],</span>
+        <span class="n">sel</span><span class="o">=</span><span class="p">[{</span><span class="s2">"dimension"</span><span class="p">:</span> <span class="s2">"time"</span><span class="p">,</span> <span class="s2">"values"</span><span class="p">:</span> <span class="s2">"2025-02-01"</span><span class="p">}],</span>
+    <span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">img</span><span class="o">.</span><span class="n">band_descriptions</span><span class="p">)</span>
+    <span class="o">&gt;&gt;</span> <span class="p">[</span><span class="s1">'data:a'</span><span class="p">,</span> <span class="s1">'data:b'</span><span class="p">]</span>
+</code></pre></div>
+<h3 id="coordinate-arrays-in-zarr-readers">Coordinate Arrays in Zarr Readers<a class="headerlink" href="#coordinate-arrays-in-zarr-readers" title="Permanent link">&para;</a></h3>
+<p>The zarr readers support zarr-coords <code>type: "array"</code> coordinates: the values of a non-spatial dimension are read from a 1D array in the same store. They are used for <code>sel</code> and band descriptions like <code>inline</code>/<code>interval</code> coordinates. See <a href="../../geozarr/#coordinate-arrays">Coordinate arrays</a>.</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">rio_tiler.io.zarr</span><span class="w"> </span><span class="kn">import</span> <span class="n">ArrayReader</span>
+
+<span class="k">with</span> <span class="n">ArrayReader</span><span class="p">(</span>
+    <span class="n">array</span><span class="p">,</span>  <span class="c1"># dimensions: ["time", "lat", "lon"]</span>
+    <span class="n">coordinates</span><span class="o">=</span><span class="p">{</span><span class="s2">"time"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"array"</span><span class="p">,</span> <span class="s2">"path"</span><span class="p">:</span> <span class="s2">"../time"</span><span class="p">}},</span>  <span class="c1"># relative to `array`</span>
+<span class="p">)</span> <span class="k">as</span> <span class="n">src</span><span class="p">:</span>
+    <span class="n">img</span> <span class="o">=</span> <span class="n">src</span><span class="o">.</span><span class="n">tile</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">sel</span><span class="o">=</span><span class="p">[{</span><span class="s2">"dimension"</span><span class="p">:</span> <span class="s2">"time"</span><span class="p">,</span> <span class="s2">"values"</span><span class="p">:</span> <span class="s2">"2025-01-01"</span><span class="p">}])</span>
+</code></pre></div>
 <h3 id="rotated-affine-transforms">Rotated Affine Transforms<a class="headerlink" href="#rotated-affine-transforms" title="Permanent link">&para;</a></h3>
 <p>The <code>rio_tiler.io.geotiff</code>, <code>rio_tiler.io.zarr</code>, <code>rio_tiler.experimental.rasterio</code> readers and <code>GeoArrayReader</code> now support rotated affine transforms (e.g. 90° rotations no longer raise <code>ZeroDivisionError</code>).</p>
 <p><code>rio_tiler.utils.window_from_bounds</code> is a rotation-aware alternative to <code>rasterio.windows.from_bounds</code>:</p>

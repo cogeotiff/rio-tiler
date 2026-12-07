@@ -661,6 +661,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#per-variable-selection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Per-variable selection
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#reduce-non-spatial-dimensions" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3331,6 +3342,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#per-variable-selection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Per-variable selection
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#reduce-non-spatial-dimensions" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3832,6 +3854,34 @@ for the non-spatial dimensions:</p>
 <span class="nb">print</span><span class="p">(</span><span class="n">img</span><span class="o">.</span><span class="n">band_descriptions</span><span class="p">)</span>
 <span class="o">&gt;&gt;</span> <span class="p">{</span><span class="s1">'variables'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'data:a'</span><span class="p">,</span> <span class="s1">'data:b'</span><span class="p">],</span> <span class="s1">'time'</span><span class="p">:</span> <span class="p">[</span><span class="o">...</span><span class="p">],</span> <span class="s1">'z'</span><span class="p">:</span> <span class="p">[</span><span class="o">...</span><span class="p">]}</span>
 </code></pre></div>
+<h4 id="per-variable-selection">Per-variable selection<a class="headerlink" href="#per-variable-selection" title="Permanent link">&para;</a></h4>
+<p>The <code>variables</code> option also accepts <code>{"name": str, "sel": [...]}</code> dicts (<code>VariableWithOptions</code>) to apply a different <code>sel</code> to each variable (e.g to compare two time steps). A variable's <code>sel</code> <strong>replaces</strong> the method's <code>sel</code> for this variable (the selectors are not merged), while variables passed as <code>str</code> use the method's <code>sel</code>.</p>
+<div class="highlight"><pre><span></span><code><span class="n">img</span> <span class="o">=</span> <span class="k">await</span> <span class="n">reader</span><span class="o">.</span><span class="n">preview</span><span class="p">(</span>
+    <span class="n">variables</span><span class="o">=</span><span class="p">[</span>
+        <span class="p">{</span>
+            <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"data:a"</span><span class="p">,</span>
+            <span class="s2">"sel"</span><span class="p">:</span> <span class="p">[</span>
+                <span class="p">{</span><span class="s2">"dimension"</span><span class="p">:</span> <span class="s2">"time"</span><span class="p">,</span> <span class="s2">"values"</span><span class="p">:</span> <span class="s2">"2025-01-01"</span><span class="p">},</span>
+                <span class="p">{</span><span class="s2">"dimension"</span><span class="p">:</span> <span class="s2">"z"</span><span class="p">,</span> <span class="s2">"values"</span><span class="p">:</span> <span class="mi">10</span><span class="p">},</span>
+            <span class="p">],</span>
+        <span class="p">},</span>
+        <span class="s2">"data:b"</span><span class="p">,</span>  <span class="c1"># uses the method's `sel`</span>
+    <span class="p">],</span>
+    <span class="n">sel</span><span class="o">=</span><span class="p">[</span>
+        <span class="p">{</span><span class="s2">"dimension"</span><span class="p">:</span> <span class="s2">"time"</span><span class="p">,</span> <span class="s2">"values"</span><span class="p">:</span> <span class="s2">"2025-02-01"</span><span class="p">},</span>
+        <span class="p">{</span><span class="s2">"dimension"</span><span class="p">:</span> <span class="s2">"z"</span><span class="p">,</span> <span class="s2">"values"</span><span class="p">:</span> <span class="mi">10</span><span class="p">},</span>
+    <span class="p">],</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">img</span><span class="o">.</span><span class="n">dimensions</span><span class="p">,</span> <span class="n">img</span><span class="o">.</span><span class="n">array</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+<span class="o">&gt;&gt;</span> <span class="p">[</span><span class="s1">'variables'</span><span class="p">,</span> <span class="s1">'y'</span><span class="p">,</span> <span class="s1">'x'</span><span class="p">]</span> <span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">1024</span><span class="p">,</span> <span class="mi">1024</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">img</span><span class="o">.</span><span class="n">band_names</span><span class="p">,</span> <span class="n">img</span><span class="o">.</span><span class="n">band_descriptions</span><span class="p">)</span>
+<span class="o">&gt;&gt;</span> <span class="p">[</span><span class="s1">'variables1'</span><span class="p">,</span> <span class="s1">'variables2'</span><span class="p">]</span> <span class="p">[</span><span class="s1">'data:a'</span><span class="p">,</span> <span class="s1">'data:b'</span><span class="p">]</span>
+</code></pre></div>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>The variables are stacked after selection, so they must still have the same non-spatial dimensions and shapes.</p>
+</div>
 <h4 id="reduce-non-spatial-dimensions">Reduce non-spatial dimensions<a class="headerlink" href="#reduce-non-spatial-dimensions" title="Permanent link">&para;</a></h4>
 <p>Group readers' methods (<code>tile</code>, <code>part</code>, <code>preview</code>, <code>point</code>, <code>feature</code> and <code>statistics</code>) accept a <code>reduce</code> option: a list of <code>(dimension, function)</code> tuples applied, in order, after the variables are stacked (and before <code>expression</code>). The function is called as <code>func(array, axis=axis)</code> (e.g <code>numpy.ma.mean</code>).</p>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span>
