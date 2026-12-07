@@ -2375,13 +2375,22 @@ class GroupMixin(SpatialMixin):
 
         return self.tms.maxzoom
 
-    def parse_variable(self, variable: str) -> tuple[str | None, str, Any | None]:
+    def parse_variable(
+        self, variable: VariableType
+    ) -> tuple[str | None, str, dict[str, Any]]:
         """Parse variable name into group, variable and options."""
-        group_name: str | None = None
-        if self._group_var_sep in variable:
-            group_name, variable = variable.split(self._group_var_sep)[0:2]
+        if isinstance(variable, str):
+            variable = {"name": variable}
 
-        return group_name, variable, None
+        var_name: str = variable["name"]
+        group_name: str | None = None
+        if self._group_var_sep in var_name:
+            group_name, var_name = var_name.split(self._group_var_sep)[0:2]
+
+        # NOTE: For now we only support the 'sel' option in variable notation
+        opts = {"sel": variable["sel"]} if "sel" in variable else {}
+
+        return group_name, var_name, opts
 
     def select_variable(
         self,
@@ -2395,7 +2404,7 @@ class GroupMixin(SpatialMixin):
         dst_crs: CRS | None = None,
         resampling_method: RIOResampling = "nearest",
     ) -> ArrayMetadata:
-        """Get DataArray from xarray Dataset."""
+        """Return Array metadata for the selected variable."""
         if max_size and (width or height):
             warnings.warn(
                 "'max_size' will be ignored with with 'height' and 'width' set.",
@@ -2477,19 +2486,19 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
         variables = cast_to_sequence(variables)
 
         async def _get_bounds(variable: str) -> BBox:
-            group_name, variable, _ = self.parse_variable(variable)
+            group_name, variable_name, _ = self.parse_variable(variable)
 
             group_metadata = await self.get_group_metadata(group_name)
-            array = group_metadata["arrays"].get(variable)
-            if not array:
+            arrays = group_metadata["arrays"].get(variable_name)
+            if not arrays:
                 raise ValueError(
-                    f"Variable '{variable}' not found in '{group_name}' group."
+                    f"Variable '{variable_name}' not found in '{group_name}' group."
                 )
 
             bounds_crs = group_metadata["crs"]
             bbox = group_metadata["bbox"]
             if not bounds_crs or not bbox:
-                array_metadata = self.select_variable(array)
+                array_metadata = self.select_variable(arrays)
                 bbox = array_bounds(
                     array_metadata["height"],
                     array_metadata["width"],
@@ -2517,16 +2526,17 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
         variables = cast_to_sequence(variables)
 
         async def _get_minzoom(variable: str) -> int:
-            group_name, variable, _ = self.parse_variable(variable)
+            group_name, variable_name, _ = self.parse_variable(variable)
+
             group_metadata = await self.get_group_metadata(group_name)
-            array = group_metadata["arrays"].get(variable)
-            if not array:
+            arrays = group_metadata["arrays"].get(variable_name)
+            if not arrays:
                 raise ValueError(
-                    f"Variable '{variable}' not found in '{group_name}' group."
+                    f"Variable '{variable_name}' not found in '{group_name}' group."
                 )
 
             # Assume the last array is the lowest resolution
-            array_metadata = array[-1]
+            array_metadata = arrays[-1]
             return _get_zoom(
                 tms=self.tms,
                 crs=array_metadata["crs"],
@@ -2551,16 +2561,17 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
         variables = cast_to_sequence(variables)
 
         async def _get_maxzoom(variable: str) -> int:
-            group_name, variable, _ = self.parse_variable(variable)
+            group_name, variable_name, _ = self.parse_variable(variable)
+
             group_metadata = await self.get_group_metadata(group_name)
-            array = group_metadata["arrays"].get(variable)
-            if not array:
+            arrays = group_metadata["arrays"].get(variable_name)
+            if not arrays:
                 raise ValueError(
-                    f"Variable '{variable}' not found in '{group_name}' group."
+                    f"Variable '{variable_name}' not found in '{group_name}' group."
                 )
 
             # Assume the first array is the highest resolution
-            array_metadata = array[0]
+            array_metadata = arrays[0]
             return _get_zoom(
                 tms=self.tms,
                 crs=array_metadata["crs"],
@@ -3111,22 +3122,17 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
             bbox = transform_bounds(bounds_crs, dst_crs, *bbox, densify_pts=21)
 
         async def _part(variable: VariableType) -> ImageData:
-            if isinstance(variable, str):
-                variable = {"name": variable}
+            group_name, variable_name, method_opts = self.parse_variable(variable)
 
-            var_name = variable["name"]
-            method_opts = {"sel": variable["sel"]} if "sel" in variable else {}
-
-            group_name, var_name, _ = self.parse_variable(var_name)
             group_metadata = await self.get_group_metadata(group_name)
-            array = group_metadata["arrays"].get(var_name)
-            if not array:
+            arrays = group_metadata["arrays"].get(variable_name)
+            if not arrays:
                 raise ValueError(
-                    f"Variable '{var_name}' not found in '{group_name}' group."
+                    f"Variable '{variable_name}' not found in '{group_name}' group."
                 )
 
             array_metadata = self.select_variable(
-                array,
+                arrays,
                 bounds=bbox,
                 max_size=max_size,
                 height=height,
@@ -3221,22 +3227,17 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
         variables = cast_to_sequence(variables)
 
         async def _preview(variable: VariableType) -> ImageData:
-            if isinstance(variable, str):
-                variable = {"name": variable}
+            group_name, variable_name, method_opts = self.parse_variable(variable)
 
-            var_name = variable["name"]
-            method_opts = {"sel": variable["sel"]} if "sel" in variable else {}
-
-            group_name, var_name, _ = self.parse_variable(var_name)
             group_metadata = await self.get_group_metadata(group_name)
-            array = group_metadata["arrays"].get(var_name)
-            if not array:
+            arrays = group_metadata["arrays"].get(variable_name)
+            if not arrays:
                 raise ValueError(
-                    f"Variable '{var_name}' not found in '{group_name}' group."
+                    f"Variable '{variable_name}' not found in '{group_name}' group."
                 )
 
             array_metadata = self.select_variable(
-                array,
+                arrays,
                 max_size=max_size,
                 height=height,
                 width=width,
@@ -3322,21 +3323,16 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
         variables = cast_to_sequence(variables)
 
         async def _point(variable: VariableType) -> PointData:
-            if isinstance(variable, str):
-                variable = {"name": variable}
+            group_name, variable_name, method_opts = self.parse_variable(variable)
 
-            var_name = variable["name"]
-            method_opts = {"sel": variable["sel"]} if "sel" in variable else {}
-
-            group_name, var_name, _ = self.parse_variable(var_name)
             group_metadata = await self.get_group_metadata(group_name)
-            array = group_metadata["arrays"].get(var_name)
-            if not array:
+            arrays = group_metadata["arrays"].get(variable_name)
+            if not arrays:
                 raise ValueError(
-                    f"Variable '{var_name}' not found in '{group_name}' group."
+                    f"Variable '{variable_name}' not found in '{group_name}' group."
                 )
 
-            array_metadata = self.select_variable(array)
+            array_metadata = self.select_variable(arrays)
             async with AsyncArrayReader(
                 input=cast(zarr.AsyncArray, array_metadata["array"]),
                 transform=array_metadata["transform"],
@@ -3507,13 +3503,13 @@ class GroupReader(BaseReader, GroupMixin):
         variables = cast_to_sequence(variables)
 
         def _get_bounds(variable: str) -> BBox:
-            group_name, variable, _ = self.parse_variable(variable)
+            group_name, variable_name, _ = self.parse_variable(variable)
 
             group_metadata = self.get_group_metadata(group_name)
-            array = group_metadata["arrays"].get(variable)
+            array = group_metadata["arrays"].get(variable_name)
             if not array:
                 raise ValueError(
-                    f"Variable '{variable}' not found in '{group_name}' group."
+                    f"Variable '{variable_name}' not found in '{group_name}' group."
                 )
 
             bounds_crs = group_metadata["crs"]
@@ -3547,16 +3543,17 @@ class GroupReader(BaseReader, GroupMixin):
         variables = cast_to_sequence(variables)
 
         def _get_minzoom(variable: str) -> int:
-            group_name, variable, _ = self.parse_variable(variable)
+            group_name, variable_name, _ = self.parse_variable(variable)
+
             group_metadata = self.get_group_metadata(group_name)
-            array = group_metadata["arrays"].get(variable)
-            if not array:
+            arrays = group_metadata["arrays"].get(variable_name)
+            if not arrays:
                 raise ValueError(
-                    f"Variable '{variable}' not found in '{group_name}' group."
+                    f"Variable '{variable_name}' not found in '{group_name}' group."
                 )
 
             # Assume the last array is the lowest resolution
-            array_metadata = array[-1]
+            array_metadata = arrays[-1]
             return _get_zoom(
                 tms=self.tms,
                 crs=array_metadata["crs"],
@@ -3581,12 +3578,13 @@ class GroupReader(BaseReader, GroupMixin):
         variables = cast_to_sequence(variables)
 
         def _get_maxzoom(variable: str) -> int:
-            group_name, variable, _ = self.parse_variable(variable)
+            group_name, variable_name, _ = self.parse_variable(variable)
+
             group_metadata = self.get_group_metadata(group_name)
-            array = group_metadata["arrays"].get(variable)
+            array = group_metadata["arrays"].get(variable_name)
             if not array:
                 raise ValueError(
-                    f"Variable '{variable}' not found in '{group_name}' group."
+                    f"Variable '{variable_name}' not found in '{group_name}' group."
                 )
 
             # Assume the first array is the highest resolution
@@ -4134,22 +4132,17 @@ class GroupReader(BaseReader, GroupMixin):
             bbox = transform_bounds(bounds_crs, dst_crs, *bbox, densify_pts=21)
 
         def _part(variable: VariableType) -> ImageData:
-            if isinstance(variable, str):
-                variable = {"name": variable}
+            group_name, variable_name, method_opts = self.parse_variable(variable)
 
-            var_name = variable["name"]
-            method_opts = {"sel": variable["sel"]} if "sel" in variable else {}
-
-            group_name, var_name, _ = self.parse_variable(var_name)
             group_metadata = self.get_group_metadata(group_name)
-            array = group_metadata["arrays"].get(var_name)
-            if not array:
+            arrays = group_metadata["arrays"].get(variable_name)
+            if not arrays:
                 raise ValueError(
-                    f"Variable '{var_name}' not found in '{group_name}' group."
+                    f"Variable '{variable_name}' not found in '{group_name}' group."
                 )
 
             array_metadata = self.select_variable(
-                array,
+                arrays,
                 bounds=bbox,
                 max_size=max_size,
                 height=height,
@@ -4244,22 +4237,17 @@ class GroupReader(BaseReader, GroupMixin):
         variables = cast_to_sequence(variables)
 
         def _preview(variable: VariableType) -> ImageData:
-            if isinstance(variable, str):
-                variable = {"name": variable}
+            group_name, variable_name, method_opts = self.parse_variable(variable)
 
-            var_name = variable["name"]
-            method_opts = {"sel": variable["sel"]} if "sel" in variable else {}
-
-            group_name, var_name, _ = self.parse_variable(var_name)
             group_metadata = self.get_group_metadata(group_name)
-            array = group_metadata["arrays"].get(var_name)
-            if not array:
+            arrays = group_metadata["arrays"].get(variable_name)
+            if not arrays:
                 raise ValueError(
-                    f"Variable '{var_name}' not found in '{group_name}' group."
+                    f"Variable '{variable_name}' not found in '{group_name}' group."
                 )
 
             array_metadata = self.select_variable(
-                array,
+                arrays,
                 max_size=max_size,
                 height=height,
                 width=width,
@@ -4345,21 +4333,16 @@ class GroupReader(BaseReader, GroupMixin):
         variables = cast_to_sequence(variables)
 
         def _point(variable: VariableType) -> PointData:
-            if isinstance(variable, str):
-                variable = {"name": variable}
+            group_name, variable_name, method_opts = self.parse_variable(variable)
 
-            var_name = variable["name"]
-            method_opts = {"sel": variable["sel"]} if "sel" in variable else {}
-
-            group_name, var_name, _ = self.parse_variable(var_name)
             group_metadata = self.get_group_metadata(group_name)
-            array = group_metadata["arrays"].get(var_name)
-            if not array:
+            arrays = group_metadata["arrays"].get(variable_name)
+            if not arrays:
                 raise ValueError(
-                    f"Variable '{var_name}' not found in '{group_name}' group."
+                    f"Variable '{variable_name}' not found in '{group_name}' group."
                 )
 
-            array_metadata = self.select_variable(array)
+            array_metadata = self.select_variable(arrays)
             with ArrayReader(
                 input=cast(zarr.Array, array_metadata["array"]),
                 transform=array_metadata["transform"],
