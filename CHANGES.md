@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+## [10.0.0b2](https://github.com/cogeotiff/rio-tiler/compare/10.0.0b1...10.0.0b2) (2026-12-07)
 
 * **breaking** remove `ArrayReader.coordinate_values`/`AsyncArrayReader.coordinate_values` properties
 * **breaking** add `transform` attribute to `ImageData` (instead of a property), forwarded by all readers and `ImageData` methods. This keeps rotated/sheared affine transforms (ref: https://github.com/cogeotiff/rio-tiler/issues/993)
