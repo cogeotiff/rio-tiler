@@ -2791,6 +2791,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#rio_tiler.io.zarr.VariableWithOptions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;VariableWithOptions
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#rio_tiler.io.zarr._coerce_label" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4847,6 +4858,17 @@
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;VariableMetadata
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rio_tiler.io.zarr.VariableWithOptions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;VariableWithOptions
       
     </span>
   </a>
@@ -7781,7 +7803,7 @@ For 2D arrays, treats as single-band (height, width).</p>
   </span>
 
 <a href="#rio_tiler.io.zarr.AsyncGroupReader.feature" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="doc-signature codehilite"><pre><span></span><code><span class="nf">feature</span><span class="p">(</span><span class="n">shape</span><span class="p">:</span> <span class="n"><span title="dict">dict</span></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">variables</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">|</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n">expression</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">sel</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="Selector (rio_tiler.io.zarr.Selector)" href="#rio_tiler.io.zarr.Selector">Selector</a></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">reduce</span><span class="p">:</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n"><span title="numpy.ma.MaskedArray">MaskedArray</span></span><span class="p">]]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">dst_crs</span><span class="p">:</span> <span class="n"><span title="rasterio.crs.CRS">CRS</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">shape_crs</span><span class="p">:</span> <span class="n"><span title="rasterio.crs.CRS">CRS</span></span> <span class="o">=</span> <span class="n"><span title="rio_tiler.constants.WGS84_CRS">WGS84_CRS</span></span><span class="p">,</span> <span class="n">max_size</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">height</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">width</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">nodata</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="NoData
+<div class="doc-signature codehilite"><pre><span></span><code><span class="nf">feature</span><span class="p">(</span><span class="n">shape</span><span class="p">:</span> <span class="n"><span title="dict">dict</span></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">variables</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="rio_tiler.io.zarr.VariableType">VariableType</span></span><span class="p">]</span> <span class="o">|</span> <span class="n"><span title="rio_tiler.io.zarr.VariableType">VariableType</span></span><span class="p">,</span> <span class="n">expression</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">reduce</span><span class="p">:</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n"><span title="numpy.ma.MaskedArray">MaskedArray</span></span><span class="p">]]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">dst_crs</span><span class="p">:</span> <span class="n"><span title="rasterio.crs.CRS">CRS</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">shape_crs</span><span class="p">:</span> <span class="n"><span title="rasterio.crs.CRS">CRS</span></span> <span class="o">=</span> <span class="n"><span title="rio_tiler.constants.WGS84_CRS">WGS84_CRS</span></span><span class="p">,</span> <span class="n">max_size</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">height</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">width</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">nodata</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="NoData
 
 
   
@@ -7816,10 +7838,10 @@ For 2D arrays, treats as single-band (height, width).</p>
         </li>
         <li class="doc-section-item field-body">
             <b><code>variables</code></b>
-              (<code>list of str or str</code>)
+              (<code>str, VariableWithOptions or a sequence of them</code>)
           –
           <div class="doc-md-description">
-            <p>list of variables to return value for.</p>
+            <p>Variables to read, either as names or as <code>{"name": ..., "sel": [...]}</code> dicts for per-variable selection.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -7830,16 +7852,6 @@ For 2D arrays, treats as single-band (height, width).</p>
           –
           <div class="doc-md-description">
             <p>rio-tiler expression (e.g. b1/b2+b3).</p>
-          </div>
-        </li>
-        <li class="doc-section-item field-body">
-            <b><code>sel</code></b>
-              (<code>list of Selector</code>, default:
-                  <code>None</code>
-)
-          –
-          <div class="doc-md-description">
-            <p>label based selection for non-spatial dimensions, applied to all the variables (e.g <code>[{"dimension": "time", "values": "2025-01-01"}]</code>).</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -7935,6 +7947,16 @@ For 2D arrays, treats as single-band (height, width).</p>
           –
           <div class="doc-md-description">
             <p>Resampling method for array read. Defaults to <code>nearest</code>.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>kwargs</code></b>
+              (<code><span title="optional">optional</span></code>, default:
+                  <code>{}</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Additional options forwarded to <code>self.part</code>.</p>
           </div>
         </li>
     </ul>
@@ -8134,7 +8156,7 @@ For 2D arrays, treats as single-band (height, width).</p>
 
   
       module-attribute
-   (rio_tiler.types.BBox)" href="../../types/#rio_tiler.types.BBox">BBox</a></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">variables</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">|</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n">expression</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">sel</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="Selector (rio_tiler.io.zarr.Selector)" href="#rio_tiler.io.zarr.Selector">Selector</a></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">reduce</span><span class="p">:</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n"><span title="numpy.ma.MaskedArray">MaskedArray</span></span><span class="p">]]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">dst_crs</span><span class="p">:</span> <span class="n"><span title="rasterio.crs.CRS">CRS</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">bounds_crs</span><span class="p">:</span> <span class="n"><span title="rasterio.crs.CRS">CRS</span></span> <span class="o">=</span> <span class="n"><span title="rio_tiler.constants.WGS84_CRS">WGS84_CRS</span></span><span class="p">,</span> <span class="n">max_size</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">height</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">width</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">nodata</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="NoData
+   (rio_tiler.types.BBox)" href="../../types/#rio_tiler.types.BBox">BBox</a></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">variables</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="rio_tiler.io.zarr.VariableType">VariableType</span></span><span class="p">]</span> <span class="o">|</span> <span class="n"><span title="rio_tiler.io.zarr.VariableType">VariableType</span></span><span class="p">,</span> <span class="n">expression</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">reduce</span><span class="p">:</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n"><span title="numpy.ma.MaskedArray">MaskedArray</span></span><span class="p">]]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">dst_crs</span><span class="p">:</span> <span class="n"><span title="rasterio.crs.CRS">CRS</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">bounds_crs</span><span class="p">:</span> <span class="n"><span title="rasterio.crs.CRS">CRS</span></span> <span class="o">=</span> <span class="n"><span title="rio_tiler.constants.WGS84_CRS">WGS84_CRS</span></span><span class="p">,</span> <span class="n">max_size</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">height</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">width</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">nodata</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="NoData
 
 
   
@@ -8169,10 +8191,10 @@ For 2D arrays, treats as single-band (height, width).</p>
         </li>
         <li class="doc-section-item field-body">
             <b><code>variables</code></b>
-              (<code>list of str or str</code>)
+              (<code>str, VariableWithOptions or a sequence of them</code>)
           –
           <div class="doc-md-description">
-            <p>list of variables to return value for.</p>
+            <p>Variables to read, either as names or as <code>{"name": ..., "sel": [...]}</code> dicts for per-variable selection.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -8183,16 +8205,6 @@ For 2D arrays, treats as single-band (height, width).</p>
           –
           <div class="doc-md-description">
             <p>rio-tiler expression (e.g. b1/b2+b3).</p>
-          </div>
-        </li>
-        <li class="doc-section-item field-body">
-            <b><code>sel</code></b>
-              (<code>list of Selector</code>, default:
-                  <code>None</code>
-)
-          –
-          <div class="doc-md-description">
-            <p>label based selection for non-spatial dimensions, applied to all the variables (e.g <code>[{"dimension": "time", "values": "2025-01-01"}]</code>).</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -8290,6 +8302,16 @@ For 2D arrays, treats as single-band (height, width).</p>
             <p>Resampling method for array read. Defaults to <code>nearest</code>.</p>
           </div>
         </li>
+        <li class="doc-section-item field-body">
+            <b><code>kwargs</code></b>
+              (<code><span title="optional">optional</span></code>, default:
+                  <code>{}</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Additional options to forward to the underlying array reader.</p>
+          </div>
+        </li>
     </ul>
 
 
@@ -8321,7 +8343,7 @@ For 2D arrays, treats as single-band (height, width).</p>
   </span>
 
 <a href="#rio_tiler.io.zarr.AsyncGroupReader.point" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="doc-signature codehilite"><pre><span></span><code><span class="nf">point</span><span class="p">(</span><span class="n">lon</span><span class="p">:</span> <span class="n"><span title="float">float</span></span><span class="p">,</span> <span class="n">lat</span><span class="p">:</span> <span class="n"><span title="float">float</span></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">variables</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">|</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n">expression</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">sel</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="Selector (rio_tiler.io.zarr.Selector)" href="#rio_tiler.io.zarr.Selector">Selector</a></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">reduce</span><span class="p">:</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n"><span title="numpy.ma.MaskedArray">MaskedArray</span></span><span class="p">]]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">coord_crs</span><span class="p">:</span> <span class="n"><span title="rasterio.crs.CRS">CRS</span></span> <span class="o">=</span> <span class="n"><span title="rio_tiler.constants.WGS84_CRS">WGS84_CRS</span></span><span class="p">,</span> <span class="n">nodata</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="NoData
+<div class="doc-signature codehilite"><pre><span></span><code><span class="nf">point</span><span class="p">(</span><span class="n">lon</span><span class="p">:</span> <span class="n"><span title="float">float</span></span><span class="p">,</span> <span class="n">lat</span><span class="p">:</span> <span class="n"><span title="float">float</span></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">variables</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="rio_tiler.io.zarr.VariableType">VariableType</span></span><span class="p">]</span> <span class="o">|</span> <span class="n"><span title="rio_tiler.io.zarr.VariableType">VariableType</span></span><span class="p">,</span> <span class="n">expression</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">reduce</span><span class="p">:</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n"><span title="numpy.ma.MaskedArray">MaskedArray</span></span><span class="p">]]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">coord_crs</span><span class="p">:</span> <span class="n"><span title="rasterio.crs.CRS">CRS</span></span> <span class="o">=</span> <span class="n"><span title="rio_tiler.constants.WGS84_CRS">WGS84_CRS</span></span><span class="p">,</span> <span class="n">nodata</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="NoData
 
 
   
@@ -8354,10 +8376,10 @@ For 2D arrays, treats as single-band (height, width).</p>
         </li>
         <li class="doc-section-item field-body">
             <b><code>variables</code></b>
-              (<code>list of str or str</code>)
+              (<code>str, VariableWithOptions or a sequence of them</code>)
           –
           <div class="doc-md-description">
-            <p>list of variables to return value for.</p>
+            <p>Variables to read, either as names or as <code>{"name": ..., "sel": [...]}</code> dicts for per-variable selection.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -8368,16 +8390,6 @@ For 2D arrays, treats as single-band (height, width).</p>
           –
           <div class="doc-md-description">
             <p>rio-tiler expression (e.g. b1/b2+b3).</p>
-          </div>
-        </li>
-        <li class="doc-section-item field-body">
-            <b><code>sel</code></b>
-              (<code>list of Selector</code>, default:
-                  <code>None</code>
-)
-          –
-          <div class="doc-md-description">
-            <p>label based selection for non-spatial dimensions, applied to all the variables (e.g <code>[{"dimension": "time", "values": "2025-01-01"}]</code>).</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -8415,6 +8427,16 @@ For 2D arrays, treats as single-band (height, width).</p>
             <p>(int or float, optional): Overwrite dataset internal nodata value. Defaults to <code>None</code>.</p>
           </div>
         </li>
+        <li class="doc-section-item field-body">
+            <b><code>kwargs</code></b>
+              (<code><span title="optional">optional</span></code>, default:
+                  <code>{}</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Additional options to forward to the underlying array reader.</p>
+          </div>
+        </li>
     </ul>
 
 
@@ -8446,7 +8468,7 @@ For 2D arrays, treats as single-band (height, width).</p>
   </span>
 
 <a href="#rio_tiler.io.zarr.AsyncGroupReader.preview" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="doc-signature codehilite"><pre><span></span><code><span class="nf">preview</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">variables</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">|</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n">expression</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">sel</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="Selector (rio_tiler.io.zarr.Selector)" href="#rio_tiler.io.zarr.Selector">Selector</a></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">reduce</span><span class="p">:</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n"><span title="numpy.ma.MaskedArray">MaskedArray</span></span><span class="p">]]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">dst_crs</span><span class="p">:</span> <span class="n"><span title="rasterio.crs.CRS">CRS</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">max_size</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="mi">1024</span><span class="p">,</span> <span class="n">height</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">width</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">nodata</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="NoData
+<div class="doc-signature codehilite"><pre><span></span><code><span class="nf">preview</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">variables</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="rio_tiler.io.zarr.VariableType">VariableType</span></span><span class="p">]</span> <span class="o">|</span> <span class="n"><span title="rio_tiler.io.zarr.VariableType">VariableType</span></span><span class="p">,</span> <span class="n">expression</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">reduce</span><span class="p">:</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n"><span title="numpy.ma.MaskedArray">MaskedArray</span></span><span class="p">]]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">dst_crs</span><span class="p">:</span> <span class="n"><span title="rasterio.crs.CRS">CRS</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">max_size</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="mi">1024</span><span class="p">,</span> <span class="n">height</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">width</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">nodata</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="NoData
 
 
   
@@ -8473,10 +8495,10 @@ For 2D arrays, treats as single-band (height, width).</p>
     <ul>
         <li class="doc-section-item field-body">
             <b><code>variables</code></b>
-              (<code>list of str or str</code>)
+              (<code>str, VariableWithOptions or a sequence of them</code>)
           –
           <div class="doc-md-description">
-            <p>list of variables to return value for.</p>
+            <p>Variables to read, either as names or as <code>{"name": ..., "sel": [...]}</code> dicts for per-variable selection.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -8487,16 +8509,6 @@ For 2D arrays, treats as single-band (height, width).</p>
           –
           <div class="doc-md-description">
             <p>rio-tiler expression (e.g. b1/b2+b3).</p>
-          </div>
-        </li>
-        <li class="doc-section-item field-body">
-            <b><code>sel</code></b>
-              (<code>list of Selector</code>, default:
-                  <code>None</code>
-)
-          –
-          <div class="doc-md-description">
-            <p>label based selection for non-spatial dimensions, applied to all the variables (e.g <code>[{"dimension": "time", "values": "2025-01-01"}]</code>).</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -8584,6 +8596,16 @@ For 2D arrays, treats as single-band (height, width).</p>
             <p>Resampling method for array read. Defaults to <code>nearest</code>.</p>
           </div>
         </li>
+        <li class="doc-section-item field-body">
+            <b><code>kwargs</code></b>
+              (<code><span title="optional">optional</span></code>, default:
+                  <code>{}</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Additional options to forward to the underlying array reader.</p>
+          </div>
+        </li>
     </ul>
 
 
@@ -8615,7 +8637,7 @@ For 2D arrays, treats as single-band (height, width).</p>
   </span>
 
 <a href="#rio_tiler.io.zarr.AsyncGroupReader.statistics" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="doc-signature codehilite"><pre><span></span><code><span class="nf">statistics</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">variables</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">|</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n">expression</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">sel</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="Selector (rio_tiler.io.zarr.Selector)" href="#rio_tiler.io.zarr.Selector">Selector</a></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">reduce</span><span class="p">:</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n"><span title="numpy.ma.MaskedArray">MaskedArray</span></span><span class="p">]]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">categorical</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">categories</span><span class="p">:</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="float">float</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">percentiles</span><span class="p">:</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="int">int</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">hist_options</span><span class="p">:</span> <span class="n"><span title="dict">dict</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">max_size</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="mi">1024</span><span class="p">,</span> <span class="n">nodata</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="NoData
+<div class="doc-signature codehilite"><pre><span></span><code><span class="nf">statistics</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">variables</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="rio_tiler.io.zarr.VariableType">VariableType</span></span><span class="p">]</span> <span class="o">|</span> <span class="n"><span title="rio_tiler.io.zarr.VariableType">VariableType</span></span><span class="p">,</span> <span class="n">expression</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">reduce</span><span class="p">:</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n"><span title="numpy.ma.MaskedArray">MaskedArray</span></span><span class="p">]]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">categorical</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">categories</span><span class="p">:</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="float">float</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">percentiles</span><span class="p">:</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="int">int</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">hist_options</span><span class="p">:</span> <span class="n"><span title="dict">dict</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">max_size</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="mi">1024</span><span class="p">,</span> <span class="n">nodata</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="NoData
 
 
   
@@ -8632,10 +8654,10 @@ For 2D arrays, treats as single-band (height, width).</p>
     <ul>
         <li class="doc-section-item field-body">
             <b><code>variables</code></b>
-              (<code>list of str or str</code>)
+              (<code>str, VariableWithOptions or a sequence of them</code>)
           –
           <div class="doc-md-description">
-            <p>list of variables to return value for. Defaults to all variables.</p>
+            <p>Variables to read, either as names or as <code>{"name": ..., "sel": [...]}</code> dicts for per-variable selection.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -8646,16 +8668,6 @@ For 2D arrays, treats as single-band (height, width).</p>
           –
           <div class="doc-md-description">
             <p>rio-tiler expression (e.g. b1/b2+b3).</p>
-          </div>
-        </li>
-        <li class="doc-section-item field-body">
-            <b><code>sel</code></b>
-              (<code>list of Selector</code>, default:
-                  <code>None</code>
-)
-          –
-          <div class="doc-md-description">
-            <p>label based selection for non-spatial dimensions.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -8719,13 +8731,13 @@ For 2D arrays, treats as single-band (height, width).</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
-            <b><code>expression</code></b>
-              (<code><span title="str">str</span></code>, default:
+            <b><code>nodata</code></b>
+              (<code><span title="int">int</span> or <span title="float">float</span></code>, default:
                   <code>None</code>
 )
           –
           <div class="doc-md-description">
-            <p>rio-tiler expression (e.g. b1/b2+b3).</p>
+            <p>Overwrite dataset internal nodata value.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -8735,7 +8747,7 @@ For 2D arrays, treats as single-band (height, width).</p>
 )
           –
           <div class="doc-md-description">
-            <p>Options to forward to <code>self.preview</code>.</p>
+            <p>Additional options to forward to <code>self.preview</code>.</p>
           </div>
         </li>
     </ul>
@@ -8769,7 +8781,7 @@ For 2D arrays, treats as single-band (height, width).</p>
   </span>
 
 <a href="#rio_tiler.io.zarr.AsyncGroupReader.tile" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="doc-signature codehilite"><pre><span></span><code><span class="nf">tile</span><span class="p">(</span><span class="n">tile_x</span><span class="p">:</span> <span class="n"><span title="int">int</span></span><span class="p">,</span> <span class="n">tile_y</span><span class="p">:</span> <span class="n"><span title="int">int</span></span><span class="p">,</span> <span class="n">tile_z</span><span class="p">:</span> <span class="n"><span title="int">int</span></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">variables</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">|</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n">expression</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">sel</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="Selector (rio_tiler.io.zarr.Selector)" href="#rio_tiler.io.zarr.Selector">Selector</a></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">reduce</span><span class="p">:</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n"><span title="numpy.ma.MaskedArray">MaskedArray</span></span><span class="p">]]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">tilesize</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">nodata</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="NoData
+<div class="doc-signature codehilite"><pre><span></span><code><span class="nf">tile</span><span class="p">(</span><span class="n">tile_x</span><span class="p">:</span> <span class="n"><span title="int">int</span></span><span class="p">,</span> <span class="n">tile_y</span><span class="p">:</span> <span class="n"><span title="int">int</span></span><span class="p">,</span> <span class="n">tile_z</span><span class="p">:</span> <span class="n"><span title="int">int</span></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">variables</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="rio_tiler.io.zarr.VariableType">VariableType</span></span><span class="p">]</span> <span class="o">|</span> <span class="n"><span title="rio_tiler.io.zarr.VariableType">VariableType</span></span><span class="p">,</span> <span class="n">expression</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">reduce</span><span class="p">:</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n"><span title="numpy.ma.MaskedArray">MaskedArray</span></span><span class="p">]]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">tilesize</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">nodata</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="NoData
 
 
   
@@ -8820,10 +8832,10 @@ For 2D arrays, treats as single-band (height, width).</p>
         </li>
         <li class="doc-section-item field-body">
             <b><code>variables</code></b>
-              (<code><span title="collections.abc.Sequence">Sequence</span>[<span title="str">str</span>] | <span title="str">str</span></code>)
+              (<code>str, VariableWithOptions or a sequence of them</code>)
           –
           <div class="doc-md-description">
-            <p>Variables to read from the dataset.</p>
+            <p>Variables to read, either as names or as <code>{"name": ..., "sel": [...]}</code> dicts for per-variable selection.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -8834,16 +8846,6 @@ For 2D arrays, treats as single-band (height, width).</p>
           –
           <div class="doc-md-description">
             <p>rio-tiler expression (e.g. b1/b2+b3).</p>
-          </div>
-        </li>
-        <li class="doc-section-item field-body">
-            <b><code>sel</code></b>
-              (<code>list of Selector</code>, default:
-                  <code>None</code>
-)
-          –
-          <div class="doc-md-description">
-            <p>label based selection for non-spatial dimensions.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -8909,6 +8911,16 @@ For 2D arrays, treats as single-band (height, width).</p>
           –
           <div class="doc-md-description">
             <p>Resampling method for array read. Defaults to <code>nearest</code>.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>kwargs</code></b>
+              (<code><span title="optional">optional</span></code>, default:
+                  <code>{}</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Additional options to forward to <code>self.part</code>.</p>
           </div>
         </li>
     </ul>
@@ -9150,7 +9162,7 @@ For 2D arrays, treats as single-band (height, width).</p>
 
 
 <a href="#rio_tiler.io.zarr.GroupMixin.parse_variable" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="doc-signature codehilite"><pre><span></span><code><span class="nf">parse_variable</span><span class="p">(</span><span class="n">variable</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span>
+<div class="doc-signature codehilite"><pre><span></span><code><span class="nf">parse_variable</span><span class="p">(</span><span class="n">variable</span><span class="p">:</span> <span class="n"><span title="rio_tiler.io.zarr.VariableType">VariableType</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="dict">dict</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">]]</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -9185,7 +9197,7 @@ For 2D arrays, treats as single-band (height, width).</p>
 
     <div class="doc doc-contents ">
 
-        <p>Get DataArray from xarray Dataset.</p>
+        <p>Return Array metadata for the selected variable.</p>
 
 
     </div>
@@ -9270,7 +9282,7 @@ For 2D arrays, treats as single-band (height, width).</p>
 
 
 <a href="#rio_tiler.io.zarr.GroupReader.feature" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="doc-signature codehilite"><pre><span></span><code><span class="nf">feature</span><span class="p">(</span><span class="n">shape</span><span class="p">:</span> <span class="n"><span title="dict">dict</span></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">variables</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">|</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n">expression</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">sel</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="Selector (rio_tiler.io.zarr.Selector)" href="#rio_tiler.io.zarr.Selector">Selector</a></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">reduce</span><span class="p">:</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n"><span title="numpy.ma.MaskedArray">MaskedArray</span></span><span class="p">]]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">dst_crs</span><span class="p">:</span> <span class="n"><span title="rasterio.crs.CRS">CRS</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">shape_crs</span><span class="p">:</span> <span class="n"><span title="rasterio.crs.CRS">CRS</span></span> <span class="o">=</span> <span class="n"><span title="rio_tiler.constants.WGS84_CRS">WGS84_CRS</span></span><span class="p">,</span> <span class="n">max_size</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">height</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">width</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">nodata</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="NoData
+<div class="doc-signature codehilite"><pre><span></span><code><span class="nf">feature</span><span class="p">(</span><span class="n">shape</span><span class="p">:</span> <span class="n"><span title="dict">dict</span></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">variables</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="rio_tiler.io.zarr.VariableType">VariableType</span></span><span class="p">]</span> <span class="o">|</span> <span class="n"><span title="rio_tiler.io.zarr.VariableType">VariableType</span></span><span class="p">,</span> <span class="n">expression</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">reduce</span><span class="p">:</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n"><span title="numpy.ma.MaskedArray">MaskedArray</span></span><span class="p">]]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">dst_crs</span><span class="p">:</span> <span class="n"><span title="rasterio.crs.CRS">CRS</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">shape_crs</span><span class="p">:</span> <span class="n"><span title="rasterio.crs.CRS">CRS</span></span> <span class="o">=</span> <span class="n"><span title="rio_tiler.constants.WGS84_CRS">WGS84_CRS</span></span><span class="p">,</span> <span class="n">max_size</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">height</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">width</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">nodata</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="NoData
 
 
   
@@ -9305,10 +9317,10 @@ For 2D arrays, treats as single-band (height, width).</p>
         </li>
         <li class="doc-section-item field-body">
             <b><code>variables</code></b>
-              (<code>list of str or str</code>)
+              (<code>str, VariableWithOptions or a sequence of them</code>)
           –
           <div class="doc-md-description">
-            <p>list of variables to return value for.</p>
+            <p>Variables to read, either as names or as <code>{"name": ..., "sel": [...]}</code> dicts for per-variable selection.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -9319,16 +9331,6 @@ For 2D arrays, treats as single-band (height, width).</p>
           –
           <div class="doc-md-description">
             <p>rio-tiler expression (e.g. b1/b2+b3).</p>
-          </div>
-        </li>
-        <li class="doc-section-item field-body">
-            <b><code>sel</code></b>
-              (<code>list of Selector</code>, default:
-                  <code>None</code>
-)
-          –
-          <div class="doc-md-description">
-            <p>label based selection for non-spatial dimensions, applied to all the variables (e.g <code>[{"dimension": "time", "values": "2025-01-01"}]</code>).</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -9424,6 +9426,16 @@ For 2D arrays, treats as single-band (height, width).</p>
           –
           <div class="doc-md-description">
             <p>Resampling method for array read. Defaults to <code>nearest</code>.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>kwargs</code></b>
+              (<code><span title="optional">optional</span></code>, default:
+                  <code>{}</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Additional options forwarded to <code>self.part</code>.</p>
           </div>
         </li>
     </ul>
@@ -9595,7 +9607,7 @@ For 2D arrays, treats as single-band (height, width).</p>
 
   
       module-attribute
-   (rio_tiler.types.BBox)" href="../../types/#rio_tiler.types.BBox">BBox</a></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">variables</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">|</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n">expression</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">sel</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="Selector (rio_tiler.io.zarr.Selector)" href="#rio_tiler.io.zarr.Selector">Selector</a></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">reduce</span><span class="p">:</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n"><span title="numpy.ma.MaskedArray">MaskedArray</span></span><span class="p">]]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">dst_crs</span><span class="p">:</span> <span class="n"><span title="rasterio.crs.CRS">CRS</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">bounds_crs</span><span class="p">:</span> <span class="n"><span title="rasterio.crs.CRS">CRS</span></span> <span class="o">=</span> <span class="n"><span title="rio_tiler.constants.WGS84_CRS">WGS84_CRS</span></span><span class="p">,</span> <span class="n">max_size</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">height</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">width</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">nodata</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="NoData
+   (rio_tiler.types.BBox)" href="../../types/#rio_tiler.types.BBox">BBox</a></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">variables</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="rio_tiler.io.zarr.VariableType">VariableType</span></span><span class="p">]</span> <span class="o">|</span> <span class="n"><span title="rio_tiler.io.zarr.VariableType">VariableType</span></span><span class="p">,</span> <span class="n">expression</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">reduce</span><span class="p">:</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n"><span title="numpy.ma.MaskedArray">MaskedArray</span></span><span class="p">]]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">dst_crs</span><span class="p">:</span> <span class="n"><span title="rasterio.crs.CRS">CRS</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">bounds_crs</span><span class="p">:</span> <span class="n"><span title="rasterio.crs.CRS">CRS</span></span> <span class="o">=</span> <span class="n"><span title="rio_tiler.constants.WGS84_CRS">WGS84_CRS</span></span><span class="p">,</span> <span class="n">max_size</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">height</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">width</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">nodata</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="NoData
 
 
   
@@ -9630,10 +9642,10 @@ For 2D arrays, treats as single-band (height, width).</p>
         </li>
         <li class="doc-section-item field-body">
             <b><code>variables</code></b>
-              (<code>list of str or str</code>)
+              (<code>str, VariableWithOptions or a sequence of them</code>)
           –
           <div class="doc-md-description">
-            <p>list of variables to return value for.</p>
+            <p>Variables to read, either as names or as <code>{"name": ..., "sel": [...]}</code> dicts for per-variable selection.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -9644,16 +9656,6 @@ For 2D arrays, treats as single-band (height, width).</p>
           –
           <div class="doc-md-description">
             <p>rio-tiler expression (e.g. b1/b2+b3).</p>
-          </div>
-        </li>
-        <li class="doc-section-item field-body">
-            <b><code>sel</code></b>
-              (<code>list of Selector</code>, default:
-                  <code>None</code>
-)
-          –
-          <div class="doc-md-description">
-            <p>label based selection for non-spatial dimensions, applied to all the variables (e.g <code>[{"dimension": "time", "values": "2025-01-01"}]</code>).</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -9751,6 +9753,16 @@ For 2D arrays, treats as single-band (height, width).</p>
             <p>Resampling method for array read. Defaults to <code>nearest</code>.</p>
           </div>
         </li>
+        <li class="doc-section-item field-body">
+            <b><code>kwargs</code></b>
+              (<code><span title="optional">optional</span></code>, default:
+                  <code>{}</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Additional options to forward to the underlying array reader.</p>
+          </div>
+        </li>
     </ul>
 
 
@@ -9778,7 +9790,7 @@ For 2D arrays, treats as single-band (height, width).</p>
 
 
 <a href="#rio_tiler.io.zarr.GroupReader.point" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="doc-signature codehilite"><pre><span></span><code><span class="nf">point</span><span class="p">(</span><span class="n">lon</span><span class="p">:</span> <span class="n"><span title="float">float</span></span><span class="p">,</span> <span class="n">lat</span><span class="p">:</span> <span class="n"><span title="float">float</span></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">variables</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">|</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n">expression</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">sel</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="Selector (rio_tiler.io.zarr.Selector)" href="#rio_tiler.io.zarr.Selector">Selector</a></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">reduce</span><span class="p">:</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n"><span title="numpy.ma.MaskedArray">MaskedArray</span></span><span class="p">]]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">coord_crs</span><span class="p">:</span> <span class="n"><span title="rasterio.crs.CRS">CRS</span></span> <span class="o">=</span> <span class="n"><span title="rio_tiler.constants.WGS84_CRS">WGS84_CRS</span></span><span class="p">,</span> <span class="n">nodata</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="NoData
+<div class="doc-signature codehilite"><pre><span></span><code><span class="nf">point</span><span class="p">(</span><span class="n">lon</span><span class="p">:</span> <span class="n"><span title="float">float</span></span><span class="p">,</span> <span class="n">lat</span><span class="p">:</span> <span class="n"><span title="float">float</span></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">variables</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="rio_tiler.io.zarr.VariableType">VariableType</span></span><span class="p">]</span> <span class="o">|</span> <span class="n"><span title="rio_tiler.io.zarr.VariableType">VariableType</span></span><span class="p">,</span> <span class="n">expression</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">reduce</span><span class="p">:</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n"><span title="numpy.ma.MaskedArray">MaskedArray</span></span><span class="p">]]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">coord_crs</span><span class="p">:</span> <span class="n"><span title="rasterio.crs.CRS">CRS</span></span> <span class="o">=</span> <span class="n"><span title="rio_tiler.constants.WGS84_CRS">WGS84_CRS</span></span><span class="p">,</span> <span class="n">nodata</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="NoData
 
 
   
@@ -9811,10 +9823,10 @@ For 2D arrays, treats as single-band (height, width).</p>
         </li>
         <li class="doc-section-item field-body">
             <b><code>variables</code></b>
-              (<code>list of str or str</code>)
+              (<code>str, VariableWithOptions or a sequence of them</code>)
           –
           <div class="doc-md-description">
-            <p>list of variables to return value for.</p>
+            <p>Variables to read, either as names or as <code>{"name": ..., "sel": [...]}</code> dicts for per-variable selection.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -9825,16 +9837,6 @@ For 2D arrays, treats as single-band (height, width).</p>
           –
           <div class="doc-md-description">
             <p>rio-tiler expression (e.g. b1/b2+b3).</p>
-          </div>
-        </li>
-        <li class="doc-section-item field-body">
-            <b><code>sel</code></b>
-              (<code>list of Selector</code>, default:
-                  <code>None</code>
-)
-          –
-          <div class="doc-md-description">
-            <p>label based selection for non-spatial dimensions, applied to all the variables (e.g <code>[{"dimension": "time", "values": "2025-01-01"}]</code>).</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -9872,6 +9874,16 @@ For 2D arrays, treats as single-band (height, width).</p>
             <p>(int or float, optional): Overwrite dataset internal nodata value. Defaults to <code>None</code>.</p>
           </div>
         </li>
+        <li class="doc-section-item field-body">
+            <b><code>kwargs</code></b>
+              (<code><span title="optional">optional</span></code>, default:
+                  <code>{}</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Additional options to forward to the underlying array reader.</p>
+          </div>
+        </li>
     </ul>
 
 
@@ -9899,7 +9911,7 @@ For 2D arrays, treats as single-band (height, width).</p>
 
 
 <a href="#rio_tiler.io.zarr.GroupReader.preview" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="doc-signature codehilite"><pre><span></span><code><span class="nf">preview</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">variables</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">|</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n">expression</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">sel</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="Selector (rio_tiler.io.zarr.Selector)" href="#rio_tiler.io.zarr.Selector">Selector</a></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">reduce</span><span class="p">:</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n"><span title="numpy.ma.MaskedArray">MaskedArray</span></span><span class="p">]]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">dst_crs</span><span class="p">:</span> <span class="n"><span title="rasterio.crs.CRS">CRS</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">max_size</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="mi">1024</span><span class="p">,</span> <span class="n">height</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">width</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">nodata</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="NoData
+<div class="doc-signature codehilite"><pre><span></span><code><span class="nf">preview</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">variables</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="rio_tiler.io.zarr.VariableType">VariableType</span></span><span class="p">]</span> <span class="o">|</span> <span class="n"><span title="rio_tiler.io.zarr.VariableType">VariableType</span></span><span class="p">,</span> <span class="n">expression</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">reduce</span><span class="p">:</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n"><span title="numpy.ma.MaskedArray">MaskedArray</span></span><span class="p">]]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">dst_crs</span><span class="p">:</span> <span class="n"><span title="rasterio.crs.CRS">CRS</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">max_size</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="mi">1024</span><span class="p">,</span> <span class="n">height</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">width</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">nodata</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="NoData
 
 
   
@@ -9926,10 +9938,10 @@ For 2D arrays, treats as single-band (height, width).</p>
     <ul>
         <li class="doc-section-item field-body">
             <b><code>variables</code></b>
-              (<code>list of str or str</code>)
+              (<code>str, VariableWithOptions or a sequence of them</code>)
           –
           <div class="doc-md-description">
-            <p>list of variables to return value for.</p>
+            <p>Variables to read, either as names or as <code>{"name": ..., "sel": [...]}</code> dicts for per-variable selection.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -9940,16 +9952,6 @@ For 2D arrays, treats as single-band (height, width).</p>
           –
           <div class="doc-md-description">
             <p>rio-tiler expression (e.g. b1/b2+b3).</p>
-          </div>
-        </li>
-        <li class="doc-section-item field-body">
-            <b><code>sel</code></b>
-              (<code>list of Selector</code>, default:
-                  <code>None</code>
-)
-          –
-          <div class="doc-md-description">
-            <p>label based selection for non-spatial dimensions, applied to all the variables (e.g <code>[{"dimension": "time", "values": "2025-01-01"}]</code>).</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -10037,6 +10039,16 @@ For 2D arrays, treats as single-band (height, width).</p>
             <p>Resampling method for array read. Defaults to <code>nearest</code>.</p>
           </div>
         </li>
+        <li class="doc-section-item field-body">
+            <b><code>kwargs</code></b>
+              (<code><span title="optional">optional</span></code>, default:
+                  <code>{}</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Additional options to forward to the underlying array reader.</p>
+          </div>
+        </li>
     </ul>
 
 
@@ -10064,7 +10076,7 @@ For 2D arrays, treats as single-band (height, width).</p>
 
 
 <a href="#rio_tiler.io.zarr.GroupReader.statistics" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="doc-signature codehilite"><pre><span></span><code><span class="nf">statistics</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">variables</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">|</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n">expression</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">sel</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="Selector (rio_tiler.io.zarr.Selector)" href="#rio_tiler.io.zarr.Selector">Selector</a></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">reduce</span><span class="p">:</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n"><span title="numpy.ma.MaskedArray">MaskedArray</span></span><span class="p">]]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">categorical</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">categories</span><span class="p">:</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="float">float</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">percentiles</span><span class="p">:</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="int">int</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">hist_options</span><span class="p">:</span> <span class="n"><span title="dict">dict</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">max_size</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="mi">1024</span><span class="p">,</span> <span class="n">nodata</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="NoData
+<div class="doc-signature codehilite"><pre><span></span><code><span class="nf">statistics</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">variables</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="rio_tiler.io.zarr.VariableType">VariableType</span></span><span class="p">]</span> <span class="o">|</span> <span class="n"><span title="rio_tiler.io.zarr.VariableType">VariableType</span></span><span class="p">,</span> <span class="n">expression</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">reduce</span><span class="p">:</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n"><span title="numpy.ma.MaskedArray">MaskedArray</span></span><span class="p">]]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">categorical</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">categories</span><span class="p">:</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="float">float</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">percentiles</span><span class="p">:</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="int">int</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">hist_options</span><span class="p">:</span> <span class="n"><span title="dict">dict</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">max_size</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="mi">1024</span><span class="p">,</span> <span class="n">nodata</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="NoData
 
 
   
@@ -10081,10 +10093,10 @@ For 2D arrays, treats as single-band (height, width).</p>
     <ul>
         <li class="doc-section-item field-body">
             <b><code>variables</code></b>
-              (<code>list of str or str</code>)
+              (<code>str, VariableWithOptions or a sequence of them</code>)
           –
           <div class="doc-md-description">
-            <p>list of variables to return value for. Defaults to all variables.</p>
+            <p>Variables to read, either as names or as <code>{"name": ..., "sel": [...]}</code> dicts for per-variable selection.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -10095,16 +10107,6 @@ For 2D arrays, treats as single-band (height, width).</p>
           –
           <div class="doc-md-description">
             <p>rio-tiler expression (e.g. b1/b2+b3).</p>
-          </div>
-        </li>
-        <li class="doc-section-item field-body">
-            <b><code>sel</code></b>
-              (<code>list of Selector</code>, default:
-                  <code>None</code>
-)
-          –
-          <div class="doc-md-description">
-            <p>label based selection for non-spatial dimensions.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -10168,13 +10170,13 @@ For 2D arrays, treats as single-band (height, width).</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
-            <b><code>expression</code></b>
-              (<code><span title="str">str</span></code>, default:
+            <b><code>nodata</code></b>
+              (<code><span title="int">int</span> or <span title="float">float</span></code>, default:
                   <code>None</code>
 )
           –
           <div class="doc-md-description">
-            <p>rio-tiler expression (e.g. b1/b2+b3).</p>
+            <p>Overwrite dataset internal nodata value.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -10184,7 +10186,7 @@ For 2D arrays, treats as single-band (height, width).</p>
 )
           –
           <div class="doc-md-description">
-            <p>Options to forward to <code>self.preview</code>.</p>
+            <p>Additional options to forward to <code>self.preview</code>.</p>
           </div>
         </li>
     </ul>
@@ -10214,7 +10216,7 @@ For 2D arrays, treats as single-band (height, width).</p>
 
 
 <a href="#rio_tiler.io.zarr.GroupReader.tile" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="doc-signature codehilite"><pre><span></span><code><span class="nf">tile</span><span class="p">(</span><span class="n">tile_x</span><span class="p">:</span> <span class="n"><span title="int">int</span></span><span class="p">,</span> <span class="n">tile_y</span><span class="p">:</span> <span class="n"><span title="int">int</span></span><span class="p">,</span> <span class="n">tile_z</span><span class="p">:</span> <span class="n"><span title="int">int</span></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">variables</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">|</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n">expression</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">sel</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="Selector (rio_tiler.io.zarr.Selector)" href="#rio_tiler.io.zarr.Selector">Selector</a></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">reduce</span><span class="p">:</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n"><span title="numpy.ma.MaskedArray">MaskedArray</span></span><span class="p">]]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">tilesize</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">nodata</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="NoData
+<div class="doc-signature codehilite"><pre><span></span><code><span class="nf">tile</span><span class="p">(</span><span class="n">tile_x</span><span class="p">:</span> <span class="n"><span title="int">int</span></span><span class="p">,</span> <span class="n">tile_y</span><span class="p">:</span> <span class="n"><span title="int">int</span></span><span class="p">,</span> <span class="n">tile_z</span><span class="p">:</span> <span class="n"><span title="int">int</span></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">variables</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="rio_tiler.io.zarr.VariableType">VariableType</span></span><span class="p">]</span> <span class="o">|</span> <span class="n"><span title="rio_tiler.io.zarr.VariableType">VariableType</span></span><span class="p">,</span> <span class="n">expression</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">reduce</span><span class="p">:</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n"><span title="numpy.ma.MaskedArray">MaskedArray</span></span><span class="p">]]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">tilesize</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">nodata</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="NoData
 
 
   
@@ -10265,10 +10267,10 @@ For 2D arrays, treats as single-band (height, width).</p>
         </li>
         <li class="doc-section-item field-body">
             <b><code>variables</code></b>
-              (<code><span title="collections.abc.Sequence">Sequence</span>[<span title="str">str</span>] | <span title="str">str</span></code>)
+              (<code>str, VariableWithOptions or a sequence of them</code>)
           –
           <div class="doc-md-description">
-            <p>Variables to read from the dataset.</p>
+            <p>Variables to read, either as names or as <code>{"name": ..., "sel": [...]}</code> dicts for per-variable selection.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -10279,16 +10281,6 @@ For 2D arrays, treats as single-band (height, width).</p>
           –
           <div class="doc-md-description">
             <p>rio-tiler expression (e.g. b1/b2+b3).</p>
-          </div>
-        </li>
-        <li class="doc-section-item field-body">
-            <b><code>sel</code></b>
-              (<code>list of Selector</code>, default:
-                  <code>None</code>
-)
-          –
-          <div class="doc-md-description">
-            <p>label based selection for non-spatial dimensions.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -10354,6 +10346,16 @@ For 2D arrays, treats as single-band (height, width).</p>
           –
           <div class="doc-md-description">
             <p>Resampling method for array read. Defaults to <code>nearest</code>.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>kwargs</code></b>
+              (<code><span title="optional">optional</span></code>, default:
+                  <code>{}</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Additional options to forward to <code>self.part</code>.</p>
           </div>
         </li>
     </ul>
@@ -10478,6 +10480,75 @@ For 2D arrays, treats as single-band (height, width).</p>
 
 
         <p>Variable Metadata.</p>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="rio_tiler.io.zarr.VariableWithOptions" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">VariableWithOptions</span>
+
+
+<a href="#rio_tiler.io.zarr.VariableWithOptions" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+
+
+
+        <p>Variable name with per-variable read options.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+          <b><code><span title="rio_tiler.io.zarr.VariableWithOptions.name">name</span></code></b>
+              (<code><span title="str">str</span></code>)
+          –
+          <div class="doc-md-description">
+            <p>Variable name.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+          <b><code><span title="rio_tiler.io.zarr.VariableWithOptions.sel">sel</span></code></b>
+              (<code>list of Selector</code>)
+          –
+          <div class="doc-md-description">
+            <p>label based selection for non-spatial dimensions, applied to this variable only (e.g <code>[{"dimension": "time", "values": "2025-01-01"}]</code>).</p>
+          </div>
+        </li>
+    </ul>
 
 
 
