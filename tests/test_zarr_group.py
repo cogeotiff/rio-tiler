@@ -1715,6 +1715,111 @@ async def test_async_group_reader_default_coordinates(geozarr_no_coords_store):
 
 
 @pytest.fixture
+def geozarr_array_coords_store():
+    """Create an in-memory GeoZarr store with `array` coordinates."""
+    store = zarr.storage.MemoryStore()
+    root = zarr.open_group(store, mode="w", zarr_format=3)
+
+    group = root.create_group(
+        name="data",
+        attributes={
+            "zarr_conventions": [
+                spatial_conventions,
+                proj_conventions,
+                coordinates_conventions,
+            ],
+            "spatial:dimensions": ["y", "x"],
+            "spatial:bbox": [500000, 4199000, 501000, 4200000],
+            "proj:code": "EPSG:32633",
+            "spatial:transform": list(
+                Affine.translation(500000, 4200000) @ Affine.scale(10, -10)
+            ),
+            # NOTE: path relative to the group
+            "coords:coordinates": {"time": {"type": "array", "path": "time"}},
+        },
+    )
+
+    time = group.create_array("time", shape=(2,), dtype="datetime64[ns]")
+    time[:] = numpy.array(["2022-01-01", "2022-02-01"], dtype="datetime64[ns]")
+
+    # value = time position
+    data = numpy.arange(2)[:, None, None] * numpy.ones((2, 100, 100))
+
+    # `a` uses the group coordinates
+    arr = group.create_array(
+        "a",
+        shape=(2, 100, 100),
+        chunks=(1, 50, 50),
+        dtype="float32",
+        dimension_names=["time", "y", "x"],
+    )
+    arr[:] = data
+
+    # `b` declares its own coordinates (path relative to the array)
+    arr = group.create_array(
+        "b",
+        shape=(2, 100, 100),
+        chunks=(1, 50, 50),
+        dtype="float32",
+        dimension_names=["time", "y", "x"],
+        attributes={
+            "zarr_conventions": [coordinates_conventions],
+            "coords:coordinates": {"time": {"type": "array", "path": "../time"}},
+        },
+    )
+    arr[:] = data + 10
+
+    return store
+
+
+ARRAY_COORDS_TIMES = ["2022-01-01T00:00:00Z", "2022-02-01T00:00:00Z"]
+ARRAY_COORDS_EXPECTED = {
+    "a": {"time": {"type": "array", "path": "/data/time"}},
+    "b": {"time": {"type": "array", "path": "../time"}},
+}
+
+
+def test_group_reader_array_coordinates(geozarr_array_coords_store):
+    """Test `array` coordinates declared at group and array level."""
+    with GroupReader(input=zarr.open_group(geozarr_array_coords_store, mode="r")) as src:
+        variables = src.list_variables()
+        assert {
+            v["name"]: v["selectable_dimensions"] for v in variables
+        } == ARRAY_COORDS_EXPECTED
+
+        img = src.preview(variables="data:a")
+        assert img.band_descriptions == ARRAY_COORDS_TIMES
+
+        img = src.preview(
+            variables=["data:a", "data:b"],
+            sel=[{"dimension": "time", "values": "2022-01-25", "method": "nearest"}],
+        )
+        assert img.array[:, 0, 0].tolist() == [1, 11]
+
+
+@pytest.mark.asyncio
+async def test_async_group_reader_array_coordinates(geozarr_array_coords_store):
+    """Test `array` coordinates declared at group and array level (async)."""
+    group = await zarr.api.asynchronous.open_group(
+        store=geozarr_array_coords_store, mode="r"
+    )
+    async with AsyncGroupReader(input=group) as src:
+        variables = await src.list_variables()
+        assert {
+            v["name"]: v["selectable_dimensions"] for v in variables
+        } == ARRAY_COORDS_EXPECTED
+
+        img = await src.preview(variables="data:a")
+        assert img.band_descriptions == ARRAY_COORDS_TIMES
+
+        img = await src.preview(
+            variables=["data:a", "data:b"],
+            sel=[{"dimension": "time", "values": "2022-01-25", "method": "nearest"}],
+        )
+        assert img.array[:, 0, 0].tolist() == [1, 11]
+
+
+@pytest.fixture
 def geozarr_root_footprint_store():
     """Root group with only a footprint: `spatial:bbox` and a CRS, no `spatial:dimensions`.
 
