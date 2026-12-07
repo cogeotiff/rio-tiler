@@ -8554,6 +8554,8 @@
 <h1 id="release-notes">Release Notes<a class="headerlink" href="#release-notes" title="Permanent link">&para;</a></h1>
 <h2 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
 <ul>
+<li>add support for zarr-coords <code>type: "array"</code> coordinates in the Zarr readers (<code>rio_tiler.io.zarr</code>). Coordinate values are fetched from the referenced 1D array (path relative to the declaring array or group) and used for <code>sel</code> and labels (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/cogeotiff/rio-tiler/issues/1097" title="GitHub Issue: cogeotiff/rio-tiler #1097">cogeotiff/rio-tiler#1097</a>)</li>
+<li><strong>breaking</strong> remove <code>ArrayReader.coordinate_values</code>/<code>AsyncArrayReader.coordinate_values</code> properties</li>
 <li>fix rotated/inverted affine transforms support</li>
 <li>add <code>rio_tiler.utils.window_from_bounds</code>, a rotation-aware alternative to <code>rasterio.windows.from_bounds</code> (raises <code>rasterio.errors.WindowError</code> for inverted bounds)</li>
 <li><strong>breaking</strong> add <code>transform</code> attribute to <code>ImageData</code> (instead of a property), forwarded by all readers and <code>ImageData</code> methods. This keeps rotated/sheared affine transforms (ref: <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/cogeotiff/rio-tiler/issues/993" title="GitHub Issue: cogeotiff/rio-tiler #993">cogeotiff/rio-tiler#993</a>)</li>

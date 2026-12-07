@@ -594,6 +594,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#coordinate-arrays" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Coordinate arrays
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -3253,6 +3264,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#coordinate-arrays" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Coordinate arrays
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -3487,7 +3509,7 @@
 </ul>
 </li>
 <li>
-<p><strong>coords</strong> (Optional): <code>coords:coordinates</code> CAN be defined at the array or group level (with the <code>coords</code> convention) to describe the non-spatial dimensions</p>
+<p><strong>coords</strong> (Optional): <code>coords:coordinates</code> CAN be defined at the array or group level (with the <code>coords</code> convention) to describe the non-spatial dimensions. Supported coordinate types are <code>inline</code>, <code>interval</code> and <code>array</code> (see <a href="#coordinate-arrays">Coordinate arrays</a>). Auxiliary coordinates (<code>indexed_by</code>) are not supported</p>
 </li>
 </ul>
 <p>For <strong>multiscales</strong> groups:</p>
@@ -3581,7 +3603,7 @@ for the non-spatial dimensions:</p>
 <li><code>sel</code>: list of <code>Selector</code> (<code>{"dimension": str, "values": Any, "method": str | None}</code>), one per non-spatial dimension</li>
 <li><code>values</code> can be a scalar (the dimension is dropped), a list of values or a <code>slice</code> (inclusive bounds)</li>
 <li><code>method</code> (per dimension): <code>None</code> (exact match, default), <code>nearest</code>, <code>pad</code>/<code>ffill</code> or <code>backfill</code>/<code>bfill</code></li>
-<li>Values are matched against the <code>coordinates</code> (inline or interval). When a dimension has no coordinates, the positions (<code>0, 1, ..., n - 1</code>) are used for selection and the values are labelled <code>{dimension}{position + 1}</code> (e.g <code>time1</code>).</li>
+<li>Values are matched against the <code>coordinates</code> (inline, interval or array). When a dimension has no coordinates, the positions (<code>0, 1, ..., n - 1</code>) are used for selection and the values are labelled <code>{dimension}{position + 1}</code> (e.g <code>time1</code>).</li>
 <li>Temporal coordinates accept ISO 8601 strings (e.g <code>"2025-01-01"</code>, <code>"2025-01-01T00:00:00Z"</code>)</li>
 </ul>
 <p>Unselected non-spatial dimensions are kept, so the output <code>ImageData</code> can be N-D, with shape <code>(*non-spatial dimensions, height, width)</code>.</p>
@@ -3610,6 +3632,30 @@ for the non-spatial dimensions:</p>
 <p class="admonition-title">Note</p>
 <p>N-D <code>ImageData</code> (more than 3 dimensions) have per-dimension <code>band_descriptions</code> and <code>band_names</code> (<code>dict</code>). Expressions, colormaps, statistics and image rendering (except <code>NPY</code>/<code>NPZ</code>) are only supported for 3D data, so use <code>sel</code> to reduce the data to a single non-spatial dimension first.</p>
 </div>
+<h4 id="coordinate-arrays">Coordinate arrays<a class="headerlink" href="#coordinate-arrays" title="Permanent link">&para;</a></h4>
+<p>Instead of embedding the values in the metadata, a non-spatial dimension can point to a 1D array, stored in the same Zarr store, holding its coordinate values (<code>coords</code> zarr-convention <code>type: "array"</code>):</p>
+<div class="highlight"><pre><span></span><code><span class="n">ds</span> <span class="o">=</span> <span class="n">AsyncArrayReader</span><span class="p">(</span>
+    <span class="nb">input</span><span class="o">=</span><span class="n">array</span><span class="p">,</span>  <span class="c1"># `analysed_sst` (dimensions: ["time", "lat", "lon"])</span>
+    <span class="n">crs</span><span class="o">=</span><span class="n">CRS</span><span class="o">.</span><span class="n">from_epsg</span><span class="p">(</span><span class="mi">4326</span><span class="p">),</span>
+    <span class="n">transform</span><span class="o">=</span><span class="n">Affine</span><span class="o">.</span><span class="n">translation</span><span class="p">(</span><span class="n">xmin</span><span class="p">,</span> <span class="n">ymax</span><span class="p">)</span> <span class="o">@</span> <span class="n">Affine</span><span class="o">.</span><span class="n">scale</span><span class="p">(</span><span class="n">xres</span><span class="p">,</span> <span class="o">-</span><span class="n">yres</span><span class="p">),</span>
+    <span class="n">dimensions</span><span class="o">=</span><span class="p">[</span><span class="s2">"time"</span><span class="p">,</span> <span class="s2">"lat"</span><span class="p">,</span> <span class="s2">"lon"</span><span class="p">],</span>
+    <span class="n">spatial_dims</span><span class="o">=</span><span class="p">[</span><span class="s2">"lat"</span><span class="p">,</span> <span class="s2">"lon"</span><span class="p">],</span>
+    <span class="n">coordinates</span><span class="o">=</span><span class="p">{</span>
+        <span class="c1"># path relative to the `analysed_sst` array (sibling `time` array)</span>
+        <span class="s2">"time"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"array"</span><span class="p">,</span> <span class="s2">"path"</span><span class="p">:</span> <span class="s2">"../time"</span><span class="p">},</span>
+    <span class="p">},</span>
+<span class="p">)</span>
+
+<span class="c1"># Same selection as with `inline` coordinates</span>
+<span class="n">img</span> <span class="o">=</span> <span class="k">await</span> <span class="n">ds</span><span class="o">.</span><span class="n">tile</span><span class="p">(</span><span class="mi">9</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="n">sel</span><span class="o">=</span><span class="p">[{</span><span class="s2">"dimension"</span><span class="p">:</span> <span class="s2">"time"</span><span class="p">,</span> <span class="s2">"values"</span><span class="p">:</span> <span class="n">time_arrray</span><span class="p">[</span><span class="mi">9</span><span class="p">]}])</span>
+</code></pre></div>
+<ul>
+<li><code>path</code> is relative to the node declaring the coordinates: the array (e.g <code>../time</code> for a sibling array) or, for the group readers, the group (e.g <code>time</code> for an array in the group). Paths starting with <code>/</code> are relative to the store root.</li>
+<li>The coordinate array MUST be 1D and match the dimension size, otherwise the positions are used (with a warning).</li>
+<li>Coordinate arrays are fetched on the first read (or <code>info(with_coordinates=True)</code>) and cached by the reader instance.</li>
+<li>Temporal values (<code>datetime64</code>) are returned as ISO 8601 labels. Numeric values (e.g CF time <code>days since ...</code>) are used as stored.</li>
+<li>Only the non-spatial dimensions are resolved: <code>array</code> coordinates for the spatial dimensions and auxiliary coordinates (<code>indexed_by</code>) are ignored.</li>
+</ul>
 <h2 id="asyncgroupreader">AsyncGroupReader<a class="headerlink" href="#asyncgroupreader" title="Permanent link">&para;</a></h2>
 <p>The group readers list as <code>variables</code> the arrays (2D or more) found in the groups with Geo/Spatial conventions. </p>
 <p>Each variable is described by:</p>
@@ -3618,7 +3664,7 @@ for the non-spatial dimensions:</p>
 <li><code>group</code>: the group path (<code>None</code> for the opened group)</li>
 <li><code>long_name</code>: the variable identifier (<code>{group}:{name}</code>), to use in the <code>variables</code> option</li>
 <li><code>dimensions</code>: the array dimensions (e.g <code>('time', 'y', 'x')</code>). For multiscale groups, all the resolution levels are assumed to have the same dimensions</li>
-<li><code>selectable_dimensions</code>: the non-spatial dimensions and their coordinates (<code>{dimension: {...}}</code>, <code>coords</code> zarr-convention <code>inline</code> or <code>interval</code>), describing the values available for the <code>sel</code> option. Dimensions without coordinates get a position based interval (<code>{"type": "interval", "start": 0, "end": size - 1, "step": 1}</code>). Empty for 2D arrays</li>
+<li><code>selectable_dimensions</code>: the non-spatial dimensions and their coordinates (<code>{dimension: {...}}</code>, <code>coords</code> zarr-convention <code>inline</code>, <code>interval</code> or <code>array</code>), describing the values available for the <code>sel</code> option. <code>array</code> coordinates are not fetched and keep their <code>path</code> (made absolute, e.g <code>/group/time</code>, when declared at the group level). Dimensions without coordinates get a position based interval (<code>{"type": "interval", "start": 0, "end": size - 1, "step": 1}</code>). Empty for 2D arrays</li>
 <li><code>multiscale</code>: whether the group follows the multiscales convention</li>
 </ul>
 <h4 id="open-top-level-group-in-the-zarr-store">Open Top level group in the Zarr store<a class="headerlink" href="#open-top-level-group-in-the-zarr-store" title="Permanent link">&para;</a></h4>
