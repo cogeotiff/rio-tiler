@@ -2,16 +2,18 @@
 
 ## Unreleased
 
-* add support for zarr-coords `type: "array"` coordinates in the Zarr readers (`rio_tiler.io.zarr`). Coordinate values are fetched from the referenced 1D array (path relative to the declaring array or group) and used for `sel` and labels (<https://github.com/cogeotiff/rio-tiler/issues/1097>)
+
 * **breaking** remove `ArrayReader.coordinate_values`/`AsyncArrayReader.coordinate_values` properties
-* fix rotated/inverted affine transforms support
-* add `rio_tiler.utils.window_from_bounds`, a rotation-aware alternative to `rasterio.windows.from_bounds` (raises `rasterio.errors.WindowError` for inverted bounds)
 * **breaking** add `transform` attribute to `ImageData` (instead of a property), forwarded by all readers and `ImageData` methods. This keeps rotated/sheared affine transforms (ref: https://github.com/cogeotiff/rio-tiler/issues/993)
 * **breaking** `ImageData.bounds`, `ImageData.crs` and `ImageData.transform` are read-only after creation (`attr.exceptions.FrozenAttributeError`)
 * **breaking** `PointData.coordinates`, `PointData.crs` and `PointData.pixel_location` are read-only after creation (`attr.exceptions.FrozenAttributeError`)
+* **breaking** add upper memory limit (`RIO_TILER_MAX_ARRAY_SIZE`, default 1GB) to `rio_tiler.reader.read` (used by `rio_tiler.io.Reader`/`ImageReader`), `rio_tiler.io.geotiff.Reader`, `rio_tiler.experimental.rasterio.Reader`, `rio_tiler._warp.warp` (output size) and `ImageData.resize`. Raises `MaxArraySizeError` when the output array would exceed the limit
+* feat: add `rio_tiler.utils.window_from_bounds`, a rotation-aware alternative to `rasterio.windows.from_bounds` (raises `rasterio.errors.WindowError` for inverted bounds)
+* feat(zarr): add support for `per-variable` `sel` option 
+* feat(zarr): add support for zarr-coords `type: "array"` coordinates in the Zarr readers (`rio_tiler.io.zarr`). Coordinate values are fetched from the referenced 1D array (path relative to the declaring array or group) and used for `sel` and labels (<https://github.com/cogeotiff/rio-tiler/issues/1097>)
 * fix `rio_tiler.io.zarr.GroupReader`/`AsyncGroupReader` for a group that declares the `spatial` convention with no `spatial:dimensions`
 * fix memory usage when resizing masks in `ImageData.resize`, `ImageData.create_from_list` and mosaic readers (masks are resized as `uint8` instead of `int64`)
-* **breaking** add upper memory limit (`RIO_TILER_MAX_ARRAY_SIZE`, default 1GB) to `rio_tiler.reader.read` (used by `rio_tiler.io.Reader`/`ImageReader`), `rio_tiler.io.geotiff.Reader`, `rio_tiler.experimental.rasterio.Reader`, `rio_tiler._warp.warp` (output size) and `ImageData.resize`. Raises `MaxArraySizeError` when the output array would exceed the limit
+* fix rotated/inverted affine transforms support
 
 ## [10.0.0b1](https://github.com/cogeotiff/rio-tiler/compare/10.0.0a1...10.0.0b1) (2026-12-02)
 

@@ -1578,6 +1578,54 @@ def test_group_reader_sel(geozarr_4d_store):
         # mean(time) = 5 and max(z) = 2
         assert img.array[:, 0, 0].tolist() == [107, 207]
 
+        # Per-variable selection
+        img = src.preview(
+            variables=[
+                {
+                    "name": "data:a",
+                    "sel": [
+                        {"dimension": "time", "values": TIMES[0]},
+                        {"dimension": "z", "values": 10},
+                    ],
+                },
+                {
+                    "name": "data:b",
+                    "sel": [
+                        {"dimension": "time", "values": TIMES[1]},
+                        {"dimension": "z", "values": 10},
+                    ],
+                },
+            ],
+        )
+        assert img.array.shape == (2, 100, 100)
+        assert img.dimensions == ["variables", "y", "x"]
+        assert img.band_names == ["variables1", "variables2"]
+        assert img.band_descriptions == ["data:a", "data:b"]
+        assert img.array[:, 0, 0].tolist() == [101, 211]
+
+        # Mixed
+        img = src.preview(
+            variables=[
+                {
+                    "name": "data:a",
+                    "sel": [
+                        {"dimension": "time", "values": TIMES[0]},
+                        {"dimension": "z", "values": 10},
+                    ],
+                },
+                "data:b",
+            ],
+            sel=[
+                {"dimension": "time", "values": TIMES[1]},
+                {"dimension": "z", "values": 10},
+            ],
+        )
+        assert img.array.shape == (2, 100, 100)
+        assert img.dimensions == ["variables", "y", "x"]
+        assert img.band_names == ["variables1", "variables2"]
+        assert img.band_descriptions == ["data:a", "data:b"]
+        assert img.array[:, 0, 0].tolist() == [101, 211]
+
 
 @pytest.mark.asyncio
 async def test_async_group_reader_sel(geozarr_4d_store):
@@ -1637,6 +1685,54 @@ async def test_async_group_reader_sel(geozarr_4d_store):
         )
         assert pt.dimensions == ["time"]
         assert pt.array.tolist() == [205]
+
+        # Per-variable selection
+        img = await src.preview(
+            variables=[
+                {
+                    "name": "data:a",
+                    "sel": [
+                        {"dimension": "time", "values": TIMES[0]},
+                        {"dimension": "z", "values": 10},
+                    ],
+                },
+                {
+                    "name": "data:b",
+                    "sel": [
+                        {"dimension": "time", "values": TIMES[1]},
+                        {"dimension": "z", "values": 10},
+                    ],
+                },
+            ],
+        )
+        assert img.array.shape == (2, 100, 100)
+        assert img.dimensions == ["variables", "y", "x"]
+        assert img.band_names == ["variables1", "variables2"]
+        assert img.band_descriptions == ["data:a", "data:b"]
+        assert img.array[:, 0, 0].tolist() == [101, 211]
+
+        # Mixed
+        img = await src.preview(
+            variables=[
+                {
+                    "name": "data:a",
+                    "sel": [
+                        {"dimension": "time", "values": TIMES[0]},
+                        {"dimension": "z", "values": 10},
+                    ],
+                },
+                "data:b",
+            ],
+            sel=[
+                {"dimension": "time", "values": TIMES[1]},
+                {"dimension": "z", "values": 10},
+            ],
+        )
+        assert img.array.shape == (2, 100, 100)
+        assert img.dimensions == ["variables", "y", "x"]
+        assert img.band_names == ["variables1", "variables2"]
+        assert img.band_descriptions == ["data:a", "data:b"]
+        assert img.array[:, 0, 0].tolist() == [101, 211]
 
 
 @pytest.fixture

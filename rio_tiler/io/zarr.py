@@ -1983,6 +1983,22 @@ def _get_zoom(
     return tms.zoom_for_res(resolution)
 
 
+class VariableWithOptions(TypedDict):
+    """Variable name with per-variable read options.
+
+    Attributes:
+        name (str): Variable name.
+        sel (list of Selector, optional): label based selection for non-spatial dimensions, applied to this variable only (e.g `[{"dimension": "time", "values": "2025-01-01"}]`).
+
+    """
+
+    name: str
+    sel: NotRequired[Sequence[Selector]]
+
+
+VariableType = str | VariableWithOptions
+
+
 class ArrayMetadata(TypedDict):
     """Array Metadata."""
 
@@ -2359,13 +2375,22 @@ class GroupMixin(SpatialMixin):
 
         return self.tms.maxzoom
 
-    def parse_variable(self, variable: str) -> tuple[str | None, str, Any | None]:
+    def parse_variable(
+        self, variable: VariableType
+    ) -> tuple[str | None, str, dict[str, Any]]:
         """Parse variable name into group, variable and options."""
-        group_name: str | None = None
-        if self._group_var_sep in variable:
-            group_name, variable = variable.split(self._group_var_sep)[0:2]
+        if isinstance(variable, str):
+            variable = {"name": variable}
 
-        return group_name, variable, None
+        var_name: str = variable["name"]
+        group_name: str | None = None
+        if self._group_var_sep in var_name:
+            group_name, var_name = var_name.split(self._group_var_sep)[0:2]
+
+        # NOTE: For now we only support the 'sel' option in variable notation
+        opts = {"sel": variable["sel"]} if "sel" in variable else {}
+
+        return group_name, var_name, opts
 
     def select_variable(
         self,
@@ -2379,7 +2404,7 @@ class GroupMixin(SpatialMixin):
         dst_crs: CRS | None = None,
         resampling_method: RIOResampling = "nearest",
     ) -> ArrayMetadata:
-        """Get DataArray from xarray Dataset."""
+        """Return Array metadata for the selected variable."""
         if max_size and (width or height):
             warnings.warn(
                 "'max_size' will be ignored with with 'height' and 'width' set.",
@@ -2461,19 +2486,19 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
         variables = cast_to_sequence(variables)
 
         async def _get_bounds(variable: str) -> BBox:
-            group_name, variable, _ = self.parse_variable(variable)
+            group_name, variable_name, _ = self.parse_variable(variable)
 
             group_metadata = await self.get_group_metadata(group_name)
-            array = group_metadata["arrays"].get(variable)
-            if not array:
+            arrays = group_metadata["arrays"].get(variable_name)
+            if not arrays:
                 raise ValueError(
-                    f"Variable '{variable}' not found in '{group_name}' group."
+                    f"Variable '{variable_name}' not found in '{group_name}' group."
                 )
 
             bounds_crs = group_metadata["crs"]
             bbox = group_metadata["bbox"]
             if not bounds_crs or not bbox:
-                array_metadata = self.select_variable(array)
+                array_metadata = self.select_variable(arrays)
                 bbox = array_bounds(
                     array_metadata["height"],
                     array_metadata["width"],
@@ -2501,16 +2526,17 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
         variables = cast_to_sequence(variables)
 
         async def _get_minzoom(variable: str) -> int:
-            group_name, variable, _ = self.parse_variable(variable)
+            group_name, variable_name, _ = self.parse_variable(variable)
+
             group_metadata = await self.get_group_metadata(group_name)
-            array = group_metadata["arrays"].get(variable)
-            if not array:
+            arrays = group_metadata["arrays"].get(variable_name)
+            if not arrays:
                 raise ValueError(
-                    f"Variable '{variable}' not found in '{group_name}' group."
+                    f"Variable '{variable_name}' not found in '{group_name}' group."
                 )
 
             # Assume the last array is the lowest resolution
-            array_metadata = array[-1]
+            array_metadata = arrays[-1]
             return _get_zoom(
                 tms=self.tms,
                 crs=array_metadata["crs"],
@@ -2535,16 +2561,17 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
         variables = cast_to_sequence(variables)
 
         async def _get_maxzoom(variable: str) -> int:
-            group_name, variable, _ = self.parse_variable(variable)
+            group_name, variable_name, _ = self.parse_variable(variable)
+
             group_metadata = await self.get_group_metadata(group_name)
-            array = group_metadata["arrays"].get(variable)
-            if not array:
+            arrays = group_metadata["arrays"].get(variable_name)
+            if not arrays:
                 raise ValueError(
-                    f"Variable '{variable}' not found in '{group_name}' group."
+                    f"Variable '{variable_name}' not found in '{group_name}' group."
                 )
 
             # Assume the first array is the highest resolution
-            array_metadata = array[0]
+            array_metadata = arrays[0]
             return _get_zoom(
                 tms=self.tms,
                 crs=array_metadata["crs"],
@@ -2941,9 +2968,8 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
     async def statistics(  # type: ignore[override]
         self,
         *,
-        variables: Sequence[str] | str,
+        variables: Sequence[VariableType] | VariableType,
         expression: str | None = None,
-        sel: Sequence[Selector] | None = None,
         reduce: list[tuple[str, Callable[..., numpy.ma.MaskedArray]]] | None = None,
         categorical: bool = False,
         categories: list[float] | None = None,
@@ -2956,17 +2982,16 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
         """Return bands statistics from a dataset.
 
         Args:
-            variables (list of str or str, optional): list of variables to return value for. Defaults to all variables.
+            variables (str, VariableWithOptions or a sequence of them): Variables to read, either as names or as `{"name": ..., "sel": [...]}` dicts for per-variable selection.
             expression (str, optional): rio-tiler expression (e.g. b1/b2+b3).
-            sel (list of Selector, optional): label based selection for non-spatial dimensions.
             reduce (list of tuple, optional): List of reduction operations to apply on the data. Each tuple should contain the name of the reduced dimension and a callable function. Defaults to None.
             categorical (bool): treat input data as categorical data. Defaults to False.
             categories (list of numbers, optional): list of categories to return value for.
             percentiles (list of numbers, optional): list of percentile values to calculate. Defaults to `[2, 98]`.
             hist_options (dict, optional): Options to forward to numpy.histogram function.
             max_size (int, optional): Limit the size of the longest dimension of the dataset read, respecting bounds X/Y aspect ratio. Defaults to 1024.
-            expression (str, optional): rio-tiler expression (e.g. b1/b2+b3).
-            kwargs (optional): Options to forward to `self.preview`.
+            nodata (int or float, optional): Overwrite dataset internal nodata value.
+            kwargs (optional): Additional options to forward to `self.preview`.
 
         Returns:
             dict[str, rio_tiler.models.BandStatistics]: bands statistics.
@@ -2975,7 +3000,6 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
         img = await self.preview(
             variables=variables,
             expression=expression,
-            sel=sel,
             reduce=reduce,
             max_size=max_size,
             nodata=nodata,
@@ -2995,9 +3019,8 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
         tile_y: int,
         tile_z: int,
         *,
-        variables: Sequence[str] | str,
+        variables: Sequence[VariableType] | VariableType,
         expression: str | None = None,
-        sel: Sequence[Selector] | None = None,
         reduce: list[tuple[str, Callable[..., numpy.ma.MaskedArray]]] | None = None,
         tilesize: int | None = None,
         nodata: NoData | None = None,
@@ -3011,14 +3034,14 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
             tile_x (int): Tile's horizontal index.
             tile_y (int): Tile's vertical index.
             tile_z (int): Tile's zoom level index.
-            variables (Sequence[str] | str): Variables to read from the dataset.
+            variables (str, VariableWithOptions or a sequence of them): Variables to read, either as names or as `{"name": ..., "sel": [...]}` dicts for per-variable selection.
             expression (str, optional): rio-tiler expression (e.g. b1/b2+b3).
-            sel (list of Selector, optional): label based selection for non-spatial dimensions.
             reduce (list of tuple, optional): List of reduction operations to apply on the data. Each tuple should contain the name of the reduced dimension and a callable function. Defaults to None.
             tilesize (int, optional): Size of the tile in pixels. Defaults to None.
             nodata (NoData, optional): Nodata value to use. Defaults to None.
             reproject_method (WarpResampling, optional): Resampling method to use for reprojection. Defaults to "nearest".
             resampling_method (RIOResampling, optional): Resampling method for array read. Defaults to `nearest`.
+            kwargs (optional): Additional options to forward to `self.part`.
 
         Returns:
             rio_tiler.models.ImageData: ImageData instance with data, mask and tile spatial info.
@@ -3040,7 +3063,6 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
             bbox,
             variables=variables,
             expression=expression,
-            sel=sel,
             reduce=reduce,
             dst_crs=self.tms.rasterio_crs,
             bounds_crs=self.tms.rasterio_crs,
@@ -3057,9 +3079,8 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
         self,
         bbox: BBox,
         *,
-        variables: Sequence[str] | str,
+        variables: Sequence[VariableType] | VariableType,
         expression: str | None = None,
-        sel: Sequence[Selector] | None = None,
         reduce: list[tuple[str, Callable[..., numpy.ma.MaskedArray]]] | None = None,
         dst_crs: CRS | None = None,
         bounds_crs: CRS = WGS84_CRS,
@@ -3075,9 +3096,8 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
 
         Args:
             bbox (tuple): Output bounds (left, bottom, right, top) in target crs.
-            variables (list of str or str): list of variables to return value for.
+            variables (str, VariableWithOptions or a sequence of them): Variables to read, either as names or as `{"name": ..., "sel": [...]}` dicts for per-variable selection.
             expression (str, optional): rio-tiler expression (e.g. b1/b2+b3).
-            sel (list of Selector, optional): label based selection for non-spatial dimensions, applied to all the variables (e.g `[{"dimension": "time", "values": "2025-01-01"}]`).
             reduce (list of tuple, optional): List of reduction operations to apply on the data. Each tuple should contain the name of the reduced dimension and a callable function. Defaults to None.
             dst_crs (rasterio.crs.CRS, optional): Target coordinate reference system. Defaults to bounds_crs.
             bounds_crs (rasterio.crs.CRS, optional): CRS of the input bounds. Defaults to WGS84.
@@ -3087,6 +3107,7 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
             nodata (int or float, optional): Overwrite dataset internal nodata value.
             reproject_method (str, optional): Resampling method for reprojection. Defaults to "nearest".
             resampling_method (RIOResampling, optional): Resampling method for array read. Defaults to `nearest`.
+            kwargs (optional): Additional options to forward to the underlying array reader.
 
         Returns:
             rio_tiler.models.ImageData: ImageData instance with data, mask and input spatial info.
@@ -3100,17 +3121,18 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
         if bounds_crs != dst_crs:
             bbox = transform_bounds(bounds_crs, dst_crs, *bbox, densify_pts=21)
 
-        async def _part(variable: str) -> ImageData:
-            group_name, variable, _ = self.parse_variable(variable)
+        async def _part(variable: VariableType) -> ImageData:
+            group_name, variable_name, method_opts = self.parse_variable(variable)
+
             group_metadata = await self.get_group_metadata(group_name)
-            array = group_metadata["arrays"].get(variable)
-            if not array:
+            arrays = group_metadata["arrays"].get(variable_name)
+            if not arrays:
                 raise ValueError(
-                    f"Variable '{variable}' not found in '{group_name}' group."
+                    f"Variable '{variable_name}' not found in '{group_name}' group."
                 )
 
             array_metadata = self.select_variable(
-                array,
+                arrays,
                 bounds=bbox,
                 max_size=max_size,
                 height=height,
@@ -3133,14 +3155,13 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
                     max_size=max_size,
                     height=height,
                     width=width,
-                    sel=sel,
                     nodata=nodata,
                     reproject_method=reproject_method,
                     resampling_method=resampling_method,
+                    **{**kwargs, **method_opts},
                 )
 
         img_stack = await asyncio.gather(*(_part(variable) for variable in variables))
-
         if len(img_stack) == 1:
             img = img_stack[0]
         else:
@@ -3151,10 +3172,14 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
             # defined by the `stack_on_dim` argument in `ImageData.create_from_list`
             # update the `variables` entry with the actual variable names
             # (band_descriptions is a list when stacking 2D data)
+            var_names = [
+                variable["name"] if isinstance(variable, dict) else variable
+                for variable in variables
+            ]
             if isinstance(img.band_descriptions, dict):
-                img.band_descriptions["variables"] = list(variables)
+                img.band_descriptions["variables"] = var_names
             else:
-                img.band_descriptions = list(variables)
+                img.band_descriptions = var_names
 
         reduce = reduce or []
         for dim, func in reduce:
@@ -3168,9 +3193,8 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
     async def preview(  # type: ignore[override]
         self,
         *,
-        variables: Sequence[str] | str,
+        variables: Sequence[VariableType] | VariableType,
         expression: str | None = None,
-        sel: Sequence[Selector] | None = None,
         reduce: list[tuple[str, Callable[..., numpy.ma.MaskedArray]]] | None = None,
         dst_crs: CRS | None = None,
         max_size: int | None = 1024,
@@ -3184,9 +3208,8 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
         """Read a preview of a Dataset.
 
         Args:
-            variables (list of str or str): list of variables to return value for.
+            variables (str, VariableWithOptions or a sequence of them): Variables to read, either as names or as `{"name": ..., "sel": [...]}` dicts for per-variable selection.
             expression (str, optional): rio-tiler expression (e.g. b1/b2+b3).
-            sel (list of Selector, optional): label based selection for non-spatial dimensions, applied to all the variables (e.g `[{"dimension": "time", "values": "2025-01-01"}]`).
             reduce (list of tuple, optional): List of reduction operations to apply on the data. Each tuple should contain the name of the reduced dimension and a callable function. Defaults to None.
             dst_crs (rasterio.crs.CRS, optional): Target coordinate reference system. Defaults to None (same as input).
             max_size (int, optional): Limit the size of the longest dimension.
@@ -3195,6 +3218,7 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
             nodata (int or float, optional): Overwrite dataset internal nodata value.
             reproject_method (str, optional): Resampling method for reprojection. Defaults to "nearest".
             resampling_method (RIOResampling, optional): Resampling method for array read. Defaults to `nearest`.
+            kwargs (optional): Additional options to forward to the underlying array reader.
 
         Returns:
             rio_tiler.models.ImageData: ImageData instance with data, mask and input spatial info.
@@ -3202,17 +3226,18 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
         """
         variables = cast_to_sequence(variables)
 
-        async def _preview(variable: str) -> ImageData:
-            group_name, variable, _ = self.parse_variable(variable)
+        async def _preview(variable: VariableType) -> ImageData:
+            group_name, variable_name, method_opts = self.parse_variable(variable)
+
             group_metadata = await self.get_group_metadata(group_name)
-            array = group_metadata["arrays"].get(variable)
-            if not array:
+            arrays = group_metadata["arrays"].get(variable_name)
+            if not arrays:
                 raise ValueError(
-                    f"Variable '{variable}' not found in '{group_name}' group."
+                    f"Variable '{variable_name}' not found in '{group_name}' group."
                 )
 
             array_metadata = self.select_variable(
-                array,
+                arrays,
                 max_size=max_size,
                 height=height,
                 width=width,
@@ -3232,15 +3257,13 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
                     height=height,
                     width=width,
                     dst_crs=dst_crs,
-                    sel=sel,
                     nodata=nodata,
                     resampling_method=resampling_method,
                     reproject_method=reproject_method,
-                    **kwargs,
+                    **{**kwargs, **method_opts},
                 )
 
         img_stack = await asyncio.gather(*(_preview(variable) for variable in variables))
-
         if len(img_stack) == 1:
             img = img_stack[0]
         else:
@@ -3251,10 +3274,14 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
             # defined by the `stack_on_dim` argument in `ImageData.create_from_list`
             # update the `variables` entry with the actual variable names
             # (band_descriptions is a list when stacking 2D data)
+            var_names = [
+                variable["name"] if isinstance(variable, dict) else variable
+                for variable in variables
+            ]
             if isinstance(img.band_descriptions, dict):
-                img.band_descriptions["variables"] = list(variables)
+                img.band_descriptions["variables"] = var_names
             else:
-                img.band_descriptions = list(variables)
+                img.band_descriptions = var_names
 
         reduce = reduce or []
         for dim, func in reduce:
@@ -3270,9 +3297,8 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
         lon: float,
         lat: float,
         *,
-        variables: Sequence[str] | str,
+        variables: Sequence[VariableType] | VariableType,
         expression: str | None = None,
-        sel: Sequence[Selector] | None = None,
         reduce: list[tuple[str, Callable[..., numpy.ma.MaskedArray]]] | None = None,
         coord_crs: CRS = WGS84_CRS,
         nodata: NoData | None = None,
@@ -3283,12 +3309,12 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
         Args:
             lon (float): Longitude.
             lat (float): Latitude.
-            variables (list of str or str): list of variables to return value for.
+            variables (str, VariableWithOptions or a sequence of them): Variables to read, either as names or as `{"name": ..., "sel": [...]}` dicts for per-variable selection.
             expression (str, optional): rio-tiler expression (e.g. b1/b2+b3).
-            sel (list of Selector, optional): label based selection for non-spatial dimensions, applied to all the variables (e.g `[{"dimension": "time", "values": "2025-01-01"}]`).
             reduce (list of tuple, optional): List of reduction operations to apply on the data. Each tuple should contain the name of the reduced dimension and a callable function. Defaults to None.
             coord_crs (rasterio.crs.CRS, optional): Coordinate Reference System of the input coords. Defaults to `epsg:4326`.
             nodata: (int or float, optional): Overwrite dataset internal nodata value. Defaults to `None`.
+            kwargs (optional): Additional options to forward to the underlying array reader.
 
         Returns:
             rio_tiler.models.PointData: PointData instance with data, mask and spatial info.
@@ -3296,16 +3322,17 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
         """
         variables = cast_to_sequence(variables)
 
-        async def _point(variable: str) -> PointData:
-            group_name, variable, _ = self.parse_variable(variable)
+        async def _point(variable: VariableType) -> PointData:
+            group_name, variable_name, method_opts = self.parse_variable(variable)
+
             group_metadata = await self.get_group_metadata(group_name)
-            array = group_metadata["arrays"].get(variable)
-            if not array:
+            arrays = group_metadata["arrays"].get(variable_name)
+            if not arrays:
                 raise ValueError(
-                    f"Variable '{variable}' not found in '{group_name}' group."
+                    f"Variable '{variable_name}' not found in '{group_name}' group."
                 )
 
-            array_metadata = self.select_variable(array)
+            array_metadata = self.select_variable(arrays)
             async with AsyncArrayReader(
                 input=cast(zarr.AsyncArray, array_metadata["array"]),
                 transform=array_metadata["transform"],
@@ -3318,12 +3345,11 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
                     lon,
                     lat,
                     coord_crs=coord_crs,
-                    sel=sel,
                     nodata=nodata,
+                    **{**kwargs, **method_opts},
                 )
 
         point_stack = await asyncio.gather(*(_point(variable) for variable in variables))
-
         if len(point_stack) == 1:
             pt = point_stack[0]
         else:
@@ -3334,10 +3360,14 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
             # defined by the `stack_on_dim` argument in `ImageData.create_from_list`
             # update the `variables` entry with the actual variable names
             # (band_descriptions is a list when stacking 2D data)
+            var_names = [
+                variable["name"] if isinstance(variable, dict) else variable
+                for variable in variables
+            ]
             if isinstance(pt.band_descriptions, dict):
-                pt.band_descriptions["variables"] = list(variables)
+                pt.band_descriptions["variables"] = var_names
             else:
-                pt.band_descriptions = list(variables)
+                pt.band_descriptions = var_names
 
         reduce = reduce or []
         for dim, func in reduce:
@@ -3352,9 +3382,8 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
         self,
         shape: dict,
         *,
-        variables: Sequence[str] | str,
+        variables: Sequence[VariableType] | VariableType,
         expression: str | None = None,
-        sel: Sequence[Selector] | None = None,
         reduce: list[tuple[str, Callable[..., numpy.ma.MaskedArray]]] | None = None,
         dst_crs: CRS | None = None,
         shape_crs: CRS = WGS84_CRS,
@@ -3370,9 +3399,8 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
 
         Args:
             shape (dict): Valid GeoJSON feature.
-            variables (list of str or str): list of variables to return value for.
+            variables (str, VariableWithOptions or a sequence of them): Variables to read, either as names or as `{"name": ..., "sel": [...]}` dicts for per-variable selection.
             expression (str, optional): rio-tiler expression (e.g. b1/b2+b3).
-            sel (list of Selector, optional): label based selection for non-spatial dimensions, applied to all the variables (e.g `[{"dimension": "time", "values": "2025-01-01"}]`).
             reduce (list of tuple, optional): List of reduction operations to apply on the data. Each tuple should contain the name of the reduced dimension and a callable function. Defaults to None.
             dst_crs (rasterio.crs.CRS, optional): Target coordinate reference system. Defaults to shape_crs.
             shape_crs (rasterio.crs.CRS, optional): Input geojson coordinate reference system. Defaults to `epsg:4326`.
@@ -3382,6 +3410,7 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
             nodata (int or float, optional): Overwrite dataset internal nodata value.
             reproject_method (str, optional): Resampling method for reprojection. Defaults to "nearest".
             resampling_method (RIOResampling, optional): Resampling method for array read. Defaults to `nearest`.
+            kwargs (optional): Additional options forwarded to `self.part`.
 
         Returns:
             rio_tiler.models.ImageData: ImageData instance with data, mask and input spatial info.
@@ -3401,7 +3430,6 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
             dst_crs=dst_crs,
             bounds_crs=shape_crs,
             expression=expression,
-            sel=sel,
             reduce=reduce,
             max_size=max_size,
             height=height,
@@ -3409,6 +3437,7 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
             nodata=nodata,
             reproject_method=reproject_method,
             resampling_method=resampling_method,
+            **kwargs,
         )
 
         if dst_crs != shape_crs:
@@ -3474,13 +3503,13 @@ class GroupReader(BaseReader, GroupMixin):
         variables = cast_to_sequence(variables)
 
         def _get_bounds(variable: str) -> BBox:
-            group_name, variable, _ = self.parse_variable(variable)
+            group_name, variable_name, _ = self.parse_variable(variable)
 
             group_metadata = self.get_group_metadata(group_name)
-            array = group_metadata["arrays"].get(variable)
+            array = group_metadata["arrays"].get(variable_name)
             if not array:
                 raise ValueError(
-                    f"Variable '{variable}' not found in '{group_name}' group."
+                    f"Variable '{variable_name}' not found in '{group_name}' group."
                 )
 
             bounds_crs = group_metadata["crs"]
@@ -3514,16 +3543,17 @@ class GroupReader(BaseReader, GroupMixin):
         variables = cast_to_sequence(variables)
 
         def _get_minzoom(variable: str) -> int:
-            group_name, variable, _ = self.parse_variable(variable)
+            group_name, variable_name, _ = self.parse_variable(variable)
+
             group_metadata = self.get_group_metadata(group_name)
-            array = group_metadata["arrays"].get(variable)
-            if not array:
+            arrays = group_metadata["arrays"].get(variable_name)
+            if not arrays:
                 raise ValueError(
-                    f"Variable '{variable}' not found in '{group_name}' group."
+                    f"Variable '{variable_name}' not found in '{group_name}' group."
                 )
 
             # Assume the last array is the lowest resolution
-            array_metadata = array[-1]
+            array_metadata = arrays[-1]
             return _get_zoom(
                 tms=self.tms,
                 crs=array_metadata["crs"],
@@ -3548,12 +3578,13 @@ class GroupReader(BaseReader, GroupMixin):
         variables = cast_to_sequence(variables)
 
         def _get_maxzoom(variable: str) -> int:
-            group_name, variable, _ = self.parse_variable(variable)
+            group_name, variable_name, _ = self.parse_variable(variable)
+
             group_metadata = self.get_group_metadata(group_name)
-            array = group_metadata["arrays"].get(variable)
+            array = group_metadata["arrays"].get(variable_name)
             if not array:
                 raise ValueError(
-                    f"Variable '{variable}' not found in '{group_name}' group."
+                    f"Variable '{variable_name}' not found in '{group_name}' group."
                 )
 
             # Assume the first array is the highest resolution
@@ -3947,9 +3978,8 @@ class GroupReader(BaseReader, GroupMixin):
     def statistics(  # type: ignore[override]
         self,
         *,
-        variables: Sequence[str] | str,
+        variables: Sequence[VariableType] | VariableType,
         expression: str | None = None,
-        sel: Sequence[Selector] | None = None,
         reduce: list[tuple[str, Callable[..., numpy.ma.MaskedArray]]] | None = None,
         categorical: bool = False,
         categories: list[float] | None = None,
@@ -3962,17 +3992,16 @@ class GroupReader(BaseReader, GroupMixin):
         """Return bands statistics from a dataset.
 
         Args:
-            variables (list of str or str, optional): list of variables to return value for. Defaults to all variables.
+            variables (str, VariableWithOptions or a sequence of them): Variables to read, either as names or as `{"name": ..., "sel": [...]}` dicts for per-variable selection.
             expression (str, optional): rio-tiler expression (e.g. b1/b2+b3).
-            sel (list of Selector, optional): label based selection for non-spatial dimensions.
             reduce (list of tuple, optional): List of reduction operations to apply on the data. Each tuple should contain the name of the reduced dimension and a callable function. Defaults to None.
             categorical (bool): treat input data as categorical data. Defaults to False.
             categories (list of numbers, optional): list of categories to return value for.
             percentiles (list of numbers, optional): list of percentile values to calculate. Defaults to `[2, 98]`.
             hist_options (dict, optional): Options to forward to numpy.histogram function.
             max_size (int, optional): Limit the size of the longest dimension of the dataset read, respecting bounds X/Y aspect ratio. Defaults to 1024.
-            expression (str, optional): rio-tiler expression (e.g. b1/b2+b3).
-            kwargs (optional): Options to forward to `self.preview`.
+            nodata (int or float, optional): Overwrite dataset internal nodata value.
+            kwargs (optional): Additional options to forward to `self.preview`.
 
         Returns:
             dict[str, rio_tiler.models.BandStatistics]: bands statistics.
@@ -3981,7 +4010,6 @@ class GroupReader(BaseReader, GroupMixin):
         img = self.preview(
             variables=variables,
             expression=expression,
-            sel=sel,
             reduce=reduce,
             max_size=max_size,
             nodata=nodata,
@@ -4001,9 +4029,8 @@ class GroupReader(BaseReader, GroupMixin):
         tile_y: int,
         tile_z: int,
         *,
-        variables: Sequence[str] | str,
+        variables: Sequence[VariableType] | VariableType,
         expression: str | None = None,
-        sel: Sequence[Selector] | None = None,
         reduce: list[tuple[str, Callable[..., numpy.ma.MaskedArray]]] | None = None,
         tilesize: int | None = None,
         nodata: NoData | None = None,
@@ -4017,14 +4044,14 @@ class GroupReader(BaseReader, GroupMixin):
             tile_x (int): Tile's horizontal index.
             tile_y (int): Tile's vertical index.
             tile_z (int): Tile's zoom level index.
-            variables (Sequence[str] | str): Variables to read from the dataset.
+            variables (str, VariableWithOptions or a sequence of them): Variables to read, either as names or as `{"name": ..., "sel": [...]}` dicts for per-variable selection.
             expression (str, optional): rio-tiler expression (e.g. b1/b2+b3).
-            sel (list of Selector, optional): label based selection for non-spatial dimensions.
             reduce (list of tuple, optional): List of reduction operations to apply on the data. Each tuple should contain the name of the reduced dimension and a callable function. Defaults to None.
             tilesize (int, optional): Size of the tile in pixels. Defaults to None.
             nodata (NoData, optional): Nodata value to use. Defaults to None.
             reproject_method (WarpResampling, optional): Resampling method to use for reprojection. Defaults to "nearest".
             resampling_method (RIOResampling, optional): Resampling method for array read. Defaults to `nearest`.
+            kwargs (optional): Additional options to forward to `self.part`.
 
         Returns:
             rio_tiler.models.ImageData: ImageData instance with data, mask and tile spatial info.
@@ -4046,7 +4073,6 @@ class GroupReader(BaseReader, GroupMixin):
             bbox,
             variables=variables,
             expression=expression,
-            sel=sel,
             reduce=reduce,
             dst_crs=self.tms.rasterio_crs,
             bounds_crs=self.tms.rasterio_crs,
@@ -4063,9 +4089,8 @@ class GroupReader(BaseReader, GroupMixin):
         self,
         bbox: BBox,
         *,
-        variables: Sequence[str] | str,
+        variables: Sequence[VariableType] | VariableType,
         expression: str | None = None,
-        sel: Sequence[Selector] | None = None,
         reduce: list[tuple[str, Callable[..., numpy.ma.MaskedArray]]] | None = None,
         dst_crs: CRS | None = None,
         bounds_crs: CRS = WGS84_CRS,
@@ -4081,9 +4106,8 @@ class GroupReader(BaseReader, GroupMixin):
 
         Args:
             bbox (tuple): Output bounds (left, bottom, right, top) in target crs.
-            variables (list of str or str): list of variables to return value for.
+            variables (str, VariableWithOptions or a sequence of them): Variables to read, either as names or as `{"name": ..., "sel": [...]}` dicts for per-variable selection.
             expression (str, optional): rio-tiler expression (e.g. b1/b2+b3).
-            sel (list of Selector, optional): label based selection for non-spatial dimensions, applied to all the variables (e.g `[{"dimension": "time", "values": "2025-01-01"}]`).
             reduce (list of tuple, optional): List of reduction operations to apply on the data. Each tuple should contain the name of the reduced dimension and a callable function. Defaults to None.
             dst_crs (rasterio.crs.CRS, optional): Target coordinate reference system. Defaults to bounds_crs.
             bounds_crs (rasterio.crs.CRS, optional): CRS of the input bounds. Defaults to WGS84.
@@ -4093,6 +4117,7 @@ class GroupReader(BaseReader, GroupMixin):
             nodata (int or float, optional): Overwrite dataset internal nodata value.
             reproject_method (str, optional): Resampling method for reprojection. Defaults to "nearest".
             resampling_method (RIOResampling, optional): Resampling method for array read. Defaults to `nearest`.
+            kwargs (optional): Additional options to forward to the underlying array reader.
 
         Returns:
             rio_tiler.models.ImageData: ImageData instance with data, mask and input spatial info.
@@ -4106,17 +4131,18 @@ class GroupReader(BaseReader, GroupMixin):
         if bounds_crs != dst_crs:
             bbox = transform_bounds(bounds_crs, dst_crs, *bbox, densify_pts=21)
 
-        def _part(variable: str) -> ImageData:
-            group_name, variable, _ = self.parse_variable(variable)
+        def _part(variable: VariableType) -> ImageData:
+            group_name, variable_name, method_opts = self.parse_variable(variable)
+
             group_metadata = self.get_group_metadata(group_name)
-            array = group_metadata["arrays"].get(variable)
-            if not array:
+            arrays = group_metadata["arrays"].get(variable_name)
+            if not arrays:
                 raise ValueError(
-                    f"Variable '{variable}' not found in '{group_name}' group."
+                    f"Variable '{variable_name}' not found in '{group_name}' group."
                 )
 
             array_metadata = self.select_variable(
-                array,
+                arrays,
                 bounds=bbox,
                 max_size=max_size,
                 height=height,
@@ -4139,14 +4165,13 @@ class GroupReader(BaseReader, GroupMixin):
                     max_size=max_size,
                     height=height,
                     width=width,
-                    sel=sel,
                     nodata=nodata,
                     reproject_method=reproject_method,
                     resampling_method=resampling_method,
+                    **{**kwargs, **method_opts},
                 )
 
         img_stack = [_part(variable) for variable in variables]
-
         if len(img_stack) == 1:
             img = img_stack[0]
         else:
@@ -4157,10 +4182,14 @@ class GroupReader(BaseReader, GroupMixin):
             # defined by the `stack_on_dim` argument in `ImageData.create_from_list`
             # update the `variables` entry with the actual variable names
             # (band_descriptions is a list when stacking 2D data)
+            var_names = [
+                variable["name"] if isinstance(variable, dict) else variable
+                for variable in variables
+            ]
             if isinstance(img.band_descriptions, dict):
-                img.band_descriptions["variables"] = list(variables)
+                img.band_descriptions["variables"] = var_names
             else:
-                img.band_descriptions = list(variables)
+                img.band_descriptions = var_names
 
         reduce = reduce or []
         for dim, func in reduce:
@@ -4174,9 +4203,8 @@ class GroupReader(BaseReader, GroupMixin):
     def preview(  # type: ignore[override]
         self,
         *,
-        variables: Sequence[str] | str,
+        variables: Sequence[VariableType] | VariableType,
         expression: str | None = None,
-        sel: Sequence[Selector] | None = None,
         reduce: list[tuple[str, Callable[..., numpy.ma.MaskedArray]]] | None = None,
         dst_crs: CRS | None = None,
         max_size: int | None = 1024,
@@ -4190,9 +4218,8 @@ class GroupReader(BaseReader, GroupMixin):
         """Read a preview of a Dataset.
 
         Args:
-            variables (list of str or str): list of variables to return value for.
+            variables (str, VariableWithOptions or a sequence of them): Variables to read, either as names or as `{"name": ..., "sel": [...]}` dicts for per-variable selection.
             expression (str, optional): rio-tiler expression (e.g. b1/b2+b3).
-            sel (list of Selector, optional): label based selection for non-spatial dimensions, applied to all the variables (e.g `[{"dimension": "time", "values": "2025-01-01"}]`).
             reduce (list of tuple, optional): List of reduction operations to apply on the data. Each tuple should contain the name of the reduced dimension and a callable function. Defaults to None.
             dst_crs (rasterio.crs.CRS, optional): Target coordinate reference system. Defaults to None (same as input).
             max_size (int, optional): Limit the size of the longest dimension.
@@ -4201,6 +4228,7 @@ class GroupReader(BaseReader, GroupMixin):
             nodata (int or float, optional): Overwrite dataset internal nodata value.
             reproject_method (str, optional): Resampling method for reprojection. Defaults to "nearest".
             resampling_method (RIOResampling, optional): Resampling method for array read. Defaults to `nearest`.
+            kwargs (optional): Additional options to forward to the underlying array reader.
 
         Returns:
             rio_tiler.models.ImageData: ImageData instance with data, mask and input spatial info.
@@ -4208,17 +4236,18 @@ class GroupReader(BaseReader, GroupMixin):
         """
         variables = cast_to_sequence(variables)
 
-        def _preview(variable: str) -> ImageData:
-            group_name, variable, _ = self.parse_variable(variable)
+        def _preview(variable: VariableType) -> ImageData:
+            group_name, variable_name, method_opts = self.parse_variable(variable)
+
             group_metadata = self.get_group_metadata(group_name)
-            array = group_metadata["arrays"].get(variable)
-            if not array:
+            arrays = group_metadata["arrays"].get(variable_name)
+            if not arrays:
                 raise ValueError(
-                    f"Variable '{variable}' not found in '{group_name}' group."
+                    f"Variable '{variable_name}' not found in '{group_name}' group."
                 )
 
             array_metadata = self.select_variable(
-                array,
+                arrays,
                 max_size=max_size,
                 height=height,
                 width=width,
@@ -4238,15 +4267,13 @@ class GroupReader(BaseReader, GroupMixin):
                     height=height,
                     width=width,
                     dst_crs=dst_crs,
-                    sel=sel,
                     nodata=nodata,
                     resampling_method=resampling_method,
                     reproject_method=reproject_method,
-                    **kwargs,
+                    **{**kwargs, **method_opts},
                 )
 
         img_stack = [_preview(variable) for variable in variables]
-
         if len(img_stack) == 1:
             img = img_stack[0]
         else:
@@ -4257,10 +4284,14 @@ class GroupReader(BaseReader, GroupMixin):
             # defined by the `stack_on_dim` argument in `ImageData.create_from_list`
             # update the `variables` entry with the actual variable names
             # (band_descriptions is a list when stacking 2D data)
+            var_names = [
+                variable["name"] if isinstance(variable, dict) else variable
+                for variable in variables
+            ]
             if isinstance(img.band_descriptions, dict):
-                img.band_descriptions["variables"] = list(variables)
+                img.band_descriptions["variables"] = var_names
             else:
-                img.band_descriptions = list(variables)
+                img.band_descriptions = var_names
 
         reduce = reduce or []
         for dim, func in reduce:
@@ -4276,9 +4307,8 @@ class GroupReader(BaseReader, GroupMixin):
         lon: float,
         lat: float,
         *,
-        variables: Sequence[str] | str,
+        variables: Sequence[VariableType] | VariableType,
         expression: str | None = None,
-        sel: Sequence[Selector] | None = None,
         reduce: list[tuple[str, Callable[..., numpy.ma.MaskedArray]]] | None = None,
         coord_crs: CRS = WGS84_CRS,
         nodata: NoData | None = None,
@@ -4289,12 +4319,12 @@ class GroupReader(BaseReader, GroupMixin):
         Args:
             lon (float): Longitude.
             lat (float): Latitude.
-            variables (list of str or str): list of variables to return value for.
+            variables (str, VariableWithOptions or a sequence of them): Variables to read, either as names or as `{"name": ..., "sel": [...]}` dicts for per-variable selection.
             expression (str, optional): rio-tiler expression (e.g. b1/b2+b3).
-            sel (list of Selector, optional): label based selection for non-spatial dimensions, applied to all the variables (e.g `[{"dimension": "time", "values": "2025-01-01"}]`).
             reduce (list of tuple, optional): List of reduction operations to apply on the data. Each tuple should contain the name of the reduced dimension and a callable function. Defaults to None.
             coord_crs (rasterio.crs.CRS, optional): Coordinate Reference System of the input coords. Defaults to `epsg:4326`.
             nodata: (int or float, optional): Overwrite dataset internal nodata value. Defaults to `None`.
+            kwargs (optional): Additional options to forward to the underlying array reader.
 
         Returns:
             rio_tiler.models.PointData: PointData instance with data, mask and spatial info.
@@ -4302,16 +4332,17 @@ class GroupReader(BaseReader, GroupMixin):
         """
         variables = cast_to_sequence(variables)
 
-        def _point(variable: str) -> PointData:
-            group_name, variable, _ = self.parse_variable(variable)
+        def _point(variable: VariableType) -> PointData:
+            group_name, variable_name, method_opts = self.parse_variable(variable)
+
             group_metadata = self.get_group_metadata(group_name)
-            array = group_metadata["arrays"].get(variable)
-            if not array:
+            arrays = group_metadata["arrays"].get(variable_name)
+            if not arrays:
                 raise ValueError(
-                    f"Variable '{variable}' not found in '{group_name}' group."
+                    f"Variable '{variable_name}' not found in '{group_name}' group."
                 )
 
-            array_metadata = self.select_variable(array)
+            array_metadata = self.select_variable(arrays)
             with ArrayReader(
                 input=cast(zarr.Array, array_metadata["array"]),
                 transform=array_metadata["transform"],
@@ -4324,12 +4355,11 @@ class GroupReader(BaseReader, GroupMixin):
                     lon,
                     lat,
                     coord_crs=coord_crs,
-                    sel=sel,
                     nodata=nodata,
+                    **{**kwargs, **method_opts},
                 )
 
         point_stack = [_point(variable) for variable in variables]
-
         if len(point_stack) == 1:
             pt = point_stack[0]
         else:
@@ -4340,10 +4370,14 @@ class GroupReader(BaseReader, GroupMixin):
             # defined by the `stack_on_dim` argument in `ImageData.create_from_list`
             # update the `variables` entry with the actual variable names
             # (band_descriptions is a list when stacking 2D data)
+            var_names = [
+                variable["name"] if isinstance(variable, dict) else variable
+                for variable in variables
+            ]
             if isinstance(pt.band_descriptions, dict):
-                pt.band_descriptions["variables"] = list(variables)
+                pt.band_descriptions["variables"] = var_names
             else:
-                pt.band_descriptions = list(variables)
+                pt.band_descriptions = var_names
 
         reduce = reduce or []
         for dim, func in reduce:
@@ -4358,9 +4392,8 @@ class GroupReader(BaseReader, GroupMixin):
         self,
         shape: dict,
         *,
-        variables: Sequence[str] | str,
+        variables: Sequence[VariableType] | VariableType,
         expression: str | None = None,
-        sel: Sequence[Selector] | None = None,
         reduce: list[tuple[str, Callable[..., numpy.ma.MaskedArray]]] | None = None,
         dst_crs: CRS | None = None,
         shape_crs: CRS = WGS84_CRS,
@@ -4376,9 +4409,8 @@ class GroupReader(BaseReader, GroupMixin):
 
         Args:
             shape (dict): Valid GeoJSON feature.
-            variables (list of str or str): list of variables to return value for.
+            variables (str, VariableWithOptions or a sequence of them): Variables to read, either as names or as `{"name": ..., "sel": [...]}` dicts for per-variable selection.
             expression (str, optional): rio-tiler expression (e.g. b1/b2+b3).
-            sel (list of Selector, optional): label based selection for non-spatial dimensions, applied to all the variables (e.g `[{"dimension": "time", "values": "2025-01-01"}]`).
             reduce (list of tuple, optional): List of reduction operations to apply on the data. Each tuple should contain the name of the reduced dimension and a callable function. Defaults to None.
             dst_crs (rasterio.crs.CRS, optional): Target coordinate reference system. Defaults to shape_crs.
             shape_crs (rasterio.crs.CRS, optional): Input geojson coordinate reference system. Defaults to `epsg:4326`.
@@ -4388,6 +4420,7 @@ class GroupReader(BaseReader, GroupMixin):
             nodata (int or float, optional): Overwrite dataset internal nodata value.
             reproject_method (str, optional): Resampling method for reprojection. Defaults to "nearest".
             resampling_method (RIOResampling, optional): Resampling method for array read. Defaults to `nearest`.
+            kwargs (optional): Additional options forwarded to `self.part`.
 
         Returns:
             rio_tiler.models.ImageData: ImageData instance with data, mask and input spatial info.
@@ -4407,7 +4440,6 @@ class GroupReader(BaseReader, GroupMixin):
             dst_crs=dst_crs,
             bounds_crs=shape_crs,
             expression=expression,
-            sel=sel,
             reduce=reduce,
             max_size=max_size,
             height=height,
