@@ -510,6 +510,39 @@ print(img.dimensions)
 
 The zarr Array readers' `tile` method now accepts a `resampling_method` option.
 
+### Per-variable `sel` in Zarr Group Readers
+
+The zarr Group readers' `variables` option accepts `{"name": str, "sel": [...]}` dicts (`VariableWithOptions`) to select different non-spatial values for each variable. A variable's `sel` replaces the method's `sel` for that variable only (see [Per-variable selection](../geozarr.md#per-variable-selection)):
+
+```python
+from rio_tiler.io.zarr import GroupReader
+
+with GroupReader(group) as src:
+    img = src.preview(
+        variables=[
+            {"name": "data:a", "sel": [{"dimension": "time", "values": "2025-01-01"}]},
+            "data:b",  # uses the method's `sel`
+        ],
+        sel=[{"dimension": "time", "values": "2025-02-01"}],
+    )
+    print(img.band_descriptions)
+    >> ['data:a', 'data:b']
+```
+
+### Coordinate Arrays in Zarr Readers
+
+The zarr readers support zarr-coords `type: "array"` coordinates: the values of a non-spatial dimension are read from a 1D array in the same store. They are used for `sel` and band descriptions like `inline`/`interval` coordinates. See [Coordinate arrays](../geozarr.md#coordinate-arrays).
+
+```python
+from rio_tiler.io.zarr import ArrayReader
+
+with ArrayReader(
+    array,  # dimensions: ["time", "lat", "lon"]
+    coordinates={"time": {"type": "array", "path": "../time"}},  # relative to `array`
+) as src:
+    img = src.tile(x, y, z, sel=[{"dimension": "time", "values": "2025-01-01"}])
+```
+
 ### Rotated Affine Transforms
 
 The `rio_tiler.io.geotiff`, `rio_tiler.io.zarr`, `rio_tiler.experimental.rasterio` readers and `GeoArrayReader` now support rotated affine transforms (e.g. 90° rotations no longer raise `ZeroDivisionError`).

@@ -1,7 +1,7 @@
 ---
 date:
   created: 2026-11-27
-  updated: 2026-12-04
+  updated: 2026-12-07
 authors:
   - vincentsarago
 categories:
@@ -117,7 +117,12 @@ Other changes:
 - Y/X don't need to be the last two axes anymore. Set them with `spatial_dims`, or let the
   reader read them from the `spatial` zarr-convention.
 - Band descriptions come from the coordinates (`coords:coordinates`).
+- Coordinates can be `inline`, `interval` or `array`: an `array` coordinate points to a 1D
+  array in the same store holding the values (e.g. a `time` array next to the data).
 - Group readers stack variables along a new `variables` dimension.
+- Group readers accept a different `sel` for each variable:
+  `variables=[{"name": "sst", "sel": [{"dimension": "time", "values": "2025-01-01"}]}, "chl"]`.
+  A variable without its own `sel` uses the method's `sel`.
 - `list_variables()` returns `selectable_dimensions` for each variable: the values you can pass
   to `sel`.
 - Group metadata is cached and shared by all readers. Concurrent calls share one request. You can
@@ -253,6 +258,9 @@ or missing.
 
 ## Post updates
 
+- **2026-12-07** (unreleased): added zarr-coords `array` coordinates and per-variable `sel` in
+  the zarr-python group readers. The `ArrayReader.coordinate_values` property added in
+  `10.0.0b1` was removed.
 - **2026-12-04** (unreleased): added the `ImageData.transform` attribute, read-only
   `ImageData`/`PointData` georeferencing, rotated transforms support and `window_from_bounds`.
 - **2026-12-02** (`10.0.0b1`): the post now covers every pre-release, not only `10.0.0a1`.

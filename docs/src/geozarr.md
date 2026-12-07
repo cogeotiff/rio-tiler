@@ -471,6 +471,38 @@ print(img.band_descriptions)
 >> {'variables': ['data:a', 'data:b'], 'time': [...], 'z': [...]}
 ```
 
+#### Per-variable selection
+
+The `variables` option also accepts `{"name": str, "sel": [...]}` dicts (`VariableWithOptions`) to apply a different `sel` to each variable (e.g to compare two time steps). A variable's `sel` **replaces** the method's `sel` for this variable (the selectors are not merged), while variables passed as `str` use the method's `sel`.
+
+```python
+img = await reader.preview(
+    variables=[
+        {
+            "name": "data:a",
+            "sel": [
+                {"dimension": "time", "values": "2025-01-01"},
+                {"dimension": "z", "values": 10},
+            ],
+        },
+        "data:b",  # uses the method's `sel`
+    ],
+    sel=[
+        {"dimension": "time", "values": "2025-02-01"},
+        {"dimension": "z", "values": 10},
+    ],
+)
+print(img.dimensions, img.array.shape)
+>> ['variables', 'y', 'x'] (2, 1024, 1024)
+
+print(img.band_names, img.band_descriptions)
+>> ['variables1', 'variables2'] ['data:a', 'data:b']
+```
+
+!!! note
+
+    The variables are stacked after selection, so they must still have the same non-spatial dimensions and shapes.
+
 #### Reduce non-spatial dimensions
 
 Group readers' methods (`tile`, `part`, `preview`, `point`, `feature` and `statistics`) accept a `reduce` option: a list of `(dimension, function)` tuples applied, in order, after the variables are stacked (and before `expression`). The function is called as `func(array, axis=axis)` (e.g `numpy.ma.mean`).
