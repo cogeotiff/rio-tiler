@@ -13,7 +13,6 @@ from affine import Affine
 from color_operations import parse_operations, scale_dtype, to_math_type
 from numpy.typing import NDArray
 from pydantic import BaseModel
-from rasterio import windows
 from rasterio.coords import BoundingBox
 from rasterio.crs import CRS
 from rasterio.dtypes import dtype_ranges
@@ -26,10 +25,11 @@ from rasterio.transform import array_bounds, from_bounds
 from rasterio.warp import calculate_default_transform, reproject, transform_geom
 
 from rio_tiler.colormap import apply_cmap
-from rio_tiler.constants import WGS84_CRS
+from rio_tiler.constants import MAX_ARRAY_SIZE, WGS84_CRS
 from rio_tiler.errors import (
     InvalidDatatypeWarning,
     InvalidPointDataError,
+    MaxArraySizeError,
 )
 from rio_tiler.expression import (
     apply_expression,
@@ -52,6 +52,7 @@ from rio_tiler.utils import (
     non_alpha_indexes,
     render,
     resize_array,
+    window_from_bounds,
 )
 
 
@@ -184,19 +185,24 @@ class PointData:
         nodata (NoData, optional): nodata value for the data.
         pixel_location (tuple, optional): Pixel location (row, column) within the original dataset.
 
+    Note: `coordinates`, `crs` and `pixel_location` are read-only after creation.
+    Create a new `PointData` to change them.
+
     """
 
     array: numpy.ma.MaskedArray = attr.ib(converter=to_masked)
     dimensions: list[str] = attr.ib(kw_only=True)
     band_names: list[str] | dict[str, list[str]] = attr.ib(kw_only=True)
     band_descriptions: list[str] | dict[str, list[str]] = attr.ib(kw_only=True)
-    coordinates: tuple[float, float] | None = attr.ib(default=None, kw_only=True)
-    crs: CRS | None = attr.ib(default=None, kw_only=True)
+    coordinates: tuple[float, float] | None = attr.ib(
+        default=None, kw_only=True, on_setattr=attr.setters.frozen
+    )
+    crs: CRS | None = attr.ib(default=None, kw_only=True, on_setattr=attr.setters.frozen)
     assets: list | None = attr.ib(default=None, kw_only=True)
     metadata: dict | None = attr.ib(factory=dict, kw_only=True)
     nodata: NoData | None = attr.ib(default=None, kw_only=True)
     pixel_location: tuple[float | int, float | int] | None = attr.ib(
-        default=None, kw_only=True
+        default=None, kw_only=True, on_setattr=attr.setters.frozen
     )
 
     @array.validator
@@ -525,6 +531,16 @@ def masked_and_3d(array: numpy.ndarray) -> numpy.ma.MaskedArray:
     return array
 
 
+def _check_spatial_shape(instance, attribute, value):
+    """attrs `on_setattr` hook: a new array must keep the spatial shape (height, width)."""
+    if value.shape[-2:] != instance.array.shape[-2:]:
+        raise ValueError(
+            f"Cannot replace array of spatial shape {instance.array.shape[-2:]} with an array of spatial shape {value.shape[-2:]}, create a new ImageData instead."
+        )
+
+    return value
+
+
 @attr.s
 class ImageData:
     """Image Data class.
@@ -536,6 +552,7 @@ class ImageData:
         band_descriptions (list or dict, optional): description of each band. Defaults to `["b1", "b2", "b3"]` for 3 bands image.
         bounds (BoundingBox, optional): bounding box of the data.
         crs (rasterio.crs.CRS, optional): Coordinates Reference System of the bounds.
+        transform (Affine, optional): Affine transform for the image.
         assets (list, optional): list of assets used to construct the data values.
         metadata (dict, optional): Additional metadata. Defaults to `{}`.
         nodata (NoData, optional): nodata value for the data.
@@ -545,16 +562,29 @@ class ImageData:
 
     Note: `mask` should be considered as `PER_BAND` so shape should be similar as the data
 
+    Note: `bounds`, `crs` and `transform` are read-only after creation, and `array` can only
+    be replaced by an array with the same spatial shape (height, width), so the georeferencing
+    always matches the data. Create a new `ImageData` to change them.
+
     """
 
-    array: numpy.ma.MaskedArray = attr.ib(converter=masked_and_3d)
+    array: numpy.ma.MaskedArray = attr.ib(
+        converter=masked_and_3d,
+        on_setattr=attr.setters.pipe(attr.setters.convert, _check_spatial_shape),
+    )
     dimensions: list[str] = attr.ib(kw_only=True)
     band_names: list[str] | dict[str, list[str]] = attr.ib(kw_only=True)
     band_descriptions: list[str] | dict[str, list[str]] = attr.ib(kw_only=True)
     bounds: BoundingBox | None = attr.ib(
-        default=None, converter=to_coordsbbox, kw_only=True
+        default=None,
+        converter=to_coordsbbox,
+        kw_only=True,
+        on_setattr=attr.setters.frozen,
     )
-    crs: CRS | None = attr.ib(default=None, kw_only=True)
+    crs: CRS | None = attr.ib(default=None, kw_only=True, on_setattr=attr.setters.frozen)
+    transform: Affine | None = attr.ib(
+        default=None, kw_only=True, on_setattr=attr.setters.frozen
+    )
     assets: list | None = attr.ib(default=None, kw_only=True)
     metadata: dict | None = attr.ib(factory=dict, kw_only=True)
     nodata: NoData | None = attr.ib(default=None, kw_only=True)
@@ -640,6 +670,16 @@ class ImageData:
             )
             assert len(self.dimensions) == 3, "Dimensions should match the array shape."
 
+        if self.transform is None:
+            # NOTE: `transform` is frozen, we need to bypass attrs `on_setattr`
+            object.__setattr__(
+                self,
+                "transform",
+                from_bounds(*self.bounds, self.width, self.height)
+                if self.bounds
+                else Affine.scale(self.width, -self.height),
+            )
+
     @property
     def is_nd(self) -> bool:
         """Return True if data has more than 3 dimensions (*leading, height, width)."""
@@ -724,6 +764,7 @@ class ImageData:
                         array,
                         crs=dataset.crs,
                         bounds=dataset.bounds,
+                        transform=dataset.transform,
                         band_names=[f"b{idx}" for idx in indexes],
                         band_descriptions=[
                             dataset.descriptions[ix - 1] or "" for idx in indexes
@@ -771,31 +812,36 @@ class ImageData:
 
         h, w = zip(*[(img.height, img.width) for img in data])
 
-        # Get cutline mask at highest resolution.
+        # Get cutline mask and transform at highest resolution.
         max_h, max_w = max(h), max(w)
-        cutline_mask = next(
-            img.cutline_mask for img in data if img.height == max_h and img.width == max_w
-        )
+        ref_img = next(img for img in data if img.height == max_h and img.width == max_w)
+        cutline_mask = ref_img.cutline_mask
+        transform = ref_img.transform
 
+        # NOTE: input ImageData are not modified, resized arrays are only used for the output
+        arrays = [img.array for img in data]
         if len(set(h)) > 1 or len(set(w)) > 1:
             warnings.warn(
                 "Cannot concatenate images with different sizes. Will resize using max width/height.",
                 UserWarning,
             )
-            for img in data:
+            for ix, img in enumerate(data):
                 if img.height == max_h and img.width == max_w:
                     continue
                 # N-D data are flattened to 3D for resizing
                 out_shape = (*img.array.shape[:-2], max_h, max_w)
-                arr = numpy.ma.MaskedArray(
+                arrays[ix] = numpy.ma.MaskedArray(
                     resize_array(img._as_3d(img.array.data), max_h, max_w).reshape(  # type: ignore [arg-type]
                         out_shape
                     ),
-                    mask=resize_array(img._as_3d(img.array.mask) * 1, max_h, max_w)  # type: ignore [arg-type]
+                    mask=resize_array(
+                        img._as_3d(img.array.mask).astype("uint8"),  # type: ignore [arg-type]
+                        max_h,
+                        max_w,
+                    )
                     .astype("bool")
                     .reshape(out_shape),
                 )
-                img.array = arr
 
         assets = list(
             dict.fromkeys(
@@ -816,7 +862,7 @@ class ImageData:
         if stack_on_dim and all(
             img.dimensions[0] == "b" and img.array.shape[:-2] == (1,) for img in data
         ):
-            arr = numpy.ma.concatenate([img.array for img in data])
+            arr = numpy.ma.concatenate(arrays)
             dimensions = [stack_on_dim, *data[0].dimensions[1:]]
             band_names = [f"{stack_on_dim}{ix + 1}" for ix in range(len(data))]
             band_descriptions = band_names.copy()
@@ -824,7 +870,7 @@ class ImageData:
 
         # 3D data (or higher) are stacked along the new dimension
         elif stack_on_dim:
-            arr = numpy.ma.stack([img.array for img in data])
+            arr = numpy.ma.stack(arrays)
             dimensions = [stack_on_dim, *data[0].dimensions]
 
             # 3D data have list band_names/band_descriptions for the first dimension
@@ -849,7 +895,7 @@ class ImageData:
 
         # If no stacking dimension is provided, concatenate along the existing dimensions
         else:
-            arr = numpy.ma.concatenate([img.array for img in data])
+            arr = numpy.ma.concatenate(arrays)
             dimensions = data[0].dimensions
 
             band_names = list(
@@ -885,6 +931,7 @@ class ImageData:
             assets=assets,
             crs=crs,
             bounds=bounds,
+            transform=transform,
             metadata=metadata,
             dataset_statistics=dataset_statistics,
             cutline_mask=cutline_mask,
@@ -912,15 +959,6 @@ class ImageData:
     def height(self) -> int:
         """Height of the data array."""
         return self.array.shape[-2]
-
-    @property
-    def transform(self) -> Affine:
-        """Returns the affine transform."""
-        return (
-            from_bounds(*self.bounds, self.width, self.height)
-            if self.bounds
-            else Affine.scale(self.width, -self.height)
-        )
 
     def rescale(
         self,
@@ -1002,6 +1040,7 @@ class ImageData:
             assets=self.assets,
             crs=self.crs,
             bounds=self.bounds,
+            transform=self.transform,
             metadata=self.metadata,
             # NOTE: make sure masked part from initial data are also masked in alpha band
             alpha_mask=numpy.where(~self._mask, invalid, alpha),
@@ -1056,6 +1095,7 @@ class ImageData:
             assets=self.assets,
             crs=self.crs,
             bounds=self.bounds,
+            transform=self.transform,
             band_descriptions=band_descriptions,
             metadata=self.metadata,
             dataset_statistics=stats,
@@ -1105,6 +1145,7 @@ class ImageData:
             assets=self.assets,
             crs=self.crs,
             bounds=self.bounds,
+            transform=self.transform,
             metadata=metadata,
             nodata=self.nodata,
             cutline_mask=self.cutline_mask,
@@ -1120,12 +1161,18 @@ class ImageData:
     ) -> "ImageData":
         """Resize data and mask."""
         leading = self.array.shape[:-2]
+        shape = (*leading, height, width)
+        if numpy.prod(shape) * self.array.dtype.itemsize > MAX_ARRAY_SIZE:
+            raise MaxArraySizeError(
+                f"Maximum array limit {MAX_ARRAY_SIZE} reached, trying to put Array of {shape} in memory."
+            )
+
         data = resize_array(
             self._as_3d(self.array.data), height, width, resampling_method
         ).reshape((*leading, height, width))
         mask = (
             resize_array(
-                self._as_3d(numpy.ma.getmaskarray(self.array).astype(int)),
+                self._as_3d(numpy.ma.getmaskarray(self.array).astype("uint8")),
                 height,
                 width,
                 resampling_method,
@@ -1142,6 +1189,8 @@ class ImageData:
             assets=self.assets,
             crs=self.crs,
             bounds=self.bounds,
+            transform=self.transform
+            @ Affine.scale(self.width / width, self.height / height),
             band_names=self.band_names,
             band_descriptions=self.band_descriptions,
             dimensions=self.dimensions,
@@ -1153,7 +1202,7 @@ class ImageData:
 
     def clip(self, bbox: BBox) -> "ImageData":
         """Clip data and mask to a bbox."""
-        row_slice, col_slice = windows.from_bounds(
+        row_slice, col_slice = window_from_bounds(
             *bbox, transform=self.transform
         ).toslices()
 
@@ -1166,6 +1215,8 @@ class ImageData:
             assets=self.assets,
             crs=self.crs,
             bounds=bbox,
+            transform=self.transform
+            @ Affine.translation(col_slice.start, row_slice.start),
             band_names=self.band_names,
             band_descriptions=self.band_descriptions,
             dimensions=self.dimensions,
@@ -1203,6 +1254,7 @@ class ImageData:
             self.array.copy(),
             crs=self.crs,
             bounds=self.bounds,
+            transform=self.transform,
             assets=self.assets,
             metadata=self.metadata,
             dataset_statistics=self.dataset_statistics,

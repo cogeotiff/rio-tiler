@@ -17,8 +17,13 @@ from rasterio.vrt import WarpedVRT
 from rasterio.warp import transform as transform_coords
 from rasterio.warp import transform_bounds
 
-from rio_tiler.constants import WGS84_CRS
-from rio_tiler.errors import InvalidBufferSize, PointOutsideBounds, TileOutsideBounds
+from rio_tiler.constants import MAX_ARRAY_SIZE, WGS84_CRS
+from rio_tiler.errors import (
+    InvalidBufferSize,
+    MaxArraySizeError,
+    PointOutsideBounds,
+    TileOutsideBounds,
+)
 from rio_tiler.models import ImageData, PointData
 from rio_tiler.types import BBox, Indexes, NoData, RIOResampling, WarpResampling
 from rio_tiler.utils import _requested_tile_aligned_with_internal_tile as is_aligned
@@ -184,6 +189,12 @@ def read(
             max_size=max_size,
         )
 
+        itemsize = numpy.dtype(out_dtype or dataset.dtypes[indexes[0] - 1]).itemsize
+        if len(indexes) * height * width * itemsize > MAX_ARRAY_SIZE:
+            raise MaxArraySizeError(
+                f"Maximum array limit {MAX_ARRAY_SIZE} reached, trying to put Array of {(len(indexes), height, width)} in memory."
+            )
+
         src_colorinterp = src_dst.colorinterp
         dst_colorinterp = dataset.colorinterp
 
@@ -322,10 +333,16 @@ def read(
             windows.bounds(window, dataset.transform) if window else dataset.bounds
         )
 
+        # Window transform scaled to the output shape (keeps rotation/shear terms)
+        out_transform = (
+            windows.transform(window, dataset.transform) if window else dataset.transform
+        ) * Affine.scale(max_width / width, max_height / height)
+
         return ImageData(
             data,
             bounds=out_bounds,
             crs=dataset.crs,
+            transform=out_transform,
             band_names=[f"b{idx}" for idx in indexes],
             band_descriptions=[
                 dataset.descriptions[ix - 1] or f"b{idx}" for idx in indexes
@@ -519,6 +536,7 @@ def part(
             img.array[:, padding:-padding, padding:-padding],
             bounds=bounds,
             crs=img.crs,
+            transform=img.transform * Affine.translation(padding, padding),
             band_names=img.band_names,
             band_descriptions=img.band_descriptions,
             dataset_statistics=img.dataset_statistics,

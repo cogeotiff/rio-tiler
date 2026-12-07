@@ -162,15 +162,18 @@ async def test_zarr_reader_async(zarr_store):
         assert info.model_dump()
         assert info.model_dump_json()
 
-        sel = reader._get_non_spatial_selection()
+        coords_values = await reader._get_coordinates()
+        sel = reader._get_non_spatial_selection(coords_values)
         assert sel["band"] == slice(None)
 
         sel = reader._get_non_spatial_selection(
-            sel=[{"dimension": "band", "values": [1]}]
+            coords_values, sel=[{"dimension": "band", "values": [1]}]
         )
         assert sel["band"] == numpy.array([1])
 
-        sel = reader._get_non_spatial_selection(sel=[{"dimension": "band", "values": 0}])
+        sel = reader._get_non_spatial_selection(
+            coords_values, sel=[{"dimension": "band", "values": 0}]
+        )
         assert sel["band"] == 0
 
 
@@ -2034,17 +2037,20 @@ async def test_reader_4d_async(zarr_store_4d):
     assert reader.dimensions == ["time", "z", "y", "x"]
     assert reader.non_spatial_dims == ["time", "z"]
 
-    selection = reader._get_non_spatial_selection()
+    coords_values = await reader._get_coordinates()
+    selection = reader._get_non_spatial_selection(coords_values)
     assert selection["time"] == slice(None)
     assert selection["z"] == slice(None)
 
     selection = reader._get_non_spatial_selection(
-        sel=[{"dimension": "time", "values": "2025-01-20", "method": "nearest"}]
+        coords_values,
+        sel=[{"dimension": "time", "values": "2025-01-20", "method": "nearest"}],
     )
     assert selection["time"] == 1
 
     selection = reader._get_non_spatial_selection(
-        sel=[{"dimension": "time", "values": ["2025-01-20"], "method": "nearest"}]
+        coords_values,
+        sel=[{"dimension": "time", "values": ["2025-01-20"], "method": "nearest"}],
     )
     assert selection["time"] == [1]
 
@@ -2266,17 +2272,20 @@ def test_reader_4d_sync(zarr_store_4d):
     assert reader.dimensions == ["time", "z", "y", "x"]
     assert reader.non_spatial_dims == ["time", "z"]
 
-    selection = reader._get_non_spatial_selection()
+    coords_values = reader._get_coordinates()
+    selection = reader._get_non_spatial_selection(coords_values)
     assert selection["time"] == slice(None)
     assert selection["z"] == slice(None)
 
     selection = reader._get_non_spatial_selection(
-        sel=[{"dimension": "time", "values": "2025-01-20", "method": "nearest"}]
+        coords_values,
+        sel=[{"dimension": "time", "values": "2025-01-20", "method": "nearest"}],
     )
     assert selection["time"] == 1
 
     selection = reader._get_non_spatial_selection(
-        sel=[{"dimension": "time", "values": ["2025-01-20"], "method": "nearest"}]
+        coords_values,
+        sel=[{"dimension": "time", "values": ["2025-01-20"], "method": "nearest"}],
     )
     assert selection["time"] == [1]
 
@@ -2484,3 +2493,150 @@ def test_reader_4d_sync(zarr_store_4d):
     with pytest.warns(UserWarning):
         img = reader.preview()
         assert img.band_descriptions["time"] == ["time1", "time2", "time3"]
+
+
+###############################################################################
+# zarr-coords `type: "array"` coordinates
+###############################################################################
+ARRAY_COORDS_KWARGS = {
+    "crs": CRS.from_epsg(32618),
+    "transform": Affine.translation(500000, 4000100) @ Affine.scale(1, -1),
+    "spatial_dims": ["y", "x"],
+}
+
+
+@pytest.fixture
+def zarr_array_coords_store() -> zarr.storage.MemoryStore:
+    """Create an in-memory zarr group with a data array and sibling coordinate arrays."""
+    store = zarr.storage.MemoryStore()
+    group = zarr.open_group(store, mode="w").create_group("sub")
+
+    time = group.create_array("time", shape=(3,), dtype="datetime64[ns]")
+    time[:] = numpy.array(
+        ["2025-01-01", "2025-02-01", "2025-03-01"], dtype="datetime64[ns]"
+    )
+
+    level = group.create_array("level", shape=(3,), dtype="float64")
+    level[:] = [10.0, 20.0, 30.0]
+
+    group.create_array("lat", shape=(100, 100), dtype="float64")
+
+    # value = time position
+    data = group.create_array(
+        "sst",
+        shape=(3, 100, 100),
+        chunks=(1, 50, 50),
+        dtype="float32",
+        dimension_names=["time", "y", "x"],
+    )
+    data[:] = numpy.arange(3)[:, None, None] * numpy.ones((3, 100, 100))
+
+    return store
+
+
+@pytest.mark.parametrize(
+    "path,labels",
+    [
+        # relative to the data array
+        ("../time", TIMES),
+        # relative to the store root (group level coordinates)
+        ("/sub/time", TIMES),
+        # numeric values
+        ("../level", [10.0, 20.0, 30.0]),
+    ],
+)
+def test_array_coordinates(zarr_array_coords_store, path, labels):
+    """Test `array` coordinates resolved from the store."""
+    reader = ArrayReader(
+        input=zarr.open_array(zarr_array_coords_store, path="sub/sst", mode="r"),
+        coordinates={"time": {"type": "array", "path": path}},
+        **ARRAY_COORDS_KWARGS,
+    )
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        info = reader.info(with_coordinates=True)
+        assert info.coordinates == {"time": labels}
+
+        img = reader.preview(
+            sel=[{"dimension": "time", "values": labels[1], "method": "nearest"}]
+        )
+        assert img.array[0, 0, 0] == 1
+        assert img.metadata == {"selected": {"time": [labels[1]]}}
+
+    # coordinate values are cached
+    assert reader._get_coordinates() is reader._get_coordinates()
+
+
+@pytest.mark.asyncio
+async def test_array_coordinates_async(zarr_array_coords_store):
+    """Test `array` coordinates resolved from the store (async)."""
+    arr = await zarr.api.asynchronous.open_array(
+        store=zarr_array_coords_store, path="sub/sst", mode="r"
+    )
+    reader = AsyncArrayReader(
+        input=arr,
+        coordinates={"time": {"type": "array", "path": "../time"}},
+        **ARRAY_COORDS_KWARGS,
+    )
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        info = await reader.info(with_coordinates=True)
+        assert info.coordinates == {"time": TIMES}
+
+        img = await reader.preview(
+            sel=[{"dimension": "time", "values": "2025-02-10", "method": "nearest"}]
+        )
+        assert img.array[0, 0, 0] == 1
+        assert img.metadata == {"selected": {"time": [TIMES[1]]}}
+
+    assert await reader._get_coordinates() is await reader._get_coordinates()
+
+
+@pytest.mark.parametrize(
+    "coordinates,match",
+    [
+        # path outside the store
+        ({"time": {"type": "array", "path": "/sub/../../time"}}, "Invalid 'time'"),
+        # not a 1D array
+        ({"time": {"type": "array", "path": "../lat"}}, "should be 1D"),
+    ],
+)
+def test_array_coordinates_invalid(zarr_array_coords_store, coordinates, match):
+    """Test invalid `array` coordinates fallback to positions."""
+    reader = ArrayReader(
+        input=zarr.open_array(zarr_array_coords_store, path="sub/sst", mode="r"),
+        coordinates=coordinates,
+        **ARRAY_COORDS_KWARGS,
+    )
+    with pytest.warns(UserWarning, match=match):
+        info = reader.info(with_coordinates=True)
+    assert info.coordinates == {"time": ["time1", "time2", "time3"]}
+
+
+def test_array_coordinates_skipped(zarr_array_coords_store):
+    """Test auxiliary (`indexed_by`) and spatial `array` coordinates are not fetched."""
+    reader = ArrayReader(
+        input=zarr.open_array(zarr_array_coords_store, path="sub/sst", mode="r"),
+        coordinates={
+            "time": {"type": "array", "path": "../time"},
+            # NOTE: paths don't exist, would raise if fetched
+            "lat": {"type": "array", "path": "../missing", "indexed_by": ["y", "x"]},
+            "y": {"type": "array", "path": "../missing"},
+        },
+        **ARRAY_COORDS_KWARGS,
+    )
+    assert reader._coordinate_arrays() == {"time": "sub/time"}
+    assert reader.info(with_coordinates=True).coordinates == {"time": TIMES}
+
+    # Auxiliary coordinate keyed by a non-spatial dimension name (e.g `time(sample)`)
+    reader = ArrayReader(
+        input=zarr.open_array(zarr_array_coords_store, path="sub/sst", mode="r"),
+        coordinates={
+            "time": {"type": "array", "path": "../missing", "indexed_by": ["sample"]},
+        },
+        **ARRAY_COORDS_KWARGS,
+    )
+    assert reader._coordinate_arrays() == {}
+    with pytest.warns(UserWarning, match="Unsupported coordinate type 'array'"):
+        info = reader.info(with_coordinates=True)
+    assert info.coordinates == {"time": ["time1", "time2", "time3"]}

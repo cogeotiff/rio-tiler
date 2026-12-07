@@ -3,6 +3,7 @@
 import warnings
 from io import BytesIO
 
+import attr
 import numpy
 import pytest
 import rasterio
@@ -14,6 +15,7 @@ from rio_tiler.errors import (
     InvalidDatatypeWarning,
     InvalidFormat,
     InvalidPointDataError,
+    MaxArraySizeError,
 )
 from rio_tiler.models import ImageData, PointData
 
@@ -294,12 +296,90 @@ def test_merge_with_diffsize():
     assert img.array.shape[0] == 2
     assert img.width == 256
     assert img.height == 256
+    # input images are not modified
+    assert img2.width == 128
+    assert img2.height == 128
+    assert img2.transform == ImageData(numpy.zeros((1, 128, 128))).transform
 
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         img1 = ImageData(numpy.zeros((1, 256, 256)))
         img2 = ImageData(numpy.zeros((1, 256, 256)))
         img = ImageData.create_from_list([img1, img2])
+
+
+def test_pointdata_locked_georeferencing():
+    """coordinates, crs and pixel_location are read-only."""
+    pt = PointData(
+        numpy.array([1, 2, 3]),
+        coordinates=(10.0, 20.0),
+        crs=CRS.from_epsg(4326),
+        pixel_location=(5, 6),
+    )
+
+    with pytest.raises(attr.exceptions.FrozenAttributeError):
+        pt.coordinates = (0.0, 0.0)
+
+    with pytest.raises(attr.exceptions.FrozenAttributeError):
+        pt.crs = CRS.from_epsg(3857)
+
+    with pytest.raises(attr.exceptions.FrozenAttributeError):
+        pt.pixel_location = (0, 0)
+
+    assert pt.coordinates == (10.0, 20.0)
+    assert pt.crs == CRS.from_epsg(4326)
+    assert pt.pixel_location == (5, 6)
+
+    # other attributes are still mutable
+    pt.array = numpy.ma.MaskedArray([4, 5])
+    pt.metadata = {"a": 1}
+    pt.band_descriptions = ["red", "green"]
+    assert pt.metadata == {"a": 1}
+
+
+def test_imagedata_locked_georeferencing():
+    """bounds, crs and transform are read-only, array keeps its spatial shape."""
+    img = ImageData(
+        numpy.zeros((1, 256, 256), dtype="uint8"),
+        bounds=(0, 0, 256, 256),
+        crs=CRS.from_epsg(3857),
+    )
+    transform = img.transform
+
+    with pytest.raises(attr.exceptions.FrozenAttributeError):
+        img.bounds = (0, 0, 10, 10)
+
+    with pytest.raises(attr.exceptions.FrozenAttributeError):
+        img.crs = CRS.from_epsg(4326)
+
+    with pytest.raises(attr.exceptions.FrozenAttributeError):
+        img.transform = transform
+
+    # different spatial shape
+    with pytest.raises(ValueError):
+        img.array = numpy.zeros((1, 128, 128), dtype="uint8")
+
+    assert img.array.shape == (1, 256, 256)
+    assert img.transform == transform
+
+    # same spatial shape (other band count/dtype) is allowed and goes through the converter
+    img.array = numpy.ones((3, 256, 256), dtype="float32")
+    assert isinstance(img.array, numpy.ma.MaskedArray)
+    assert img.array.shape == (3, 256, 256)
+
+    # 2D array are converted to 3D
+    img.array = numpy.ones((256, 256), dtype="float32")
+    assert img.array.shape == (1, 256, 256)
+
+    # in-place methods still work
+    img.rescale(in_range=((0, 1),))
+    assert img.array.dtype == "uint8"
+    assert img.transform == transform
+
+    # other attributes are still mutable
+    img.metadata = {"a": 1}
+    img.band_descriptions = ["red"]
+    assert img.metadata == {"a": 1}
 
 
 def test_apply_expression():
@@ -391,6 +471,18 @@ def test_resize():
     assert img.height == 1024
     assert img_r.mask.shape == (256, 256)
     assert img.mask.shape == (1024, 1024)
+
+
+def test_resize_max_array_size(monkeypatch):
+    """Should raise MaxArraySizeError when the resized array is too big."""
+    monkeypatch.setattr("rio_tiler.models.MAX_ARRAY_SIZE", 300_000)
+
+    img = ImageData(numpy.zeros((3, 256, 256), dtype="uint8"))
+    with pytest.raises(MaxArraySizeError):
+        img.resize(1024, 1024)
+
+    # Should not raise error when using a small output
+    assert img.resize(128, 128).array.shape == (3, 128, 128)
 
 
 def test_clip():

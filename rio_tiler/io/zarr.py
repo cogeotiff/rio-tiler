@@ -6,6 +6,7 @@ import asyncio
 import datetime
 import math
 import os
+import posixpath
 import warnings
 from collections.abc import Callable, Sequence
 from functools import cached_property
@@ -25,7 +26,6 @@ from rasterio.warp import calculate_default_transform
 from rasterio.warp import transform as transform_coords
 from rasterio.warp import transform_bounds, transform_geom
 from rasterio.windows import Window
-from rasterio.windows import from_bounds as window_from_bounds
 
 from rio_tiler._warp import get_overview_level, warp
 from rio_tiler.constants import MAX_ARRAY_SIZE, WEB_MERCATOR_TMS, WGS84_CRS
@@ -48,6 +48,7 @@ from rio_tiler.utils import (
     has_width_or_height,
     output_size,
     run_sync,
+    window_from_bounds,
 )
 
 try:
@@ -62,6 +63,7 @@ try:
         parse_datetime,
         parse_duration,
     )
+    from zarr.storage import StorePath
 except ImportError as e:  # pragma: nocover
     raise ImportError(
         "`rio_tiler.io.zarr` requires optional dependencies, "
@@ -169,6 +171,10 @@ def _get_slices(
 
 
 SelMethod = Literal["nearest", "pad", "ffill", "backfill", "bfill"]
+
+
+# Coordinate values (used for selection) and labels getter for each non-spatial dimension
+CoordinatesValues = dict[str, tuple[numpy.ndarray, Callable[[numpy.ndarray], list[Any]]]]
 
 
 class Selector(TypedDict):
@@ -433,6 +439,11 @@ class ArrayMixin(SpatialMixin):
     # Array bounds (calculated from shape + transform)
     bounds: BBox = attr.ib(init=False)
 
+    # Coordinate values and labels getter (cache for `_get_coordinates`)
+    _coordinates: CoordinatesValues | None = attr.ib(
+        init=False, default=None, eq=False, repr=False
+    )
+
     def __attrs_post_init__(self) -> None:  # noqa: C901
         """Post init: derive height, width, count from array shape."""
         if self.input.ndim < 2:
@@ -504,6 +515,41 @@ class ArrayMixin(SpatialMixin):
                 f"Incompatible coordinates {list(self.coordinates.keys())} and array dimensions {self.dimensions}"
             )
 
+    def _coordinate_arrays(self) -> dict[str, str]:
+        """Return the store paths of `array` coordinates for each non-spatial dimension.
+
+        Paths are resolved relative to the array (e.g `../time` from `sub/sst` -> `sub/time`).
+        Paths starting with `/` are resolved relative to the store root (the group readers
+        use them for coordinates declared at group level).
+        """
+        paths: dict[str, str] = {}
+        for dim, coords in (self.coordinates or {}).items():
+            # NOTE: only fetch coordinates used for selection (non-spatial dimensions).
+            # Auxiliary coordinates (`indexed_by`) are not supported (e.g `lat(y, x)`).
+            if (
+                coords.get("type") != "array"
+                or dim not in self.non_spatial_dims
+                or "indexed_by" in coords
+            ):
+                continue
+
+            path = coords["path"]
+            path = posixpath.normpath(
+                path.lstrip("/")
+                if path.startswith("/")
+                else posixpath.join(self.input.path, path)
+            )
+            if path == "." or path.split("/")[0] == "..":
+                warnings.warn(
+                    f"Invalid '{dim}' coordinates path '{coords['path']}' for array {self.input.name}.",
+                    UserWarning,
+                )
+                continue
+
+            paths[dim] = path
+
+        return paths
+
     @property
     def minzoom(self):
         """Return dataset minzoom.
@@ -522,23 +568,37 @@ class ArrayMixin(SpatialMixin):
         """Return the non-spatial dimensions (in array order)."""
         return [dim for dim in self.dimensions if dim not in self.spatial_dims]
 
-    @cached_property
-    def _coordinates(
-        self,
-    ) -> dict[str, tuple[numpy.ndarray, Callable[[numpy.ndarray], list[Any]]]]:
+    def _build_coordinates(self, arrays: dict[str, numpy.ndarray]) -> CoordinatesValues:
         """Return coordinate values and labels getter for each non-spatial dimension.
 
-        - values: derived from the `coordinates` (inline or interval), used for selection.
+        - values: derived from the `coordinates` (inline, interval or array), used for selection.
           Default to the array positions (`0, 1, ..., n - 1`) when not available.
         - labels getter: return the labels for an array of positions. Labels are the inline
-          values as defined in the coordinates, formatted interval values or
+          values as defined in the coordinates, formatted interval/array values or
           `{dim}{position + 1}` (e.g `time1`) when coordinates are not available.
+
+        Args:
+            arrays (dict): values fetched from the `array` coordinates (see `_coordinate_arrays`).
 
         NOTE: labels are created only for the requested positions (dimensions can be large).
         """
-        coordinates = self.coordinates or {}
+        coordinates = dict(self.coordinates or {})
+        for dim, array_values in arrays.items():
+            if array_values.ndim != 1:
+                warnings.warn(
+                    f"'{dim}' coordinates array should be 1D, got {array_values.ndim}D.",
+                    UserWarning,
+                )
+                continue
 
-        out: dict[str, tuple[numpy.ndarray, Callable[[numpy.ndarray], list[Any]]]] = {}
+            # NOTE: `array` coordinates are handled as `inline` coordinates
+            # (temporal values are converted to ISO 8601 strings, parsed back by `_get_coordinate_values`)
+            coordinates[dim] = {
+                "type": "inline",
+                "values": _format_coordinate_values(array_values),
+            }
+
+        out: CoordinatesValues = {}
         for dim in self.non_spatial_dims:
             size = self.input.shape[self.dimensions.index(dim)]
 
@@ -577,16 +637,14 @@ class ArrayMixin(SpatialMixin):
 
         return out
 
-    @property
-    def coordinate_values(self) -> dict[str, numpy.ndarray]:
-        """Return coordinate values (used for selection) for each non-spatial dimension."""
-        return {dim: values for dim, (values, _) in self._coordinates.items()}
-
     def _get_labels(
-        self, dim: str, idx: int | numpy.ndarray | slice | None = None
+        self,
+        coords_values: CoordinatesValues,
+        dim: str,
+        idx: int | numpy.ndarray | slice | None = None,
     ) -> list[Any]:
         """Return labels for a positional selection on a non-spatial dimension (all labels when `idx` is None)."""
-        values, get_labels = self._coordinates[dim]
+        values, get_labels = coords_values[dim]
         positions = numpy.arange(len(values))
         if idx is not None:
             positions = numpy.atleast_1d(positions[idx])
@@ -595,11 +653,13 @@ class ArrayMixin(SpatialMixin):
 
     def _get_non_spatial_selection(
         self,
+        coords_values: CoordinatesValues,
         sel: Sequence[Selector] | None = None,
     ) -> dict[str, int | numpy.ndarray | slice]:
         """Convert label based selection to positional selection for non-spatial dimensions.
 
         Args:
+            coords_values (dict): coordinate values and labels getter (see `_build_coordinates`).
             sel (list of Selector, optional): label based selection for non-spatial dimensions (e.g `[{"dimension": "time", "values": "2025-01-01", "method": "nearest"}, {"dimension": "z", "values": [10, 20]}]`).
 
         Returns:
@@ -620,7 +680,7 @@ class ArrayMixin(SpatialMixin):
             selectors[dim] = selector
 
         selection: dict[str, int | numpy.ndarray | slice] = {}
-        for dim, values in self.coordinate_values.items():
+        for dim, (values, _) in coords_values.items():
             idx: int | numpy.ndarray | slice = (
                 _sel_indexer(
                     values,
@@ -637,13 +697,14 @@ class ArrayMixin(SpatialMixin):
 
     def _get_read_selection(
         self,
+        coords_values: CoordinatesValues,
         *,
         y_slice: slice,
         x_slice: slice,
         sel: Sequence[Selector] | None = None,
     ) -> tuple[int | numpy.ndarray | slice, ...]:
         """Build the orthogonal selection for a read and check the output size."""
-        selection = self._get_non_spatial_selection(sel)
+        selection = self._get_non_spatial_selection(coords_values, sel)
         selection[self.spatial_dims[0]] = y_slice
         selection[self.spatial_dims[1]] = x_slice
         indexer = tuple(selection[dim] for dim in self.dimensions)
@@ -663,8 +724,11 @@ class ArrayMixin(SpatialMixin):
 
         return indexer
 
-    def _info(self, with_coordinates: bool = False) -> Info:
+    def _info(self, coords_values: CoordinatesValues | None = None) -> Info:
         """Return Dataset's info.
+
+        Args:
+            coords_values (dict, optional): add coordinate labels to the info.
 
         Returns:
             rio_tiler.models.Info: Dataset info.
@@ -696,9 +760,9 @@ class ArrayMixin(SpatialMixin):
             },
         }
 
-        if with_coordinates:
+        if coords_values is not None:
             meta["coordinates"] = {
-                dim: self._get_labels(dim) for dim in self._coordinates
+                dim: self._get_labels(coords_values, dim) for dim in coords_values
             }
 
         minv, maxv = attrs.get("valid_min"), attrs.get("valid_max")
@@ -764,6 +828,26 @@ class AsyncArrayReader(AsyncBaseReader, ArrayMixin):
     # Array bounds (calculated from shape + transform)
     bounds: BBox = attr.ib(init=False)
 
+    async def _get_coordinates(self) -> CoordinatesValues:
+        """Return (cached) coordinate values and labels getter for each non-spatial dimension."""
+        if self._coordinates is None:
+            paths = self._coordinate_arrays()
+            store = self.input.store_path.store
+            arrays = await asyncio.gather(
+                *(zarr.AsyncArray.open(StorePath(store, path)) for path in paths.values())
+            )
+            values = await asyncio.gather(
+                *(array.getitem(slice(None)) for array in arrays)
+            )
+            self._coordinates = self._build_coordinates(
+                {
+                    dim: numpy.asarray(dim_values)
+                    for dim, dim_values in zip(paths, values, strict=True)
+                }
+            )
+
+        return self._coordinates
+
     async def info(self, with_coordinates: bool = False) -> Info:
         """Return Dataset's info.
 
@@ -771,7 +855,8 @@ class AsyncArrayReader(AsyncBaseReader, ArrayMixin):
             rio_tiler.models.Info: Dataset info.
 
         """
-        return self._info(with_coordinates=with_coordinates)
+        coords = await self._get_coordinates() if with_coordinates else None
+        return self._info(coords_values=coords)
 
     async def statistics(
         self,
@@ -1074,6 +1159,9 @@ class AsyncArrayReader(AsyncBaseReader, ArrayMixin):
             raise PointOutsideBounds("Point is outside dataset bounds")
 
         y, x = rowcol(self.transform, lon, lat)
+        # NOTE: with a rotated transform, a point within the bounds can still be outside the array
+        if not (0 <= y < self.height and 0 <= x < self.width):
+            raise PointOutsideBounds("Point is outside dataset bounds")
 
         img = await self._read(
             y_slice=slice(y, y + 1),
@@ -1198,7 +1286,10 @@ class AsyncArrayReader(AsyncBaseReader, ArrayMixin):
         y_slice = y_slice or slice(None)
         x_slice = x_slice or slice(None)
 
-        selection = self._get_read_selection(y_slice=y_slice, x_slice=x_slice, sel=sel)
+        coords_values = await self._get_coordinates()
+        selection = self._get_read_selection(
+            coords_values, y_slice=y_slice, x_slice=x_slice, sel=sel
+        )
         data = numpy.asarray(await self.input.get_orthogonal_selection(selection))
 
         # Dimensions selected with a scalar (e.g `{"dimension": "time", "values": "2025-01-01"}`)
@@ -1244,7 +1335,7 @@ class AsyncArrayReader(AsyncBaseReader, ArrayMixin):
 
         img_meta = {
             "selected": {
-                d: self._get_labels(d, idx)
+                d: self._get_labels(coords_values, d, idx)
                 for d, idx in zip(self.dimensions, selection)
                 if d in self.non_spatial_dims
             },
@@ -1252,7 +1343,7 @@ class AsyncArrayReader(AsyncBaseReader, ArrayMixin):
 
         # labels for band_descriptions
         band_descriptions = {
-            d: list(map(str, self._get_labels(d, idx)))
+            d: list(map(str, self._get_labels(coords_values, d, idx)))
             for d, idx in zip(self.dimensions, selection)
             # when idx is a scalar, the dimension is dropped from the selection
             # thus we don't need to have the band_descriptions for the dim
@@ -1274,6 +1365,7 @@ class AsyncArrayReader(AsyncBaseReader, ArrayMixin):
             masked_data,
             bounds=read_bounds,
             crs=self.crs,
+            transform=read_transform,
             band_descriptions=band_descriptions,
             dimensions=dims,
             nodata=nodata,
@@ -1334,6 +1426,19 @@ class ArrayReader(BaseReader, ArrayMixin):
     # Array bounds (calculated from shape + transform)
     bounds: BBox = attr.ib(init=False)
 
+    def _get_coordinates(self) -> CoordinatesValues:
+        """Return (cached) coordinate values and labels getter for each non-spatial dimension."""
+        if self._coordinates is None:
+            store = self.input.store_path.store
+            self._coordinates = self._build_coordinates(
+                {
+                    dim: numpy.asarray(zarr.open_array(store, path=path, mode="r")[...])
+                    for dim, path in self._coordinate_arrays().items()
+                }
+            )
+
+        return self._coordinates
+
     def info(self, with_coordinates: bool = False) -> Info:
         """Return Dataset's info.
 
@@ -1341,7 +1446,8 @@ class ArrayReader(BaseReader, ArrayMixin):
             rio_tiler.models.Info: Dataset info.
 
         """
-        return self._info(with_coordinates=with_coordinates)
+        coords = self._get_coordinates() if with_coordinates else None
+        return self._info(coords_values=coords)
 
     def statistics(
         self,
@@ -1641,6 +1747,9 @@ class ArrayReader(BaseReader, ArrayMixin):
             raise PointOutsideBounds("Point is outside dataset bounds")
 
         y, x = rowcol(self.transform, lon, lat)
+        # NOTE: with a rotated transform, a point within the bounds can still be outside the array
+        if not (0 <= y < self.height and 0 <= x < self.width):
+            raise PointOutsideBounds("Point is outside dataset bounds")
 
         img = self._read(
             y_slice=slice(y, y + 1),
@@ -1763,7 +1872,10 @@ class ArrayReader(BaseReader, ArrayMixin):
         y_slice = y_slice or slice(None)
         x_slice = x_slice or slice(None)
 
-        selection = self._get_read_selection(y_slice=y_slice, x_slice=x_slice, sel=sel)
+        coords_values = self._get_coordinates()
+        selection = self._get_read_selection(
+            coords_values, y_slice=y_slice, x_slice=x_slice, sel=sel
+        )
         data = numpy.asarray(self.input.get_orthogonal_selection(selection))
 
         # Dimensions selected with a scalar (e.g `{"dimension": "time", "values": "2025-01-01"}`)
@@ -1809,7 +1921,7 @@ class ArrayReader(BaseReader, ArrayMixin):
 
         img_meta = {
             "selected": {
-                d: self._get_labels(d, idx)
+                d: self._get_labels(coords_values, d, idx)
                 for d, idx in zip(self.dimensions, selection)
                 if d in self.non_spatial_dims
             },
@@ -1817,7 +1929,7 @@ class ArrayReader(BaseReader, ArrayMixin):
 
         # labels for band_descriptions
         band_descriptions = {
-            d: list(map(str, self._get_labels(d, idx)))
+            d: list(map(str, self._get_labels(coords_values, d, idx)))
             for d, idx in zip(self.dimensions, selection)
             # when idx is a scalar, the dimension is dropped from the selection
             # thus we don't need to have the band_descriptions for the dim
@@ -1839,6 +1951,7 @@ class ArrayReader(BaseReader, ArrayMixin):
             masked_data,
             bounds=read_bounds,
             crs=self.crs,
+            transform=read_transform,
             band_descriptions=band_descriptions,
             dimensions=dims,
             nodata=nodata,
@@ -2071,8 +2184,13 @@ def get_multiscale_level(
     with `threshold = 1.2` for `nearest` and `1.0` for other resampling methods.
 
     """
+    # NOTE: pixel size along the X/Y axes, valid for rotated transforms
     resolutions = [
-        min(abs(ms["transform"][0]), abs(ms["transform"][4])) for ms in variable_metadata
+        min(
+            math.hypot(ms["transform"][0], ms["transform"][1]),
+            math.hypot(ms["transform"][3], ms["transform"][4]),
+        )
+        for ms in variable_metadata
     ]
 
     # Full resolution level and the other levels (overviews) sorted from finest to coarsest
@@ -2233,8 +2351,14 @@ class GroupMixin(SpatialMixin):
             w = self.width
             h = self.height
             if not self.width or not self.height:
-                w = round((self.bounds[2] - self.bounds[0]) / abs(self.transform.a))
-                h = round((self.bounds[3] - self.bounds[1]) / abs(self.transform.e))
+                w = round(
+                    (self.bounds[2] - self.bounds[0])
+                    / math.hypot(self.transform.a, self.transform.b)
+                )
+                h = round(
+                    (self.bounds[3] - self.bounds[1])
+                    / math.hypot(self.transform.d, self.transform.e)
+                )
 
             dst_affine = self.transform
             tms_crs = self.tms.rasterio_crs
@@ -2591,12 +2715,19 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
             group_crs = _get_proj_crs(attributes)
 
         if find_convention(conventions, SPATIAL_CONVENTION_UUID):
-            group_spatial_dims = attributes["spatial:dimensions"]
+            group_spatial_dims = attributes.get("spatial:dimensions")
             group_transform = _get_transform(attributes)
             group_bbox = attributes.get("spatial:bbox")
 
         if find_convention(conventions, COORDS_CONVENTION_UUID):
-            group_coordinates = attributes["coords:coordinates"]
+            # NOTE: `array` coordinates paths are relative to the group, make them
+            # absolute (relative to the store root) so the array readers can resolve them.
+            group_coordinates = {
+                dim: {**coords, "path": "/" + posixpath.join(g.path, coords["path"])}
+                if coords.get("type") == "array" and not coords["path"].startswith("/")
+                else coords
+                for dim, coords in attributes["coords:coordinates"].items()
+            }
 
         # 2. Arrays Metadata
         # 2.1 Multiscale group handling
@@ -3615,12 +3746,19 @@ class GroupReader(BaseReader, GroupMixin):
             group_crs = _get_proj_crs(attributes)
 
         if find_convention(conventions, SPATIAL_CONVENTION_UUID):
-            group_spatial_dims = attributes["spatial:dimensions"]
+            group_spatial_dims = attributes.get("spatial:dimensions")
             group_transform = _get_transform(attributes)
             group_bbox = attributes.get("spatial:bbox")
 
         if find_convention(conventions, COORDS_CONVENTION_UUID):
-            group_coordinates = attributes["coords:coordinates"]
+            # NOTE: `array` coordinates paths are relative to the group, make them
+            # absolute (relative to the store root) so the array readers can resolve them.
+            group_coordinates = {
+                dim: {**coords, "path": "/" + posixpath.join(g.path, coords["path"])}
+                if coords.get("type") == "array" and not coords["path"].startswith("/")
+                else coords
+                for dim, coords in attributes["coords:coordinates"].items()
+            }
 
         # 2. Arrays Metadata
         # 2.1 Multiscale group handling

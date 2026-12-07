@@ -17,12 +17,12 @@ from rasterio.transform import array_bounds
 from rasterio.warp import calculate_default_transform
 from rasterio.warp import transform as transform_coords
 from rasterio.warp import transform_bounds, transform_geom
-from rasterio.windows import from_bounds as window_from_bounds
 
 from rio_tiler._warp import get_downsampling_factor, get_overview_level, warp
-from rio_tiler.constants import WEB_MERCATOR_TMS, WGS84_CRS
+from rio_tiler.constants import MAX_ARRAY_SIZE, WEB_MERCATOR_TMS, WGS84_CRS
 from rio_tiler.errors import (
     ExpressionMixingWarning,
+    MaxArraySizeError,
     PointOutsideBounds,
     TileOutsideBounds,
 )
@@ -37,6 +37,7 @@ from rio_tiler.utils import (
     estimate_output,
     output_size,
     run_sync,
+    window_from_bounds,
 )
 
 try:
@@ -537,6 +538,9 @@ class Reader(AsyncBaseReader):
             raise PointOutsideBounds("Point is outside dataset bounds")
 
         row, col = self.input.index(lon, lat)
+        # NOTE: with a rotated transform, a point within the bounds can still be outside the array
+        if not (0 <= row < self.height and 0 <= col < self.width):
+            raise PointOutsideBounds("Point is outside dataset bounds")
         window = Window(row_off=row, col_off=col, width=1, height=1)
         img = await self._read(
             self.input, indexes=indexes, window=window, unscale=unscale
@@ -645,6 +649,17 @@ class Reader(AsyncBaseReader):
                     f"band index {invalid[0]} out of range (not in {tuple(range(1, count + 1))})"
                 )
 
+        # NOTE: async_geotiff reads all the bands of the window
+        shape = (
+            self.input.count,
+            window.height if window else dataset.height,
+            window.width if window else dataset.width,
+        )
+        if numpy.prod(shape) * numpy.dtype(self.input.dtype).itemsize > MAX_ARRAY_SIZE:
+            raise MaxArraySizeError(
+                f"Maximum array limit {MAX_ARRAY_SIZE} reached, trying to put Array of {shape} in memory."
+            )
+
         array = await dataset.read(window=window)
         data = array.as_masked()
 
@@ -698,6 +713,7 @@ class Reader(AsyncBaseReader):
             data,
             bounds=array_bounds(array.height, array.width, array.transform),
             crs=CRS.from_user_input(array.crs),
+            transform=array.transform,
             band_names=[f"b{ix}" for ix in indexes],
             band_descriptions=[f"b{ix}" for ix in indexes],
             dataset_statistics=dataset_statistics,

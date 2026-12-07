@@ -16,7 +16,6 @@ from rasterio.transform import array_bounds, rowcol
 from rasterio.warp import calculate_default_transform
 from rasterio.warp import transform as transform_coords
 from rasterio.warp import transform_bounds
-from rasterio.windows import from_bounds as window_from_bounds
 
 from rio_tiler._warp import warp
 from rio_tiler.constants import (
@@ -39,6 +38,7 @@ from rio_tiler.utils import (
     cast_to_sequence,
     estimate_output,
     output_size,
+    window_from_bounds,
 )
 
 try:
@@ -492,7 +492,7 @@ class GeoArrayReader(XarrayReader):
         )
 
         # 3. Build pixel window from bounds in dataset CRS
-        window = window_from_bounds(*dst_bounds, transform=self.transform)
+        window = window_from_bounds(*dst_bounds, transform=self.transform)  # type: ignore
 
         # 4. Validate window intersection
         row_off = math.floor(window.row_off)
@@ -502,7 +502,7 @@ class GeoArrayReader(XarrayReader):
 
         col_end = min(self.width, math.ceil(window.col_off + window.width))
         row_end = min(self.height, math.ceil(window.row_off + window.height))
-        if col_off >= col_end or row_off >= row_end:
+        if max(col_off, 0) >= col_end or max(row_off, 0) >= row_end:
             raise ValueError("Input BBOX and dataset bounds do not intersect")
 
         # 5. Clamp window to array bounds
@@ -665,6 +665,9 @@ class GeoArrayReader(XarrayReader):
             raise PointOutsideBounds("Point is outside dataset bounds")
 
         y, x = rowcol(self.transform, [lon], [lat])
+        # NOTE: with a rotated transform, a point within the bounds can still be outside the array
+        if not (0 <= y[0] < self.height and 0 <= x[0] < self.width):
+            raise PointOutsideBounds("Point is outside dataset bounds")
 
         da, band_descriptions = self._sel_indexes(indexes)
         arr: numpy.ma.MaskedArray
@@ -771,10 +774,11 @@ class GeoArrayReader(XarrayReader):
 
         return ImageData(
             arr,
+            crs=self.crs,
             bounds=read_bounds,
+            transform=read_transform,
             band_names=[f"b{idx}" for idx in indexes],
             band_descriptions=band_descriptions,
-            crs=self.crs,
             dataset_statistics=stats,
             nodata=nodata,
         )
