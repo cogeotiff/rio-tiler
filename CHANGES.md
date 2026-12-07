@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## [10.0.0b3](https://github.com/cogeotiff/rio-tiler/compare/10.0.0b2...10.0.0b3) (2026-12-07)
+
+* fix: correct usage of Affine transformations in `rio_tiler.reader` (use `@` instead of `*` for matrix multiplication)
+
 ## [10.0.0b2](https://github.com/cogeotiff/rio-tiler/compare/10.0.0b1...10.0.0b2) (2026-12-07)
 
 * **breaking** remove `ArrayReader.coordinate_values`/`AsyncArrayReader.coordinate_values` properties
