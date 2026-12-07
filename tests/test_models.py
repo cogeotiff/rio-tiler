@@ -15,6 +15,7 @@ from rio_tiler.errors import (
     InvalidDatatypeWarning,
     InvalidFormat,
     InvalidPointDataError,
+    MaxArraySizeError,
 )
 from rio_tiler.models import ImageData, PointData
 
@@ -470,6 +471,18 @@ def test_resize():
     assert img.height == 1024
     assert img_r.mask.shape == (256, 256)
     assert img.mask.shape == (1024, 1024)
+
+
+def test_resize_max_array_size(monkeypatch):
+    """Should raise MaxArraySizeError when the resized array is too big."""
+    monkeypatch.setattr("rio_tiler.models.MAX_ARRAY_SIZE", 300_000)
+
+    img = ImageData(numpy.zeros((3, 256, 256), dtype="uint8"))
+    with pytest.raises(MaxArraySizeError):
+        img.resize(1024, 1024)
+
+    # Should not raise error when using a small output
+    assert img.resize(128, 128).array.shape == (3, 128, 128)
 
 
 def test_clip():

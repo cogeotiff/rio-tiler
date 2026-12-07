@@ -32,10 +32,11 @@ from rasterio.windows import Window
 from rasterio.windows import bounds as window_bounds
 
 from rio_tiler._warp import get_downsampling_factor, get_overview_level, warp
-from rio_tiler.constants import WGS84_CRS
+from rio_tiler.constants import MAX_ARRAY_SIZE, WGS84_CRS
 from rio_tiler.errors import (
     ExpressionMixingWarning,
     InvalidBufferSize,
+    MaxArraySizeError,
     PointOutsideBounds,
     TileOutsideBounds,
 )
@@ -698,6 +699,12 @@ class Reader(RasterioReader):
             )
 
         height, width = out_shape
+
+        itemsize = numpy.dtype(out_dtype or self.dataset.dtypes[indexes[0] - 1]).itemsize
+        if len(indexes) * height * width * itemsize > MAX_ARRAY_SIZE:
+            raise MaxArraySizeError(
+                f"Maximum array limit {MAX_ARRAY_SIZE} reached, trying to put Array of {(len(indexes), height, width)} in memory."
+            )
 
         alpha_mask: numpy.ndarray | None = None
         if ColorInterp.alpha in self.dataset.colorinterp and nodata is None:

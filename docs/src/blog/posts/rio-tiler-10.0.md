@@ -1,7 +1,7 @@
 ---
 date:
   created: 2026-11-27
-  updated: 2026-12-02
+  updated: 2026-12-04
 authors:
   - vincentsarago
 categories:
@@ -51,6 +51,9 @@ The changes that affect most users:
 - Python **>=3.12**, `rasterio>=1.5.1` and `affine>=3.0` are now required. Use `@` instead of
   `*` to multiply `Affine` matrices.
 - `ImageData` and `PointData` no longer have `scales`, `offsets` and `count` attributes.
+- `ImageData.bounds`, `crs` and `transform` (and `PointData.coordinates`, `crs` and
+  `pixel_location`) are read-only. `ImageData.array` can only be replaced by an array with the
+  same height and width. Create a new object to change them.
 - Mosaic readers no longer copy the first asset's `band_names` and `band_descriptions` to the
   output. The descriptions are in `metadata["band_descriptions"]`.
 - The zarr-python readers replace `indexes` with `sel`, and `band_names` with `coordinates`.
@@ -61,7 +64,7 @@ The changes that affect most users:
   which raises a `TypeError`. Use `assets=[{"name": "asset", "indexes": [1, 2]}]` instead.
 - All readers raise `IndexError` for out-of-range band indexes.
 
-If you only use `rio_tiler.io.Reader` or `STACReader` with COGs, the first three points and the
+If you only use `rio_tiler.io.Reader` or `STACReader` with COGs, the first four points and the
 `asset_indexes` change are probably all you need to check.
 
 The full list is in the [release notes](../../release-notes.md).
@@ -175,6 +178,17 @@ then warp them in memory. In 10.0:
 
 Tiles from these readers are now much closer to tiles from `rio_tiler.io.Reader`.
 
+### `ImageData` keeps the dataset transform
+
+`ImageData.transform` is now an attribute, not a property computed from `bounds`. All readers
+and `ImageData` methods pass the dataset's affine transform through, so rotated and sheared
+datasets keep their georeferencing
+([#993](https://github.com/cogeotiff/rio-tiler/issues/993)).
+
+The async-geotiff, zarr-python and `GeoArrayReader` readers (and the experimental rasterio
+reader below) now support rotated transforms. The new `rio_tiler.utils.window_from_bounds` is a
+rotation-aware alternative to `rasterio.windows.from_bounds`.
+
 ### A rasterio reader without `WarpedVRT` (experimental)
 
 `rio_tiler.experimental.rasterio.Reader` is a variant of `rio_tiler.io.Reader` that reads
@@ -212,6 +226,11 @@ with `rio_tiler.io.Reader`.
   CRS is geographic.
 - `XarrayReader` handles integer arrays without nodata correctly: valid `255` values are no
   longer masked.
+- `XarrayReader` returns the right transform for datasets with increasing Y coordinates.
+- Rotated datasets: `part()`/`tile()` no longer raise `ZeroDivisionError` for 90° rotations, and
+  `point()` raises `PointOutsideBounds` for a point inside the bounds but outside the array.
+- zarr-python group readers can read a group that declares the `spatial` convention without
+  `spatial:dimensions`.
 
 ---
 
@@ -234,6 +253,8 @@ or missing.
 
 ## Post updates
 
+- **2026-12-04** (unreleased): added the `ImageData.transform` attribute, read-only
+  `ImageData`/`PointData` georeferencing, rotated transforms support and `window_from_bounds`.
 - **2026-12-02** (`10.0.0b1`): the post now covers every pre-release, not only `10.0.0a1`.
   Added the removed deprecated APIs (`MultiBandReader`, `ZarrReader`, `lastbandhight`,
   `chunk_size`), the `asset_indexes` change, `IndexError` for out-of-range band indexes, and

@@ -25,10 +25,11 @@ from rasterio.transform import array_bounds, from_bounds
 from rasterio.warp import calculate_default_transform, reproject, transform_geom
 
 from rio_tiler.colormap import apply_cmap
-from rio_tiler.constants import WGS84_CRS
+from rio_tiler.constants import MAX_ARRAY_SIZE, WGS84_CRS
 from rio_tiler.errors import (
     InvalidDatatypeWarning,
     InvalidPointDataError,
+    MaxArraySizeError,
 )
 from rio_tiler.expression import (
     apply_expression,
@@ -833,7 +834,11 @@ class ImageData:
                     resize_array(img._as_3d(img.array.data), max_h, max_w).reshape(  # type: ignore [arg-type]
                         out_shape
                     ),
-                    mask=resize_array(img._as_3d(img.array.mask) * 1, max_h, max_w)  # type: ignore [arg-type]
+                    mask=resize_array(
+                        img._as_3d(img.array.mask).astype("uint8"),  # type: ignore [arg-type]
+                        max_h,
+                        max_w,
+                    )
                     .astype("bool")
                     .reshape(out_shape),
                 )
@@ -1156,12 +1161,18 @@ class ImageData:
     ) -> "ImageData":
         """Resize data and mask."""
         leading = self.array.shape[:-2]
+        shape = (*leading, height, width)
+        if numpy.prod(shape) * self.array.dtype.itemsize > MAX_ARRAY_SIZE:
+            raise MaxArraySizeError(
+                f"Maximum array limit {MAX_ARRAY_SIZE} reached, trying to put Array of {shape} in memory."
+            )
+
         data = resize_array(
             self._as_3d(self.array.data), height, width, resampling_method
         ).reshape((*leading, height, width))
         mask = (
             resize_array(
-                self._as_3d(numpy.ma.getmaskarray(self.array).astype(int)),
+                self._as_3d(numpy.ma.getmaskarray(self.array).astype("uint8")),
                 height,
                 width,
                 resampling_method,
