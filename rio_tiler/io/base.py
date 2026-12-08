@@ -234,6 +234,14 @@ class BaseReader(SpatialMixin, metaclass=abc.ABCMeta):
         """Support using with Context Managers."""
         pass
 
+    def get_minzoom(self, *args, **kwargs) -> int:
+        """Return the minimum zoom level of the dataset."""
+        return self._minzoom
+
+    def get_maxzoom(self, *args, **kwargs) -> int:
+        """Return the maximum zoom level of the dataset."""
+        return self._maxzoom
+
     @abc.abstractmethod
     def info(self) -> Info:
         """Return Dataset's info.
@@ -334,6 +342,14 @@ class AsyncBaseReader(SpatialMixin, metaclass=abc.ABCMeta):
     async def __aexit__(self, exc_type, exc_value, traceback):
         """Support using with Context Managers."""
         pass
+
+    async def get_minzoom(self, *args, **kwargs) -> int:
+        """Return the minimum zoom level of the dataset."""
+        return self._minzoom
+
+    async def get_maxzoom(self, *args, **kwargs) -> int:
+        """Return the maximum zoom level of the dataset."""
+        return self._maxzoom
 
     @abc.abstractmethod
     async def info(self) -> Info:
@@ -459,6 +475,58 @@ class MultiBaseReader(SpatialMixin, metaclass=abc.ABCMeta):
     def __exit__(self, exc_type, exc_value, traceback):
         """Support using with Context Managers."""
         pass
+
+    def get_minzoom(
+        self,
+        *,
+        assets: Sequence[AssetType] | AssetType | None = None,
+        **kwargs: Any,
+    ) -> int:
+        """Return the minimum zoom level of the dataset."""
+        if not assets:
+            return self.minzoom if self.minzoom is not None else self._minzoom
+
+        assets = cast_to_sequence(assets)
+
+        @inherit_rasterio_env
+        def _reader(asset: AssetType, *args: Any, **kwargs: Any) -> int:
+            asset_info = self._get_asset_info(asset)
+            reader = self._get_reader(asset_info)
+            reader_options = {**self.reader_options, **asset_info["reader_options"]}
+            method_options = {**asset_info["method_options"], **kwargs}
+
+            with self.ctx(**asset_info.get("env", {})):
+                with reader(asset_info["url"], tms=self.tms, **reader_options) as src:
+                    return src.get_minzoom(**method_options)
+
+        infos = tasks.multi_values_list(assets, _reader)
+        return min([zoom for _, zoom in infos])
+
+    def get_maxzoom(
+        self,
+        *,
+        assets: Sequence[AssetType] | AssetType | None = None,
+        **kwargs: Any,
+    ) -> int:
+        """Return the maximum zoom level of the dataset."""
+        if not assets:
+            return self.maxzoom if self.maxzoom is not None else self._maxzoom
+
+        assets = cast_to_sequence(assets)
+
+        @inherit_rasterio_env
+        def _reader(asset: AssetType, *args: Any, **kwargs: Any) -> int:
+            asset_info = self._get_asset_info(asset)
+            reader = self._get_reader(asset_info)
+            reader_options = {**self.reader_options, **asset_info["reader_options"]}
+            method_options = {**asset_info["method_options"], **kwargs}
+
+            with self.ctx(**asset_info.get("env", {})):
+                with reader(asset_info["url"], tms=self.tms, **reader_options) as src:
+                    return src.get_maxzoom(**method_options)
+
+        infos = tasks.multi_values_list(assets, _reader)
+        return max([zoom for _, zoom in infos])
 
     @abc.abstractmethod
     def _get_asset_info(self, asset: AssetType) -> AssetInfo:
@@ -1036,6 +1104,56 @@ class AsyncMultiBaseReader(SpatialMixin, metaclass=abc.ABCMeta):
     async def __aexit__(self, exc_type, exc_value, traceback):
         """Support using with Context Managers."""
         pass
+
+    async def get_minzoom(
+        self,
+        *,
+        assets: Sequence[AssetType] | AssetType | None = None,
+        **kwargs: Any,
+    ) -> int:
+        """Return the minimum zoom level of the dataset."""
+        if not assets:
+            return self.minzoom if self.minzoom is not None else self._minzoom
+
+        assets = cast_to_sequence(assets)
+
+        async def _reader(asset: AssetType, **kwargs: Any) -> int:
+            asset_info = self._get_asset_info(asset)
+            reader = self._get_reader(asset_info)
+            reader_options = {**self.reader_options, **asset_info["reader_options"]}
+            method_options = {**asset_info["method_options"], **kwargs}
+
+            async with reader(asset_info["url"], tms=self.tms, **reader_options) as src:
+                return await src.get_minzoom(**method_options)
+
+        infos = await tasks.async_multi_values_list(assets, _reader)
+
+        return min([zoom for _, zoom in infos])
+
+    async def get_maxzoom(
+        self,
+        *,
+        assets: Sequence[AssetType] | AssetType | None = None,
+        **kwargs: Any,
+    ) -> int:
+        """Return the maxzoom zoom level of the dataset."""
+        if not assets:
+            return self.maxzoom if self.maxzoom is not None else self._maxzoom
+
+        assets = cast_to_sequence(assets)
+
+        async def _reader(asset: AssetType, **kwargs: Any) -> int:
+            asset_info = self._get_asset_info(asset)
+            reader = self._get_reader(asset_info)
+            reader_options = {**self.reader_options, **asset_info["reader_options"]}
+            method_options = {**asset_info["method_options"], **kwargs}
+
+            async with reader(asset_info["url"], tms=self.tms, **reader_options) as src:
+                return await src.get_maxzoom(**method_options)
+
+        infos = await tasks.async_multi_values_list(assets, _reader)
+
+        return max([zoom for _, zoom in infos])
 
     @abc.abstractmethod
     def _get_asset_info(self, asset: AssetType) -> AssetInfo:

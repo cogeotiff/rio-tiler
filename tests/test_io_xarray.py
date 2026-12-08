@@ -55,7 +55,7 @@ def test_xarray_reader():
 
     data.rio.write_crs("epsg:4326", inplace=True)
     with XarrayReader(data) as dst:
-        assert dst.minzoom == dst.maxzoom == 0
+        assert dst.get_minzoom() == dst.get_maxzoom() == 0
         info = dst.info()
         assert info.bounds == dst.bounds
         crs = info.crs
@@ -334,8 +334,8 @@ def test_xarray_reader():
 
     data.rio.write_crs("epsg:4326", inplace=True)
     with XarrayReader(data) as dst:
-        assert dst.minzoom == 5
-        assert dst.maxzoom == 7
+        assert dst.get_minzoom() == 5
+        assert dst.get_maxzoom() == 7
         info = dst.info()
         assert info
         assert info.model_dump()
@@ -700,7 +700,7 @@ def test_xarray_reader_no_dims():
 
     data.rio.write_crs("epsg:4326", inplace=True)
     with XarrayReader(data) as dst:
-        assert dst.minzoom == dst.maxzoom == 0
+        assert dst.get_minzoom() == dst.get_maxzoom() == 0
         info = dst.info()
         assert info.bounds == dst.bounds
         crs = info.crs

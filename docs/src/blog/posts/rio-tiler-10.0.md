@@ -1,7 +1,7 @@
 ---
 date:
   created: 2026-11-27
-  updated: 2026-12-07
+  updated: 2026-12-08
 authors:
   - vincentsarago
 categories:
@@ -63,6 +63,8 @@ The changes that affect most users:
 - `MultiBaseReader` no longer drops the `asset_indexes` option. It is passed to the asset reader,
   which raises a `TypeError`. Use `assets=[{"name": "asset", "indexes": [1, 2]}]` instead.
 - All readers raise `IndexError` for out-of-range band indexes.
+- Reads and warps are limited to 1GB output arrays (`RIO_TILER_MAX_ARRAY_SIZE`). Larger reads
+  raise `MaxArraySizeError`.
 
 If you only use `rio_tiler.io.Reader` or `STACReader` with COGs, the first four points and the
 `asset_indexes` change are probably all you need to check.
@@ -211,6 +213,9 @@ with `rio_tiler.io.Reader`.
 
 ### Smaller changes
 
+- New `get_minzoom()`/`get_maxzoom()` reader methods. `STACReader` and the zarr-python group
+  readers can compute the zoom range of specific `assets`/`variables`. Reading the `minzoom`/`maxzoom`
+  properties of single-dataset readers is deprecated.
 - `Reader.tile()` emits a `ZoomOutsideNativeRangeWarning` when the zoom is below the dataset
   `minzoom`. These tiles can be slow to create.
 - `rio_tiler.reader.read` doesn't read the dataset mask when the mask only comes from the nodata
@@ -236,6 +241,9 @@ with `rio_tiler.io.Reader`.
   `point()` raises `PointOutsideBounds` for a point inside the bounds but outside the array.
 - zarr-python group readers can read a group that declares the `spatial` convention without
   `spatial:dimensions`.
+- Resizing masks (`ImageData.resize`, `ImageData.create_from_list`, mosaic readers) uses less
+  memory: masks are resized as `uint8` instead of `int64`.
+- `rio_tiler.reader` multiplies `Affine` matrices with `@` instead of `*`.
 
 ---
 
@@ -253,15 +261,21 @@ or missing.
 
 | Version | Date | Changes |
 | --- | --- | --- |
+| `10.0.0b3` | 2026-12-07 | [10.0.0b2...10.0.0b3](https://github.com/cogeotiff/rio-tiler/compare/10.0.0b2...10.0.0b3) |
+| `10.0.0b2` | 2026-12-07 | [10.0.0b1...10.0.0b2](https://github.com/cogeotiff/rio-tiler/compare/10.0.0b1...10.0.0b2) |
 | `10.0.0b1` | 2026-12-02 | [10.0.0a1...10.0.0b1](https://github.com/cogeotiff/rio-tiler/compare/10.0.0a1...10.0.0b1) |
 | `10.0.0a1` | 2026-11-27 | [9.4.13...10.0.0a1](https://github.com/cogeotiff/rio-tiler/compare/9.4.13...10.0.0a1) |
 
 ## Post updates
 
-- **2026-12-07** (unreleased): added zarr-coords `array` coordinates and per-variable `sel` in
+- **2026-12-08** (unreleased): added the `get_minzoom()`/`get_maxzoom()` reader methods and the
+  `minzoom`/`maxzoom` properties deprecation.
+- **2026-12-07** (`10.0.0b3`): added the `Affine` multiplication fix in `rio_tiler.reader`.
+- **2026-12-07** (`10.0.0b2`): added zarr-coords `array` coordinates and per-variable `sel` in
   the zarr-python group readers. The `ArrayReader.coordinate_values` property added in
-  `10.0.0b1` was removed.
-- **2026-12-04** (unreleased): added the `ImageData.transform` attribute, read-only
+  `10.0.0b1` was removed. Added the `RIO_TILER_MAX_ARRAY_SIZE` memory limit and the mask
+  resizing memory fix.
+- **2026-12-04** (`10.0.0b2`): added the `ImageData.transform` attribute, read-only
   `ImageData`/`PointData` georeferencing, rotated transforms support and `window_from_bounds`.
 - **2026-12-02** (`10.0.0b1`): the post now covers every pre-release, not only `10.0.0a1`.
   Added the removed deprecated APIs (`MultiBandReader`, `ZarrReader`, `lastbandhight`,

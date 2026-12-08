@@ -145,7 +145,7 @@ def test_zarr_array_reader(rotation, shape):
     with ArrayReader(
         input=arr, crs=CRS_UTM, transform=transform, spatial_dims=["y", "x"]
     ) as src:
-        assert src.minzoom == src.maxzoom
+        assert src.get_minzoom() == src.get_maxzoom()
 
         _check_part(src.part(src.bounds, bounds_crs=CRS_UTM), shape)
 

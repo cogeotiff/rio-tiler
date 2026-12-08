@@ -1046,15 +1046,7 @@ def test_geozarr_root(geozarr_root_store):
 
 @pytest.mark.asyncio
 async def test_geozarr_root_with_arrays_async(geozarr_root_array_store):
-    """Test AsyncGroupReader
-
-    - root zarr store without any attribute:
-        - bounds should be (-180, -90, 180, 90)
-        - CRS should be EPSG:4326
-        - minzoom should be 0 (TMS)
-        - maxzoom should be 24 (TMS)
-
-    """
+    """Test AsyncGroupReader"""
     group = await zarr.api.asynchronous.open_group(
         store=geozarr_root_array_store, mode="r"
     )
@@ -1177,15 +1169,7 @@ async def test_geozarr_root_with_arrays_async(geozarr_root_array_store):
 
 
 def test_geozarr_root_with_arrays(geozarr_root_array_store):
-    """Test AsyncGroupReader
-
-    - root zarr store without any attribute:
-        - bounds should be (-180, -90, 180, 90)
-        - CRS should be EPSG:4326
-        - minzoom should be 0 (TMS)
-        - maxzoom should be 24 (TMS)
-
-    """
+    """Test GroupReader"""
     group = zarr.open_group(store=geozarr_root_array_store, mode="r")
 
     with GroupReader(input=group) as geozarrds:
@@ -1373,8 +1357,10 @@ async def test_custom_geozarr_separator_async():
         assert geozarrds.crs == CRS.from_epsg(4326)
         assert geozarrds.bounds == (-180, -90, 180, 90)
         assert not geozarrds.transform
-        assert geozarrds.minzoom == 0
-        assert geozarrds.maxzoom == 24
+        assert geozarrds._minzoom == 0
+        assert await geozarrds.get_minzoom() == 0
+        assert geozarrds._maxzoom == 24
+        assert await geozarrds.get_maxzoom() == 24
 
         info = await geozarrds.info()
         assert info.driver == "GeoZarr"

@@ -143,11 +143,19 @@ class XarrayReader(BaseReader):
     @property
     def minzoom(self):
         """Return dataset minzoom."""
+        warnings.warn(
+            "Accessing minzoom directly is deprecated, use get_minzoom() instead.",
+            DeprecationWarning,
+        )
         return self._minzoom
 
     @property
     def maxzoom(self):
         """Return dataset maxzoom."""
+        warnings.warn(
+            "Accessing maxzoom directly is deprecated, use get_maxzoom() instead.",
+            DeprecationWarning,
+        )
         return self._maxzoom
 
     @property

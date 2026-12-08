@@ -41,7 +41,9 @@ def test_geoxarray_reader():
 
         assert dst.crs == CRS.from_epsg(4326)
         assert dst.bounds == (-180.0, -90.0, 180.0, 90.0)
-        assert dst.minzoom == dst.maxzoom == 0
+        minzoom = dst.get_minzoom()
+        maxzoom = dst.get_maxzoom()
+        assert minzoom == maxzoom == 0
         info = dst.info()
         assert info.band_metadata == [("b1", {}), ("b2", {})]
         assert info.band_descriptions == [

@@ -68,8 +68,8 @@ def test_spatial_info_valid():
         assert not src.dataset.closed
         assert src.bounds
         assert src.crs
-        assert src.minzoom == 5
-        assert src.maxzoom == 9
+        assert src.get_minzoom() == 5
+        assert src.get_maxzoom() == 9
     assert src.dataset.closed
 
     src = Reader(COG_NODATA)
@@ -555,8 +555,8 @@ def test_cog_with_internal_gcps():
     with Reader(COG_GCPS) as src:
         assert isinstance(src.dataset, WarpedVRT)
         assert src.bounds
-        assert src.minzoom == 7
-        assert src.maxzoom == 10
+        assert src.get_minzoom() == 7
+        assert src.get_maxzoom() == 10
 
         metadata = src.info()
         assert metadata.nodata_type == "Alpha"
@@ -587,8 +587,8 @@ def test_cog_with_internal_gcps():
             with Reader(None, dataset=vrt) as src:
                 assert src.bounds
                 assert isinstance(src.dataset, WarpedVRT)
-                assert src.minzoom == 7
-                assert src.maxzoom == 10
+                assert src.get_minzoom() == 7
+                assert src.get_maxzoom() == 10
 
                 metadata = src.info()
                 assert metadata.nodata_type == "None"
@@ -970,13 +970,13 @@ def test_nonearthbody():
             UserWarning,
             match="Cannot determine minzoom based on dataset information, will default to TMS minzoom.",
         ):
-            assert src.minzoom == 0
+            assert src.get_minzoom() == 0
 
         with pytest.warns(
             UserWarning,
             match="Cannot determine maxzoom based on dataset information, will default to TMS maxzoom.",
         ):
-            assert src.maxzoom == 24
+            assert src.get_maxzoom() == 24
 
     # Warns because of zoom level in WebMercator can't be defined
     with Reader(COG_EUROPA) as src:
@@ -1013,12 +1013,12 @@ def test_nonearthbody():
 
     with Reader(COG_EUROPA, tms=tms) as src:
         assert src.info()
-        assert src.minzoom == 4
-        assert src.maxzoom == 6
+        assert src.get_minzoom() == 4
+        assert src.get_maxzoom() == 6
 
         # Get Tile covering the UL corner
         bounds = transform_bounds(src.crs, tms.rasterio_crs, *src.bounds)
-        t = tms._tile(bounds[0], bounds[1], src.minzoom)
+        t = tms._tile(bounds[0], bounds[1], src.get_minzoom())
         img = src.tile(t.x, t.y, t.z)
 
         assert img.height == 256
@@ -1053,8 +1053,8 @@ def test_nonearth_custom():
 def test_tms_tilesize_and_zoom():
     """Test the influence of tms tilesize on COG zoom levels."""
     with Reader(COG_NODATA) as src:
-        assert src.minzoom == 5
-        assert src.maxzoom == 9
+        assert src.get_minzoom() == 5
+        assert src.get_maxzoom() == 9
 
     tms_128 = TileMatrixSet.custom(
         WEB_MERCATOR_TMS.xy_bbox,
@@ -1064,8 +1064,8 @@ def test_tms_tilesize_and_zoom():
         tile_height=64,
     )
     with Reader(COG_NODATA, tms=tms_128) as src:
-        assert src.minzoom == 5
-        assert src.maxzoom == 11
+        assert src.get_minzoom() == 5
+        assert src.get_maxzoom() == 11
 
     tms_2048 = TileMatrixSet.custom(
         WEB_MERCATOR_TMS.xy_bbox,
@@ -1075,8 +1075,8 @@ def test_tms_tilesize_and_zoom():
         tile_height=2048,
     )
     with Reader(COG_NODATA, tms=tms_2048) as src:
-        assert src.minzoom == 5
-        assert src.maxzoom == 6
+        assert src.get_minzoom() == 5
+        assert src.get_maxzoom() == 6
 
 
 def test_metadata_img():
@@ -1331,11 +1331,11 @@ def test_tile_below_minzoom_warns():
         lon = (bounds[0] + bounds[2]) / 2
         lat = (bounds[1] + bounds[3]) / 2
 
-        tile = src.tms.tile(lon, lat, src.minzoom - 1)
+        tile = src.tms.tile(lon, lat, src.get_minzoom() - 1)
         with pytest.warns(ZoomOutsideNativeRangeWarning):
             src.tile(tile.x, tile.y, tile.z)
 
-        tile = src.tms.tile(lon, lat, src.minzoom)
+        tile = src.tms.tile(lon, lat, src.get_minzoom())
         with warnings.catch_warnings():
             warnings.simplefilter("error", ZoomOutsideNativeRangeWarning)
             src.tile(tile.x, tile.y, tile.z)
@@ -1406,6 +1406,6 @@ def test_max_array_size(monkeypatch):
         img = src.preview(max_size=256)
         assert img.array.shape[0] == 1
         img = src.tile(
-            *src.tms.tile(*src.get_geographic_bounds(WGS84_CRS)[:2], src.minzoom)
+            *src.tms.tile(*src.get_geographic_bounds(WGS84_CRS)[:2], src.get_minzoom())
         )
         assert img.array.shape == (1, 256, 256)

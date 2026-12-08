@@ -3,6 +3,7 @@
 import contextlib
 import warnings
 from collections.abc import Callable
+from functools import cached_property
 from typing import Any, cast
 
 import attr
@@ -149,11 +150,19 @@ class Reader(BaseReader):
     @property
     def minzoom(self):
         """Return dataset minzoom."""
+        warnings.warn(
+            "Accessing minzoom directly is deprecated, use get_minzoom() instead.",
+            DeprecationWarning,
+        )
         return self._minzoom
 
     @property
     def maxzoom(self):
         """Return dataset maxzoom."""
+        warnings.warn(
+            "Accessing maxzoom directly is deprecated, use get_maxzoom() instead.",
+            DeprecationWarning,
+        )
         return self._maxzoom
 
     def _get_colormap(self):
@@ -293,9 +302,9 @@ class Reader(BaseReader):
                 f"Tile(x={tile_x}, y={tile_y}, z={tile_z}) is outside bounds"
             )
 
-        if tile_z < self.minzoom:
+        if tile_z < self._minzoom:
             warnings.warn(
-                f"Tile(z={tile_z}) is below the dataset minzoom ({self.minzoom}). "
+                f"Tile(z={tile_z}) is below the dataset minzoom ({self._minzoom}). "
                 "Output is resampled beyond the dataset's coarsest overview and the read can be slow.",
                 ZoomOutsideNativeRangeWarning,
             )
@@ -639,11 +648,29 @@ class ImageReader(Reader):
     @property
     def minzoom(self):
         """Return dataset minzoom."""
-        return self.tms.minzoom
+        warnings.warn(
+            "Accessing minzoom directly is deprecated, use get_minzoom() instead.",
+            DeprecationWarning,
+        )
+        return self._minzoom
 
     @property
     def maxzoom(self):
         """Return dataset maxzoom."""
+        warnings.warn(
+            "Accessing maxzoom directly is deprecated, use get_maxzoom() instead.",
+            DeprecationWarning,
+        )
+        return self._maxzoom
+
+    @cached_property
+    def _minzoom(self) -> int:
+        """Image minimum zoom level."""
+        return self.tms.minzoom
+
+    @cached_property
+    def _maxzoom(self) -> int:
+        """Image maximum zoom level."""
         return self.tms.maxzoom
 
     def tile(  # type: ignore

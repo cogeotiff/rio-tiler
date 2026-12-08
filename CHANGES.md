@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+* feat: add `get_minzoom()`/`get_maxzoom()` methods to all readers (`BaseReader`, `AsyncBaseReader`, `MultiBaseReader`, `AsyncMultiBaseReader`, mosaic backends). `MultiBaseReader`/`AsyncMultiBaseReader` (e.g. `STACReader`) accept an `assets` option and return the min (or max) zoom of the selected assets
+* feat(zarr): `GroupReader.get_minzoom()`/`get_maxzoom()` (and async versions) `variables` option is now optional (defaults to the group's zoom levels)
+* deprecate direct access to the `minzoom`/`maxzoom` properties of `rio_tiler.io.Reader`, `ImageReader`, `XarrayReader`, `GeoArrayReader`, `rio_tiler.io.geotiff.Reader` and the zarr Array/Group readers (emits a `DeprecationWarning`). Use `get_minzoom()`/`get_maxzoom()` instead
+
 ## [10.0.0b3](https://github.com/cogeotiff/rio-tiler/compare/10.0.0b2...10.0.0b3) (2026-12-07)
 
 * fix: correct usage of Affine transformations in `rio_tiler.reader` (use `@` instead of `*` for matrix multiplication)

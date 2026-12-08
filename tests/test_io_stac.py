@@ -61,8 +61,8 @@ def test_fetch_stac(httpx, s3_get):
     """Test STACReader."""
     # Local path
     with STACReader(STAC_PATH) as stac:
-        assert stac.minzoom == 0
-        assert stac.maxzoom == 24
+        assert stac.get_minzoom() == 0
+        assert stac.get_maxzoom() == 24
         assert stac.bounds
         assert stac.input == STAC_PATH
         assert stac.assets == ["red", "green", "blue", "lowres", "rgb"]
@@ -70,19 +70,19 @@ def test_fetch_stac(httpx, s3_get):
     s3_get.assert_not_called()
 
     with STACReader(STAC_PATH, tms=morecantile.tms.get("GNOSISGlobalGrid")) as stac:
-        assert stac.minzoom == 0
-        assert stac.maxzoom == 28
+        assert stac.get_minzoom() == 0
+        assert stac.get_maxzoom() == 28
         assert stac.bounds
 
     with STACReader(STAC_PATH, minzoom=4, maxzoom=8) as stac:
-        assert stac.minzoom == 4
-        assert stac.maxzoom == 8
+        assert stac.get_minzoom() == 4
+        assert stac.get_maxzoom() == 8
         assert stac.bounds
 
     # Load from dict
     with STACReader(None, item=item) as stac:
-        assert stac.minzoom == 0
-        assert stac.maxzoom == 24
+        assert stac.get_minzoom() == 0
+        assert stac.get_maxzoom() == 24
         assert not stac.input
         assert stac.assets == ["red", "green", "blue", "lowres", "rgb"]
     httpx.assert_not_called()
@@ -174,26 +174,26 @@ def test_asset_list_does_not_copy_the_item():
 def test_projection_extension():
     """Test STAC with the projection extension."""
     with STACReader(STAC_PATH_PROJ) as stac:
-        assert stac.minzoom == 6
-        assert stac.maxzoom == 7
+        assert stac.get_minzoom() == 6
+        assert stac.get_maxzoom() == 7
         assert stac.bounds
         assert stac.crs == CRS.from_epsg(32617)
 
     with STACReader(STAC_PATH_PROJ_2_0) as stac:
-        assert stac.minzoom == 6
-        assert stac.maxzoom == 7
+        assert stac.get_minzoom() == 6
+        assert stac.get_maxzoom() == 7
         assert stac.bounds
         assert stac.crs == CRS.from_epsg(32617)
 
     with STACReader(STAC_PATH_PROJ_2_0_ASSETS) as stac:
-        assert stac.minzoom == 6
-        assert stac.maxzoom == 7
+        assert stac.get_minzoom() == 6
+        assert stac.get_maxzoom() == 7
         assert stac.bounds
         assert stac.crs == CRS.from_epsg(32617)
 
     with STACReader(STAC_PATH_PROJ, minzoom=4, maxzoom=8) as stac:
-        assert stac.minzoom == 4
-        assert stac.maxzoom == 8
+        assert stac.get_minzoom() == 4
+        assert stac.get_maxzoom() == 8
         assert stac.bounds
         assert stac.crs == CRS.from_epsg(32617)
 
@@ -1308,3 +1308,23 @@ def test_stac_with_bands_metadata(stac_path):
             {"name": "rgb_indexes", "bands": [1, 2]},
         )
         assert info["method_options"]["indexes"] == [1, 2]
+
+
+@patch("rio_tiler.io.rasterio.rasterio")
+def test_zooms(rio):
+    """Test STAC Get minzoom and maxzoom"""
+    rio.open = mock_rasterio_open
+
+    with STACReader(input=STAC_PATH) as stac:
+        assert stac.get_minzoom() == 0
+        assert stac.get_maxzoom() == 24
+
+        assert stac.get_minzoom(assets="red") == 6
+        assert stac.get_maxzoom(assets="red") == 7
+
+    with STACReader(input=STAC_PATH, minzoom=9, maxzoom=10) as stac:
+        assert stac.get_minzoom() == 9
+        assert stac.get_maxzoom() == 10
+
+        assert stac.get_minzoom(assets="red") == 6
+        assert stac.get_maxzoom(assets="red") == 7

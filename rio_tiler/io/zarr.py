@@ -550,8 +550,8 @@ class ArrayMixin(SpatialMixin):
 
         return paths
 
-    @property
-    def minzoom(self):
+    @cached_property
+    def _minzoom(self) -> int:
         """Return dataset minzoom.
 
         NOTE: because a zarr.Array doesn't have overviews, minzoom is the same as maxzoom.
@@ -559,8 +559,21 @@ class ArrayMixin(SpatialMixin):
         return self._maxzoom
 
     @property
+    def minzoom(self):
+        """Return dataset minzoom."""
+        warnings.warn(
+            "Accessing minzoom directly is deprecated, use get_minzoom() instead.",
+            DeprecationWarning,
+        )
+        return self._minzoom
+
+    @property
     def maxzoom(self):
         """Return dataset maxzoom."""
+        warnings.warn(
+            "Accessing maxzoom directly is deprecated, use get_maxzoom() instead.",
+            DeprecationWarning,
+        )
         return self._maxzoom
 
     @cached_property
@@ -2269,14 +2282,14 @@ class GroupMixin(SpatialMixin):
             # Case 2: check multiscales for transform and shape
             if find_convention(conventions, MULTISCALE_CONVENTION_UUID):
                 # assume the first layout is the highest resolution
-                first_res = attributes["multiscales"]["layout"][0]
+                high_res = attributes["multiscales"]["layout"][0]
 
-                if bbox := first_res.get("spatial:bbox"):
+                if bbox := high_res.get("spatial:bbox"):
                     bounds = bounds or bbox
 
-                transform = transform or _get_transform(first_res)
+                transform = transform or _get_transform(high_res)
 
-                if spatial_shape := first_res.get("spatial:shape"):
+                if spatial_shape := high_res.get("spatial:shape"):
                     h, w = spatial_shape[-2:]
                     height = height or h
                     width = width or w
@@ -2294,20 +2307,20 @@ class GroupMixin(SpatialMixin):
                 self.height = height
                 self.width = width
 
-    @property
-    def minzoom(self) -> int:
-        """Return dataset minzoom."""
+    @cached_property
+    def _minzoom(self) -> int:
+        """Calculate dataset minimum zoom level."""
         attributes = cast(dict[str, Any], self.input.attrs)
 
         conventions: list[dict] = attributes.get("zarr_conventions", [])
         if find_convention(conventions, MULTISCALE_CONVENTION_UUID):
             # NOTE: assume the last layout is the lowest resolution
-            last_res = attributes["multiscales"]["layout"][-1]
+            low_res = attributes["multiscales"]["layout"][-1]
 
             # NOTE: assume `spatial:shape` and `spatial:transform` are provided
             # at the layout level (if not present at group level)
-            transform = _get_transform(last_res)
-            if transform and (spatial_shape := last_res.get("spatial:shape")):
+            transform = _get_transform(low_res)
+            if transform and (spatial_shape := low_res.get("spatial:shape")):
                 height, width = spatial_shape[-2:]
                 return _get_zoom(
                     tms=self.tms,
@@ -2320,22 +2333,22 @@ class GroupMixin(SpatialMixin):
         if not self.transform:
             return self.tms.minzoom
 
-        return self.maxzoom
+        return self._maxzoom
 
-    @property
-    def maxzoom(self) -> int:
+    @cached_property
+    def _maxzoom(self) -> int:
         """Return dataset maxzoom."""
         attributes = cast(dict[str, Any], self.input.attrs)
 
         conventions: list[dict] = attributes.get("zarr_conventions", [])
         if find_convention(conventions, MULTISCALE_CONVENTION_UUID):
             # NOTE: assume the first layout is the highest resolution
-            first_res = attributes["multiscales"]["layout"][0]
+            high_res = attributes["multiscales"]["layout"][0]
 
             # NOTE: assume `spatial:shape` and `spatial:transform` are provided
             # at the layout level (if not present at group level)
-            transform = _get_transform(first_res)
-            if transform and (spatial_shape := first_res.get("spatial:shape")):
+            transform = _get_transform(high_res)
+            if transform and (spatial_shape := high_res.get("spatial:shape")):
                 height, width = spatial_shape[-2:]
                 return _get_zoom(
                     tms=self.tms,
@@ -2374,6 +2387,24 @@ class GroupMixin(SpatialMixin):
             return self.tms.zoom_for_res(resolution)
 
         return self.tms.maxzoom
+
+    @property
+    def minzoom(self):
+        """Return dataset minzoom."""
+        warnings.warn(
+            "Accessing minzoom directly is deprecated, use get_minzoom() instead.",
+            DeprecationWarning,
+        )
+        return self._minzoom
+
+    @property
+    def maxzoom(self):
+        """Return dataset maxzoom."""
+        warnings.warn(
+            "Accessing maxzoom directly is deprecated, use get_maxzoom() instead.",
+            DeprecationWarning,
+        )
+        return self._maxzoom
 
     def parse_variable(
         self, variable: VariableType
@@ -2520,14 +2551,17 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
     async def get_minzoom(
         self,
         *,
-        variables: Sequence[str] | str,
+        variables: Sequence[VariableType] | VariableType | None = None,
+        **kwargs: Any,
     ) -> int:
         """Get minzoom for variables."""
+        if not variables:
+            return self._minzoom
+
         variables = cast_to_sequence(variables)
 
-        async def _get_minzoom(variable: str) -> int:
+        async def _get_minzoom(variable: VariableType) -> int:
             group_name, variable_name, _ = self.parse_variable(variable)
-
             group_metadata = await self.get_group_metadata(group_name)
             arrays = group_metadata["arrays"].get(variable_name)
             if not arrays:
@@ -2555,14 +2589,17 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
     async def get_maxzoom(
         self,
         *,
-        variables: Sequence[str] | str,
+        variables: Sequence[VariableType] | VariableType | None = None,
+        **kwargs: Any,
     ) -> int:
         """Get maxzoom for variables."""
+        if not variables:
+            return self._maxzoom
+
         variables = cast_to_sequence(variables)
 
-        async def _get_maxzoom(variable: str) -> int:
+        async def _get_maxzoom(variable: VariableType) -> int:
             group_name, variable_name, _ = self.parse_variable(variable)
-
             group_metadata = await self.get_group_metadata(group_name)
             arrays = group_metadata["arrays"].get(variable_name)
             if not arrays:
@@ -3537,14 +3574,17 @@ class GroupReader(BaseReader, GroupMixin):
     def get_minzoom(
         self,
         *,
-        variables: Sequence[str] | str,
+        variables: Sequence[VariableType] | VariableType | None = None,
+        **kwargs: Any,
     ) -> int:
         """Get minzoom for variables."""
+        if not variables:
+            return self._minzoom
+
         variables = cast_to_sequence(variables)
 
-        def _get_minzoom(variable: str) -> int:
+        def _get_minzoom(variable: VariableType) -> int:
             group_name, variable_name, _ = self.parse_variable(variable)
-
             group_metadata = self.get_group_metadata(group_name)
             arrays = group_metadata["arrays"].get(variable_name)
             if not arrays:
@@ -3572,14 +3612,17 @@ class GroupReader(BaseReader, GroupMixin):
     def get_maxzoom(
         self,
         *,
-        variables: Sequence[str] | str,
+        variables: Sequence[VariableType] | VariableType | None = None,
+        **kwargs: Any,
     ) -> int:
         """Get maxzoom for variables."""
+        if not variables:
+            return self._maxzoom
+
         variables = cast_to_sequence(variables)
 
-        def _get_maxzoom(variable: str) -> int:
+        def _get_maxzoom(variable: VariableType) -> int:
             group_name, variable_name, _ = self.parse_variable(variable)
-
             group_metadata = self.get_group_metadata(group_name)
             array = group_metadata["arrays"].get(variable_name)
             if not array:

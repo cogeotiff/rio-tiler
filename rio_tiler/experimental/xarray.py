@@ -314,11 +314,19 @@ class GeoArrayReader(XarrayReader):
 
         A dataarray doesn't have overviews so minzoom==maxzoom
         """
-        return self.maxzoom
+        warnings.warn(
+            "Accessing minzoom directly is deprecated, use get_minzoom() instead.",
+            DeprecationWarning,
+        )
+        return self._maxzoom
 
     @property
     def maxzoom(self):
         """Return dataset maxzoom."""
+        warnings.warn(
+            "Accessing maxzoom directly is deprecated, use get_maxzoom() instead.",
+            DeprecationWarning,
+        )
         return self._maxzoom
 
     @property

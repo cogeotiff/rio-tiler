@@ -100,29 +100,29 @@ async def test_projection_extension():
     """Test STAC with the projection extension."""
     item = json.loads(open(STAC_PATH_PROJ).read())
     async with AsyncSTACReader(input=item, reader=reader) as stac:
-        assert stac.minzoom == 6
-        assert stac.maxzoom == 7
+        assert await stac.get_minzoom() == 6
+        assert await stac.get_maxzoom() == 7
         assert stac.bounds
         assert stac.crs == CRS.from_epsg(32617)
 
     item = json.loads(open(STAC_PATH_PROJ_2_0).read())
     async with AsyncSTACReader(input=item, reader=reader) as stac:
-        assert stac.minzoom == 6
-        assert stac.maxzoom == 7
+        assert await stac.get_minzoom() == 6
+        assert await stac.get_maxzoom() == 7
         assert stac.bounds
         assert stac.crs == CRS.from_epsg(32617)
 
     item = json.loads(open(STAC_PATH_PROJ_2_0_ASSETS).read())
     async with AsyncSTACReader(input=item, reader=reader) as stac:
-        assert stac.minzoom == 6
-        assert stac.maxzoom == 7
+        assert await stac.get_minzoom() == 6
+        assert await stac.get_maxzoom() == 7
         assert stac.bounds
         assert stac.crs == CRS.from_epsg(32617)
 
     item = json.loads(open(STAC_PATH_PROJ).read())
     async with AsyncSTACReader(input=item, reader=reader, minzoom=4, maxzoom=8) as stac:
-        assert stac.minzoom == 4
-        assert stac.maxzoom == 8
+        assert await stac.get_minzoom() == 4
+        assert await stac.get_maxzoom() == 8
         assert stac.bounds
         assert stac.crs == CRS.from_epsg(32617)
 
@@ -709,3 +709,21 @@ async def test_reader_setting():
 
         info = await stac.info(assets="red")
         assert info["red"]
+
+
+async def test_zooms():
+    """Test STAC Get minzoom and maxzoom"""
+    item = json.loads(open(STAC_PATH).read())
+    async with AsyncSTACReader(input=item, reader=reader) as stac:
+        assert await stac.get_minzoom() == 0
+        assert await stac.get_maxzoom() == 24
+
+        assert await stac.get_minzoom(assets="red") == 6
+        assert await stac.get_maxzoom(assets="red") == 7
+
+    async with AsyncSTACReader(input=item, reader=reader, minzoom=9, maxzoom=10) as stac:
+        assert await stac.get_minzoom() == 9
+        assert await stac.get_maxzoom() == 10
+
+        assert await stac.get_minzoom(assets="red") == 6
+        assert await stac.get_maxzoom(assets="red") == 7
