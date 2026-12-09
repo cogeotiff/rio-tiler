@@ -470,6 +470,41 @@ with XarrayReader(da) as src:
 ```
 
 
+## `minzoom`/`maxzoom` Properties Deprecated
+
+Accessing the `minzoom`/`maxzoom` properties of single-dataset readers (`Reader`, `ImageReader`, `XarrayReader`, `GeoArrayReader`, `rio_tiler.io.geotiff.Reader`, zarr Array and Group readers) emits a `DeprecationWarning`. Use the new `get_minzoom()`/`get_maxzoom()` methods (`await`-ed for async readers).
+
+```python
+# before (9.x)
+with Reader("cog.tif") as src:
+    minzoom, maxzoom = src.minzoom, src.maxzoom
+
+# now (10.x)
+with Reader("cog.tif") as src:
+    minzoom, maxzoom = src.get_minzoom(), src.get_maxzoom()
+
+# async readers
+from rio_tiler.io.geotiff import Reader as GeoTIFFReader
+
+async with GeoTIFFReader(geotiff) as src:
+    minzoom = await src.get_minzoom()
+```
+
+`MultiBaseReader` (e.g. `STACReader`) and the zarr Group readers can compute the zoom range from their assets/variables. Without `assets`, `MultiBaseReader` returns the user-defined `minzoom`/`maxzoom` (if set), else its default zoom levels. Without `variables`, the zarr Group readers return the group's zoom levels.
+
+```python
+with STACReader("item.json") as stac:
+    stac.get_minzoom()                       # user-defined or default minzoom
+    stac.get_minzoom(assets=["red", "nir"])  # lowest minzoom of the assets
+    stac.get_maxzoom(assets=["red", "nir"])  # highest maxzoom of the assets
+
+with GroupReader(group) as src:
+    src.get_minzoom()                          # default minzoom (based on group's metadata)
+    src.get_maxzoom(variables=["temperature"])
+```
+
+`MultiBaseReader.minzoom`/`maxzoom` and mosaic backends' `minzoom`/`maxzoom` stay plain attributes (not deprecated).
+
 ## New Features
 
 ### `ImageData.reduce` / `PointData.reduce`
@@ -597,3 +632,5 @@ img = await run_sync(img.resize, 512, 512)
 13. **Replace `rio_tiler.experimental._zarr.ZarrReader`** - Use `rio_tiler.io.zarr.GroupReader`/`AsyncGroupReader` or `rio_tiler.io.XarrayReader`
 
 14. **Remove other deprecated usages** - `MultiBandReader` -> `MultiBaseReader`, `asset_indexes=` -> `assets=[{"name": ..., "indexes": [...]}]`, `PixelSelectionMethod.lastbandhight` -> `lastbandhigh`, drop `chunk_size=` from `async_mosaic_reader`
+
+15. **Replace `.minzoom`/`.maxzoom`** - Use `get_minzoom()`/`get_maxzoom()` on readers (deprecated properties emit a `DeprecationWarning`)

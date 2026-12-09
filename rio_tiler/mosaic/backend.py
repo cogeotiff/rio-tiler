@@ -74,6 +74,14 @@ class BaseBackend(BaseReader):
     minzoom: int = attr.ib(init=False)
     maxzoom: int = attr.ib(init=False)
 
+    def get_minzoom(self, *args, **kwargs) -> int:
+        """Return the minimum zoom level of the mosaic."""
+        return self.minzoom if self.minzoom is not None else self._minzoom
+
+    def get_maxzoom(self, *args, **kwargs) -> int:
+        """Return the maximum zoom level of the mosaic."""
+        return self.maxzoom if self.maxzoom is not None else self._maxzoom
+
     @abc.abstractmethod
     def assets_for_tile(self, x: int, y: int, z: int, **kwargs: Any) -> list[Any]:
         """Retrieve assets for tile."""
@@ -314,6 +322,14 @@ class AsyncBaseBackend(AsyncBaseReader):
 
     minzoom: int = attr.ib(init=False)
     maxzoom: int = attr.ib(init=False)
+
+    async def get_minzoom(self, *args, **kwargs) -> int:
+        """Return the minimum zoom level of the mosaic."""
+        return self.minzoom if self.minzoom is not None else self._minzoom
+
+    async def get_maxzoom(self, *args, **kwargs) -> int:
+        """Return the maximum zoom level of the mosaic."""
+        return self.maxzoom if self.maxzoom is not None else self._maxzoom
 
     @abc.abstractmethod
     async def assets_for_tile(self, x: int, y: int, z: int, **kwargs: Any) -> list[Any]:

@@ -445,7 +445,13 @@ def test_mask(src_path):
 def test_reader_tile(src_path):
     """tests tile() method against the rasterio Reader."""
     with ExpReader(_path(src_path)) as src, Reader(_path(src_path)) as sync_src:
-        minzoom, maxzoom = src.minzoom, src.maxzoom
+        minzoom = src.get_minzoom()
+        maxzoom = src.get_maxzoom()
+
+        # TODO: min/max zoom properties are deprecated
+        assert minzoom == src.minzoom
+        assert maxzoom == src.maxzoom
+
         w, s, e, n = src.get_geographic_bounds("epsg:4326")
 
         extrema = {}
@@ -490,7 +496,9 @@ def test_reader_tile_footprint():
     """
     with ExpReader(_path("cog.tif")) as src, Reader(_path("cog.tif")) as sync_src:
         w, s, e, n = src.get_geographic_bounds("epsg:4326")
-        for zoom in range(src.minzoom, src.maxzoom + 1):
+        minzoom = src.get_minzoom()
+        maxzoom = src.get_maxzoom()
+        for zoom in range(minzoom, maxzoom + 1):
             ul_tile = src.tms.tile(w, n, zoom)
             lr_tile = src.tms.tile(e, s, zoom)
             for x in range(ul_tile.x, lr_tile.x + 1):
@@ -511,7 +519,7 @@ def test_reader_tile_footprint():
                     # Values are identical (all zooms but the lowest: < 0.1% differ)
                     valid = ~mask & ~sync_mask
                     data, sync_data = tile.array.data[valid], sync_tile.array.data[valid]
-                    if zoom == src.minzoom:
+                    if zoom == minzoom:
                         assert (data != sync_data).mean() < 0.001
                     else:
                         numpy.testing.assert_array_equal(data, sync_data)
@@ -521,7 +529,8 @@ def test_reader_tile_buffer():
     """tile() with buffer."""
     with ExpReader(_path("cog.tif")) as src, Reader(_path("cog.tif")) as sync_src:
         w, s, e, n = src.get_geographic_bounds("epsg:4326")
-        t = src.tms.tile((w + e) / 2, (s + n) / 2, src.minzoom + 2)
+        minzoom = src.get_minzoom()
+        t = src.tms.tile((w + e) / 2, (s + n) / 2, minzoom + 2)
 
         img = src.tile(t.x, t.y, t.z, buffer=1)
         sync_img = sync_src.tile(t.x, t.y, t.z, buffer=1)
@@ -840,6 +849,6 @@ def test_max_array_size(monkeypatch):
         img = src.preview(max_size=256)
         assert img.array.shape[0] == 1
         img = src.tile(
-            *src.tms.tile(*src.get_geographic_bounds(WGS84_CRS)[:2], src.minzoom)
+            *src.tms.tile(*src.get_geographic_bounds(WGS84_CRS)[:2], src.get_minzoom())
         )
         assert img.array.shape == (1, 256, 256)

@@ -381,7 +381,13 @@ async def test_async_reader_tile(src_path):
     geotiff = await GeoTIFF.open(src_path, store=store)
     with Reader(os.path.join(PREFIX, src_path)) as sync_src:
         async with GeoTIFFReader(geotiff) as src:
-            minzoom, maxzoom = src.minzoom, src.maxzoom
+            minzoom = await src.get_minzoom()
+            maxzoom = await src.get_maxzoom()
+
+            # TODO: min/max zoom properties are deprecated
+            assert minzoom == src.minzoom
+            assert maxzoom == src.maxzoom
+
             w, s, e, n = src.get_geographic_bounds("epsg:4326")
 
             extrema = {}
@@ -614,7 +620,8 @@ async def test_async_reader_max_array_size(monkeypatch):
         # Should not raise error when using a small output
         img = await src.preview(max_size=256)
         assert img.array.shape[0] == 1
+        minzoom = await src.get_minzoom()
         img = await src.tile(
-            *src.tms.tile(*src.get_geographic_bounds(WGS84_CRS)[:2], src.minzoom)
+            *src.tms.tile(*src.get_geographic_bounds(WGS84_CRS)[:2], minzoom)
         )
         assert img.array.shape == (1, 256, 256)
