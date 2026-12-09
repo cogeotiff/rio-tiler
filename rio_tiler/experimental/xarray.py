@@ -234,7 +234,7 @@ class GeoArrayReader(XarrayReader):
 
         if len(self.input.shape) > 2:
             # NOTE: without spatial dimension names, assume the last 2 dimensions are (y, x)
-            spatial_dims = self.spatial_dims or list(self.input.dims[-2:])
+            spatial_dims = self.spatial_dims or [str(d) for d in self.input.dims[-2:]]
             self._dims = [
                 d for d in self.input.dims if d not in [*spatial_dims, *NON_BAND_DIMS]
             ]
@@ -268,7 +268,7 @@ class GeoArrayReader(XarrayReader):
         if not self.band_names and _has_coords:
             coordinates = attributes.get("coords:coordinates", {})
             _coords = list(coordinates.keys())
-            spatial_dims = self.spatial_dims or list(self.input.dims[-2:])
+            spatial_dims = self.spatial_dims or [str(d) for d in self.input.dims[-2:]]
             non_spatial_coords = next(
                 dim for dim in _coords if dim not in [*spatial_dims, *NON_BAND_DIMS]
             )
@@ -331,7 +331,7 @@ class GeoArrayReader(XarrayReader):
             return self.band_names
 
         if not self._dims:
-            spatial_dims = self.spatial_dims or list(self.input.dims[-2:])
+            spatial_dims = self.spatial_dims or [str(d) for d in self.input.dims[-2:]]
             coords_name = [
                 d for d in self.input.coords if d not in [*spatial_dims, *NON_BAND_DIMS]
             ]
