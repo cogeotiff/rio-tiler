@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* fix `rio_tiler.io.xarray.XarrayReader` to raise `rioxarray.exceptions.InvalidDimensionOrder` when Y/X are not the last two dimensions (e.g. `(x, y)` or `(y, x, time)`). `point()` and `preview()` were returning transposed data for `(x, y)` arrays
+
 ## [10.0.0b4](https://github.com/cogeotiff/rio-tiler/compare/10.0.0b3...10.0.0b4) (2026-12-09)
 
 * feat: add `get_minzoom()`/`get_maxzoom()` methods to all readers (`BaseReader`, `AsyncBaseReader`, `MultiBaseReader`, `AsyncMultiBaseReader`, mosaic backends). `MultiBaseReader`/`AsyncMultiBaseReader` (e.g. `STACReader`) accept an `assets` option and return the min (or max) zoom of the selected assets

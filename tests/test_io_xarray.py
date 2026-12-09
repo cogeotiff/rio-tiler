@@ -790,6 +790,27 @@ def test_xarray_reader_dims_order():
         assert pt.band_descriptions == ["2022-01-01T00:00:00.000000"]
 
 
+def test_xarray_reader_spatial_dims_last():
+    """Make sure the reader rejects arrays where Y/X are not the last dimensions."""
+    data = xarray.DataArray(
+        numpy.arange(12, dtype="float32").reshape(3, 4),
+        dims=("y", "x"),
+        coords={"y": [2.5, 1.5, 0.5], "x": [0.5, 1.5, 2.5, 3.5]},
+    )
+    data.rio.write_crs("epsg:4326", inplace=True)
+
+    with XarrayReader(data) as dst:
+        assert dst.point(0.5, 1.5).array.tolist() == [4.0]
+
+    with pytest.raises(rioxarray.exceptions.InvalidDimensionOrder):
+        XarrayReader(data.transpose("x", "y"))
+
+    data = data.expand_dims(time=[datetime(2022, 1, 1)], axis=2)
+    assert data.dims == ("y", "x", "time")
+    with pytest.raises(rioxarray.exceptions.InvalidDimensionOrder):
+        XarrayReader(data)
+
+
 def test_xarray_reader_Y_axis():
     """test XarrayReader with 2D dataset."""
     # Create a DataArray where the y coordinates are in increasing order

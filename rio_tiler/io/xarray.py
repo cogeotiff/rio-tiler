@@ -140,6 +140,15 @@ class XarrayReader(BaseReader):
         ]
         assert len(self._dims) in [0, 1], "Can't handle >=4D DataArray"
 
+        # `point()` and `preview()` read the last two axes as (y, x)
+        # and would silently return transposed data otherwise
+        expected_dims = (*self._dims, self.input.rio.y_dim, self.input.rio.x_dim)
+        if tuple(self.input.dims) != expected_dims:
+            raise rioxarray.exceptions.InvalidDimensionOrder(
+                f"Invalid dimension order. Expected order: {expected_dims}. "
+                f"You can use `DataArray.transpose{expected_dims}` to reorder your dimensions."
+            )
+
     @property
     def minzoom(self):
         """Return dataset minzoom."""
