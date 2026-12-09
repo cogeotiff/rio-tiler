@@ -1,6 +1,6 @@
 """rio-tiler."""
 
-__version__ = "9.6.0"
+__version__ = "9.6.1"
 
 from . import (
     colormap,
