@@ -15,7 +15,7 @@ from rio_tiler.experimental.xarray import GeoArrayReader
 from rio_tiler.io import XarrayReader
 
 from .conftest import requires_lt314
-from .utils import coordinates_conventions
+from .utils import coordinates_conventions, spatial_conventions
 
 
 def test_geoxarray_reader():
@@ -642,3 +642,60 @@ def test_geoxarray_reader_coords():
 
     img = geods.preview()
     assert img.band_descriptions == ["2024-01-01T00:00:00Z"]
+
+
+@pytest.mark.parametrize(
+    "dims,spatial_dims",
+    [
+        (("x", "y"), None),
+        (("y", "x", "time"), None),
+        (("time", "lon", "lat"), ["lat", "lon"]),
+    ],
+)
+def test_geoxarray_reader_invalid_dimension_order(dims, spatial_dims):
+    """Raise InvalidDimensionOrder when Y/X are not the last two dimensions."""
+    shape = (2, 18, 36)[3 - len(dims) :]
+    data = xarray.DataArray(numpy.zeros(shape, dtype="float32"), dims=dims)
+    with pytest.raises(AssertionError, match="Invalid dimension order"):
+        GeoArrayReader(
+            input=data,
+            crs=CRS.from_epsg(4326),
+            transform=Affine.translation(-180, 90) @ Affine.scale(10, -10),
+            spatial_dims=spatial_dims,
+        )
+
+
+def test_geoxarray_reader_spatial_dims():
+    """Use `spatial_dims` (argument or `spatial:dimensions`) for non x/y names."""
+    data = xarray.DataArray(
+        numpy.zeros((2, 18, 36), dtype="float32"),
+        dims=("time", "lat", "lon"),
+        coords={"time": ["2022-01-01", "2022-01-02"]},
+    )
+    kwargs = {
+        "crs": CRS.from_epsg(4326),
+        "transform": Affine.translation(-180, 90) @ Affine.scale(10, -10),
+    }
+
+    with GeoArrayReader(input=data, spatial_dims=["lat", "lon"], **kwargs) as dst:
+        assert dst.spatial_dims == ["lat", "lon"]
+        assert dst.band_descriptions == ["2022-01-01", "2022-01-02"]
+        assert (dst.height, dst.width) == (18, 36)
+
+    data.attrs.update(
+        {
+            "zarr_conventions": [spatial_conventions],
+            "spatial:dimensions": ["lat", "lon"],
+        }
+    )
+    with GeoArrayReader(input=data, **kwargs) as dst:
+        assert dst.spatial_dims == ["lat", "lon"]
+        assert dst.band_descriptions == ["2022-01-01", "2022-01-02"]
+
+    # `spatial:dimensions` must match the order of the array dimensions
+    with pytest.raises(AssertionError, match="Invalid dimension order"):
+        GeoArrayReader(input=data.transpose("lat", "lon", "time"), **kwargs)
+
+    # spatial dimension names must exist in the DataArray
+    with pytest.raises(AssertionError):
+        GeoArrayReader(input=data, spatial_dims=["y", "x"], **kwargs)

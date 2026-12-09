@@ -46,6 +46,8 @@ try:
 except ImportError:  # pragma: nocover
     xarray = None  # type: ignore
 
+NON_BAND_DIMS = ["spatial_ref", "crs_wkt", "grid_mapping"]
+
 
 MULTISCALE_CONVENTION_UUID = "d35379db-88df-4056-af3a-620245f8e347"
 SPATIAL_CONVENTION_UUID = "689b58e2-cf7b-45e0-9fff-9cfc0883d6b4"
@@ -179,6 +181,12 @@ class GeoArrayReader(XarrayReader):
     # List of names for the first dimension (e.g time, bands, etc)
     band_names: list[str] | None = attr.ib(default=None)
 
+    # Names of the dimensions carrying the Y and X axes, in this order.
+    # Defaults to `spatial:dimensions` from the `spatial` zarr-convention,
+    # or to `["y", "x"]` when the DataArray has `y` and `x` dimensions.
+    # ref: https://github.com/zarr-conventions/spatial#spatialdimensions
+    spatial_dims: list[str] | None = attr.ib(default=None)
+
     _dims: list = attr.ib(init=False, factory=list)
 
     @options.default
@@ -221,11 +229,14 @@ class GeoArrayReader(XarrayReader):
             "CRS is required, either as an argument or in `geo-proj` zarr_conventions"
         )
 
+        # Spatial dimensions
+        self.spatial_dims = self._get_spatial_dims(attributes, _has_spatial)
+
         if len(self.input.shape) > 2:
+            # NOTE: without spatial dimension names, assume the last 2 dimensions are (y, x)
+            spatial_dims = self.spatial_dims or [str(d) for d in self.input.dims[-2:]]
             self._dims = [
-                d
-                for d in self.input.dims
-                if d not in ["x", "y", "spatial_ref", "crs_wkt", "grid_mapping"]
+                d for d in self.input.dims if d not in [*spatial_dims, *NON_BAND_DIMS]
             ]
 
         # NOTE: Assume shape of array is (bands, height, width) or (height, width)
@@ -257,10 +268,9 @@ class GeoArrayReader(XarrayReader):
         if not self.band_names and _has_coords:
             coordinates = attributes.get("coords:coordinates", {})
             _coords = list(coordinates.keys())
+            spatial_dims = self.spatial_dims or [str(d) for d in self.input.dims[-2:]]
             non_spatial_coords = next(
-                dim
-                for dim in _coords
-                if dim not in ["x", "y", "spatial_ref", "crs_wkt", "grid_mapping"]
+                dim for dim in _coords if dim not in [*spatial_dims, *NON_BAND_DIMS]
             )
             band_coordinates = coordinates[non_spatial_coords]
             if band_names := _get_bnames_from_coordinates(band_coordinates):
@@ -278,6 +288,38 @@ class GeoArrayReader(XarrayReader):
                 "Length of band_names must match number of bands in the array"
             )
 
+    def _get_spatial_dims(self, attributes: dict, has_spatial: bool) -> list[str] | None:
+        """Get the spatial dimension names and validate the dimension order.
+
+        The reader slices the array by position, so the dimensions must be
+        in the expected order: (band(s), y, x).
+        """
+        spatial_dims = self.spatial_dims
+        if not spatial_dims and has_spatial:
+            spatial_dims = attributes.get("spatial:dimensions")
+
+        if not spatial_dims and {"y", "x"}.issubset(self.input.dims):
+            spatial_dims = ["y", "x"]
+
+        if not spatial_dims:
+            return None
+
+        assert len(spatial_dims) == 2, (
+            f"Spatial dimensions must be [y_dim, x_dim], got {spatial_dims}"
+        )
+        assert set(spatial_dims).issubset(self.input.dims), (
+            f"Spatial dimensions {spatial_dims} not found in DataArray dimensions {self.input.dims}"
+        )
+
+        other_dims = [d for d in self.input.dims if d not in spatial_dims]
+        expected_dims = (*other_dims, *spatial_dims)
+        assert tuple(self.input.dims) == expected_dims, (
+            f"Invalid dimension order. Expected order: {expected_dims}. "
+            f"You can use `DataArray.transpose{expected_dims}` to reorder your dimensions."
+        )
+
+        return list(spatial_dims)
+
     @property
     def band_descriptions(self) -> list[str]:
         """
@@ -289,17 +331,9 @@ class GeoArrayReader(XarrayReader):
             return self.band_names
 
         if not self._dims:
+            spatial_dims = self.spatial_dims or [str(d) for d in self.input.dims[-2:]]
             coords_name = [
-                d
-                for d in self.input.coords
-                if d
-                not in [
-                    self.input.rio.x_dim,
-                    self.input.rio.y_dim,
-                    "spatial_ref",
-                    "crs_wkt",
-                    "grid_mapping",
-                ]
+                d for d in self.input.coords if d not in [*spatial_dims, *NON_BAND_DIMS]
             ]
             if coords_name:
                 return [str(self.input.coords[coords_name[0]].data)]
