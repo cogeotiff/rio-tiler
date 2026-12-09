@@ -1892,6 +1892,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#minzoommaxzoom-properties-deprecated" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        minzoom/maxzoom Properties Deprecated
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#new-features" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3626,6 +3637,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#minzoommaxzoom-properties-deprecated" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        minzoom/maxzoom Properties Deprecated
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#new-features" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4131,6 +4153,33 @@ document aims to help with migrating your code to use <code>rio-tiler</code> 10.
     <span class="k">except</span> <span class="ne">IndexError</span><span class="p">:</span>
         <span class="o">...</span>
 </code></pre></div>
+<h2 id="minzoommaxzoom-properties-deprecated"><code>minzoom</code>/<code>maxzoom</code> Properties Deprecated<a class="headerlink" href="#minzoommaxzoom-properties-deprecated" title="Permanent link">&para;</a></h2>
+<p>Accessing the <code>minzoom</code>/<code>maxzoom</code> properties of single-dataset readers (<code>Reader</code>, <code>ImageReader</code>, <code>XarrayReader</code>, <code>GeoArrayReader</code>, <code>rio_tiler.io.geotiff.Reader</code>, zarr Array and Group readers) emits a <code>DeprecationWarning</code>. Use the new <code>get_minzoom()</code>/<code>get_maxzoom()</code> methods (<code>await</code>-ed for async readers).</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># before (9.x)</span>
+<span class="k">with</span> <span class="n">Reader</span><span class="p">(</span><span class="s2">"cog.tif"</span><span class="p">)</span> <span class="k">as</span> <span class="n">src</span><span class="p">:</span>
+    <span class="n">minzoom</span><span class="p">,</span> <span class="n">maxzoom</span> <span class="o">=</span> <span class="n">src</span><span class="o">.</span><span class="n">minzoom</span><span class="p">,</span> <span class="n">src</span><span class="o">.</span><span class="n">maxzoom</span>
+
+<span class="c1"># now (10.x)</span>
+<span class="k">with</span> <span class="n">Reader</span><span class="p">(</span><span class="s2">"cog.tif"</span><span class="p">)</span> <span class="k">as</span> <span class="n">src</span><span class="p">:</span>
+    <span class="n">minzoom</span><span class="p">,</span> <span class="n">maxzoom</span> <span class="o">=</span> <span class="n">src</span><span class="o">.</span><span class="n">get_minzoom</span><span class="p">(),</span> <span class="n">src</span><span class="o">.</span><span class="n">get_maxzoom</span><span class="p">()</span>
+
+<span class="c1"># async readers</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">rio_tiler.io.geotiff</span><span class="w"> </span><span class="kn">import</span> <span class="n">Reader</span> <span class="k">as</span> <span class="n">GeoTIFFReader</span>
+
+<span class="k">async</span> <span class="k">with</span> <span class="n">GeoTIFFReader</span><span class="p">(</span><span class="n">geotiff</span><span class="p">)</span> <span class="k">as</span> <span class="n">src</span><span class="p">:</span>
+    <span class="n">minzoom</span> <span class="o">=</span> <span class="k">await</span> <span class="n">src</span><span class="o">.</span><span class="n">get_minzoom</span><span class="p">()</span>
+</code></pre></div>
+<p><code>MultiBaseReader</code> (e.g. <code>STACReader</code>) and the zarr Group readers can compute the zoom range from their assets/variables. Without <code>assets</code>, <code>MultiBaseReader</code> returns the user-defined <code>minzoom</code>/<code>maxzoom</code> (if set), else its default zoom levels. Without <code>variables</code>, the zarr Group readers return the group's zoom levels.</p>
+<div class="highlight"><pre><span></span><code><span class="k">with</span> <span class="n">STACReader</span><span class="p">(</span><span class="s2">"item.json"</span><span class="p">)</span> <span class="k">as</span> <span class="n">stac</span><span class="p">:</span>
+    <span class="n">stac</span><span class="o">.</span><span class="n">get_minzoom</span><span class="p">()</span>                       <span class="c1"># user-defined or default minzoom</span>
+    <span class="n">stac</span><span class="o">.</span><span class="n">get_minzoom</span><span class="p">(</span><span class="n">assets</span><span class="o">=</span><span class="p">[</span><span class="s2">"red"</span><span class="p">,</span> <span class="s2">"nir"</span><span class="p">])</span>  <span class="c1"># lowest minzoom of the assets</span>
+    <span class="n">stac</span><span class="o">.</span><span class="n">get_maxzoom</span><span class="p">(</span><span class="n">assets</span><span class="o">=</span><span class="p">[</span><span class="s2">"red"</span><span class="p">,</span> <span class="s2">"nir"</span><span class="p">])</span>  <span class="c1"># highest maxzoom of the assets</span>
+
+<span class="k">with</span> <span class="n">GroupReader</span><span class="p">(</span><span class="n">group</span><span class="p">)</span> <span class="k">as</span> <span class="n">src</span><span class="p">:</span>
+    <span class="n">src</span><span class="o">.</span><span class="n">get_minzoom</span><span class="p">()</span>                          <span class="c1"># default minzoom (based on group's metadata)</span>
+    <span class="n">src</span><span class="o">.</span><span class="n">get_maxzoom</span><span class="p">(</span><span class="n">variables</span><span class="o">=</span><span class="p">[</span><span class="s2">"temperature"</span><span class="p">])</span>
+</code></pre></div>
+<p><code>MultiBaseReader.minzoom</code>/<code>maxzoom</code> and mosaic backends' <code>minzoom</code>/<code>maxzoom</code> stay plain attributes (not deprecated).</p>
 <h2 id="new-features">New Features<a class="headerlink" href="#new-features" title="Permanent link">&para;</a></h2>
 <h3 id="imagedatareduce-pointdatareduce"><code>ImageData.reduce</code> / <code>PointData.reduce</code><a class="headerlink" href="#imagedatareduce-pointdatareduce" title="Permanent link">&para;</a></h3>
 <p>Reduce N-D data along a non-spatial dimension. Reduced dimensions are listed in <code>metadata["reduced"]</code>.</p>
@@ -4242,6 +4291,9 @@ document aims to help with migrating your code to use <code>rio-tiler</code> 10.
 </li>
 <li>
 <p><strong>Remove other deprecated usages</strong> - <code>MultiBandReader</code> -&gt; <code>MultiBaseReader</code>, <code>asset_indexes=</code> -&gt; <code>assets=[{"name": ..., "indexes": [...]}]</code>, <code>PixelSelectionMethod.lastbandhight</code> -&gt; <code>lastbandhigh</code>, drop <code>chunk_size=</code> from <code>async_mosaic_reader</code></p>
+</li>
+<li>
+<p><strong>Replace <code>.minzoom</code>/<code>.maxzoom</code></strong> - Use <code>get_minzoom()</code>/<code>get_maxzoom()</code> on readers (deprecated properties emit a <code>DeprecationWarning</code>)</p>
 </li>
 </ol>
 

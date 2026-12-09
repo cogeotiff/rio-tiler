@@ -3207,7 +3207,7 @@
                       <li class="md-nav__item">
                         <div class="md-nav__link">
                           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M15 13h1.5v2.82l2.44 1.41-.75 1.3L15 16.69zm4-5H5v11h4.67c-.43-.91-.67-1.93-.67-3a7 7 0 0 1 7-7c1.07 0 2.09.24 3 .67zM5 21a2 2 0 0 1-2-2V5c0-1.11.89-2 2-2h1V1h2v2h8V1h2v2h1a2 2 0 0 1 2 2v6.1c1.24 1.26 2 2.99 2 4.9a7 7 0 0 1-7 7c-1.91 0-3.64-.76-4.9-2zm11-9.85A4.85 4.85 0 0 0 11.15 16c0 2.68 2.17 4.85 4.85 4.85A4.85 4.85 0 0 0 20.85 16c0-2.68-2.17-4.85-4.85-4.85"/></svg>
-                          <time datetime="2026-12-07 00:00:00+00:00" class="md-ellipsis">December 7, 2026</time>
+                          <time datetime="2026-12-08 00:00:00+00:00" class="md-ellipsis">December 8, 2026</time>
                         </div>
                       </li>
                     
@@ -3229,7 +3229,7 @@
                           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 20a8 8 0 0 0 8-8 8 8 0 0 0-8-8 8 8 0 0 0-8 8 8 8 0 0 0 8 8m0-18a10 10 0 0 1 10 10 10 10 0 0 1-10 10C6.47 22 2 17.5 2 12A10 10 0 0 1 12 2m.5 5v5.25l4.5 2.67-.75 1.23L11 13V7z"/></svg>
                           <span class="md-ellipsis">
                             
-                              6 min read
+                              7 min read
                             
                           </span>
                         </div>
@@ -3300,6 +3300,8 @@ in production yet.</p>
 <li><code>MultiBaseReader</code> no longer drops the <code>asset_indexes</code> option. It is passed to the asset reader,
   which raises a <code>TypeError</code>. Use <code>assets=[{"name": "asset", "indexes": [1, 2]}]</code> instead.</li>
 <li>All readers raise <code>IndexError</code> for out-of-range band indexes.</li>
+<li>Reads and warps are limited to 1GB output arrays (<code>RIO_TILER_MAX_ARRAY_SIZE</code>). Larger reads
+  raise <code>MaxArraySizeError</code>.</li>
 </ul>
 <p>If you only use <code>rio_tiler.io.Reader</code> or <code>STACReader</code> with COGs, the first four points and the
 <code>asset_indexes</code> change are probably all you need to check.</p>
@@ -3413,6 +3415,9 @@ native pixels with rasterio, then warps them with the same code as the async-geo
 with <code>rio_tiler.io.Reader</code>.</p>
 <h3 id="smaller-changes">Smaller changes<a class="headerlink" href="#smaller-changes" title="Permanent link">&para;</a></h3>
 <ul>
+<li>New <code>get_minzoom()</code>/<code>get_maxzoom()</code> reader methods. <code>STACReader</code> and the zarr-python group
+  readers can compute the zoom range of specific <code>assets</code>/<code>variables</code>. Reading the <code>minzoom</code>/<code>maxzoom</code>
+  properties of single-dataset readers is deprecated.</li>
 <li><code>Reader.tile()</code> emits a <code>ZoomOutsideNativeRangeWarning</code> when the zoom is below the dataset
   <code>minzoom</code>. These tiles can be slow to create.</li>
 <li><code>rio_tiler.reader.read</code> doesn't read the dataset mask when the mask only comes from the nodata
@@ -3437,6 +3442,9 @@ with <code>rio_tiler.io.Reader</code>.</p>
   <code>point()</code> raises <code>PointOutsideBounds</code> for a point inside the bounds but outside the array.</li>
 <li>zarr-python group readers can read a group that declares the <code>spatial</code> convention without
   <code>spatial:dimensions</code>.</li>
+<li>Resizing masks (<code>ImageData.resize</code>, <code>ImageData.create_from_list</code>, mosaic readers) uses less
+  memory: masks are resized as <code>uint8</code> instead of <code>int64</code>.</li>
+<li><code>rio_tiler.reader</code> multiplies <code>Affine</code> matrices with <code>@</code> instead of <code>*</code>.</li>
 </ul>
 <hr />
 <h2 id="whats-next">What's next<a class="headerlink" href="#whats-next" title="Permanent link">&para;</a></h2>
@@ -3457,6 +3465,16 @@ or missing.</p>
 </thead>
 <tbody>
 <tr>
+<td><code>10.0.0b3</code></td>
+<td>2026-12-07</td>
+<td><a href="https://github.com/cogeotiff/rio-tiler/compare/10.0.0b2...10.0.0b3">10.0.0b2...10.0.0b3</a></td>
+</tr>
+<tr>
+<td><code>10.0.0b2</code></td>
+<td>2026-12-07</td>
+<td><a href="https://github.com/cogeotiff/rio-tiler/compare/10.0.0b1...10.0.0b2">10.0.0b1...10.0.0b2</a></td>
+</tr>
+<tr>
 <td><code>10.0.0b1</code></td>
 <td>2026-12-02</td>
 <td><a href="https://github.com/cogeotiff/rio-tiler/compare/10.0.0a1...10.0.0b1">10.0.0a1...10.0.0b1</a></td>
@@ -3470,10 +3488,14 @@ or missing.</p>
 </table>
 <h2 id="post-updates">Post updates<a class="headerlink" href="#post-updates" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>2026-12-07</strong> (unreleased): added zarr-coords <code>array</code> coordinates and per-variable <code>sel</code> in
+<li><strong>2026-12-08</strong> (unreleased): added the <code>get_minzoom()</code>/<code>get_maxzoom()</code> reader methods and the
+  <code>minzoom</code>/<code>maxzoom</code> properties deprecation.</li>
+<li><strong>2026-12-07</strong> (<code>10.0.0b3</code>): added the <code>Affine</code> multiplication fix in <code>rio_tiler.reader</code>.</li>
+<li><strong>2026-12-07</strong> (<code>10.0.0b2</code>): added zarr-coords <code>array</code> coordinates and per-variable <code>sel</code> in
   the zarr-python group readers. The <code>ArrayReader.coordinate_values</code> property added in
-  <code>10.0.0b1</code> was removed.</li>
-<li><strong>2026-12-04</strong> (unreleased): added the <code>ImageData.transform</code> attribute, read-only
+  <code>10.0.0b1</code> was removed. Added the <code>RIO_TILER_MAX_ARRAY_SIZE</code> memory limit and the mask
+  resizing memory fix.</li>
+<li><strong>2026-12-04</strong> (<code>10.0.0b2</code>): added the <code>ImageData.transform</code> attribute, read-only
   <code>ImageData</code>/<code>PointData</code> georeferencing, rotated transforms support and <code>window_from_bounds</code>.</li>
 <li><strong>2026-12-02</strong> (<code>10.0.0b1</code>): the post now covers every pre-release, not only <code>10.0.0a1</code>.
   Added the removed deprecated APIs (<code>MultiBandReader</code>, <code>ZarrReader</code>, <code>lastbandhight</code>,
