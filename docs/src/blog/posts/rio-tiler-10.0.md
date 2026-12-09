@@ -261,6 +261,7 @@ or missing.
 
 | Version | Date | Changes |
 | --- | --- | --- |
+| `10.0.0b4` | 2026-12-09 | [10.0.0b3...10.0.0b4](https://github.com/cogeotiff/rio-tiler/compare/10.0.0b3...10.0.0b4) |
 | `10.0.0b3` | 2026-12-07 | [10.0.0b2...10.0.0b3](https://github.com/cogeotiff/rio-tiler/compare/10.0.0b2...10.0.0b3) |
 | `10.0.0b2` | 2026-12-07 | [10.0.0b1...10.0.0b2](https://github.com/cogeotiff/rio-tiler/compare/10.0.0b1...10.0.0b2) |
 | `10.0.0b1` | 2026-12-02 | [10.0.0a1...10.0.0b1](https://github.com/cogeotiff/rio-tiler/compare/10.0.0a1...10.0.0b1) |
@@ -268,7 +269,7 @@ or missing.
 
 ## Post updates
 
-- **2026-12-08** (unreleased): added the `get_minzoom()`/`get_maxzoom()` reader methods and the
+- **2026-12-09** (`10.0.0b4`): added the `get_minzoom()`/`get_maxzoom()` reader methods and the
   `minzoom`/`maxzoom` properties deprecation.
 - **2026-12-07** (`10.0.0b3`): added the `Affine` multiplication fix in `rio_tiler.reader`.
 - **2026-12-07** (`10.0.0b2`): added zarr-coords `array` coordinates and per-variable `sel` in
