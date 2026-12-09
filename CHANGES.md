@@ -127,6 +127,14 @@
 * use `@` instead of `*` for affine matrix multiplication
 * compute cumulative weights in `float64` in `rio_tiler.utils._weighted_quantiles` (wrong `median`/`percentile_*` with `float32` coverage arrays, https://github.com/cogeotiff/rio-tiler/issues/1045)
 
+## 9.6.1 (2026-12-09)
+
+Backported from 10.0 (https://github.com/cogeotiff/rio-tiler/pull/1115):
+
+* fix `rio_tiler.io.xarray.XarrayReader` to raise `rioxarray.exceptions.InvalidDimensionOrder` when Y/X are not the last two dimensions (e.g. `(x, y)` or `(y, x, time)`). `point()` and `preview()` were returning transposed data for `(x, y)` arrays
+* fix `rio_tiler.experimental.xarray.GeoArrayReader` to raise an `AssertionError` when Y/X are not the last two dimensions
+* add `spatial_dims` attribute to `rio_tiler.experimental.xarray.GeoArrayReader` (`[y_dim, x_dim]`, defaults to `spatial:dimensions` from the `spatial` zarr-convention, or `["y", "x"]`). Spatial dimensions no longer need to be named `y`/`x`
+
 ## 9.6.0 (2026-12-04)
 
 Backported from 10.0 (https://github.com/cogeotiff/rio-tiler/pull/1108):
