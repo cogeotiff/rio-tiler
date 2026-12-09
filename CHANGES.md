@@ -1,6 +1,9 @@
 
 # Unreleased
 
+
+## 9.6.1 (2026-12-09)
+
 Backported from 10.0 (https://github.com/cogeotiff/rio-tiler/pull/1115):
 
 * fix `rio_tiler.io.xarray.XarrayReader` to raise `rioxarray.exceptions.InvalidDimensionOrder` when Y/X are not the last two dimensions (e.g. `(x, y)` or `(y, x, time)`). `point()` and `preview()` were returning transposed data for `(x, y)` arrays
