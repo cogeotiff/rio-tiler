@@ -1,7 +1,7 @@
 """rio-tiler types."""
 
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import Any, Literal, NotRequired
 
 import numpy
@@ -112,3 +112,40 @@ class AssetInfo(TypedDict):
     env: NotRequired[dict]
     metadata: NotRequired[dict]
     dataset_statistics: NotRequired[Sequence[tuple[float, float]]]
+
+
+SelMethod = Literal["nearest", "pad", "ffill", "backfill", "bfill"]
+
+
+class Selector(TypedDict):
+    """Label based selection for dimension.
+
+    Attributes:
+        dimension (str): dimension name.
+        values (Any): scalar label (the dimension is dropped), sequence of labels or slice of labels (inclusive bounds).
+        method (str, optional): method to use for inexact matches (nearest, pad/ffill, backfill/bfill). Defaults to exact match.
+
+    """
+
+    dimension: str
+    values: Any
+    method: NotRequired[SelMethod | None]
+
+
+ReduceOps = list[tuple[str, Callable[..., numpy.ma.MaskedArray]]]
+
+
+class VariableWithOptions(TypedDict):
+    """Variable name with per-variable read options.
+
+    Attributes:
+        name (str): Variable name.
+        sel (list of Selector, optional): label based selection for non-spatial dimensions, applied to this variable only (e.g `[{"dimension": "time", "values": "2025-01-01"}]`).
+
+    """
+
+    name: str
+    sel: NotRequired[Sequence[Selector]]
+
+
+VariableType = str | VariableWithOptions

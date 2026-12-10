@@ -12,7 +12,7 @@ import rasterio
 from affine import Affine
 from color_operations import parse_operations, scale_dtype, to_math_type
 from numpy.typing import NDArray
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from rasterio.coords import BoundingBox
 from rasterio.crs import CRS
 from rasterio.dtypes import dtype_ranges
@@ -75,7 +75,17 @@ class Info(Bounds):
     offsets: list[float] | None = None
     colormap: GDALColorMapType | None = None
 
-    model_config = {"extra": "allow"}
+    model_config = ConfigDict(extra="allow")
+
+
+class GeoZarrInfo(Bounds):
+    """GeoZarr Info."""
+
+    driver: str
+    variables: list[dict[str, Any]]
+    attributes: dict[str, Any]
+
+    model_config = ConfigDict(extra="allow")
 
 
 class BandStatistics(BaseModel):
@@ -97,7 +107,7 @@ class BandStatistics(BaseModel):
     valid_pixels: float
     description: str
 
-    model_config = {"extra": "allow"}
+    model_config = ConfigDict(extra="allow")
 
 
 def to_coordsbbox(bbox) -> BoundingBox | None:
