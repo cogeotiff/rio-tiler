@@ -11,7 +11,7 @@ import warnings
 from collections.abc import Callable, Sequence
 from functools import cached_property
 from threading import Condition
-from typing import Any, Literal, NotRequired, TypedDict, cast
+from typing import Any, TypedDict, cast
 
 import attr
 import numpy
@@ -37,8 +37,17 @@ from rio_tiler.errors import (
 )
 from rio_tiler.io import AsyncBaseReader, BaseReader
 from rio_tiler.io.base import SpatialMixin
-from rio_tiler.models import BandStatistics, Bounds, ImageData, Info, PointData
-from rio_tiler.types import BBox, NoData, RIOResampling, WarpResampling
+from rio_tiler.models import BandStatistics, GeoZarrInfo, ImageData, Info, PointData
+from rio_tiler.types import (
+    BBox,
+    NoData,
+    ReduceOps,
+    RIOResampling,
+    Selector,
+    SelMethod,
+    VariableType,
+    WarpResampling,
+)
 from rio_tiler.utils import (
     CRS_to_uri,
     _get_width_height,
@@ -170,26 +179,8 @@ def _get_slices(
     )
 
 
-SelMethod = Literal["nearest", "pad", "ffill", "backfill", "bfill"]
-
-
 # Coordinate values (used for selection) and labels getter for each non-spatial dimension
 CoordinatesValues = dict[str, tuple[numpy.ndarray, Callable[[numpy.ndarray], list[Any]]]]
-
-
-class Selector(TypedDict):
-    """Label based selection for one non-spatial dimension.
-
-    Attributes:
-        dimension (str): non-spatial dimension name.
-        values (Any): scalar label (the dimension is dropped), sequence of labels or slice of labels (inclusive bounds).
-        method (str, optional): method to use for inexact matches (nearest, pad/ffill, backfill/bfill). Defaults to exact match.
-
-    """
-
-    dimension: str
-    values: Any
-    method: NotRequired[SelMethod | None]
 
 
 def _to_datetime64(value: Any) -> numpy.datetime64:
@@ -1996,22 +1987,6 @@ def _get_zoom(
     return tms.zoom_for_res(resolution)
 
 
-class VariableWithOptions(TypedDict):
-    """Variable name with per-variable read options.
-
-    Attributes:
-        name (str): Variable name.
-        sel (list of Selector, optional): label based selection for non-spatial dimensions, applied to this variable only (e.g `[{"dimension": "time", "values": "2025-01-01"}]`).
-
-    """
-
-    name: str
-    sel: NotRequired[Sequence[Selector]]
-
-
-VariableType = str | VariableWithOptions
-
-
 class ArrayMetadata(TypedDict):
     """Array Metadata."""
 
@@ -2220,14 +2195,6 @@ def get_multiscale_level(
         resampling_method,
     )
     return variable_metadata[overviews[level - 1] if level else full_idx]
-
-
-class GeoZarrInfo(Bounds):
-    """GeoZarr Info."""
-
-    driver: str
-    variables: list[dict[str, Any]]
-    attributes: dict[str, Any]
 
 
 @attr.s
@@ -3007,7 +2974,7 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
         *,
         variables: Sequence[VariableType] | VariableType,
         expression: str | None = None,
-        reduce: list[tuple[str, Callable[..., numpy.ma.MaskedArray]]] | None = None,
+        reduce: ReduceOps | None = None,
         categorical: bool = False,
         categories: list[float] | None = None,
         percentiles: list[int] | None = None,
@@ -3058,7 +3025,7 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
         *,
         variables: Sequence[VariableType] | VariableType,
         expression: str | None = None,
-        reduce: list[tuple[str, Callable[..., numpy.ma.MaskedArray]]] | None = None,
+        reduce: ReduceOps | None = None,
         tilesize: int | None = None,
         nodata: NoData | None = None,
         reproject_method: WarpResampling = "nearest",
@@ -3118,7 +3085,7 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
         *,
         variables: Sequence[VariableType] | VariableType,
         expression: str | None = None,
-        reduce: list[tuple[str, Callable[..., numpy.ma.MaskedArray]]] | None = None,
+        reduce: ReduceOps | None = None,
         dst_crs: CRS | None = None,
         bounds_crs: CRS = WGS84_CRS,
         max_size: int | None = None,
@@ -3232,7 +3199,7 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
         *,
         variables: Sequence[VariableType] | VariableType,
         expression: str | None = None,
-        reduce: list[tuple[str, Callable[..., numpy.ma.MaskedArray]]] | None = None,
+        reduce: ReduceOps | None = None,
         dst_crs: CRS | None = None,
         max_size: int | None = 1024,
         height: int | None = None,
@@ -3336,7 +3303,7 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
         *,
         variables: Sequence[VariableType] | VariableType,
         expression: str | None = None,
-        reduce: list[tuple[str, Callable[..., numpy.ma.MaskedArray]]] | None = None,
+        reduce: ReduceOps | None = None,
         coord_crs: CRS = WGS84_CRS,
         nodata: NoData | None = None,
         **kwargs: Any,
@@ -3421,7 +3388,7 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
         *,
         variables: Sequence[VariableType] | VariableType,
         expression: str | None = None,
-        reduce: list[tuple[str, Callable[..., numpy.ma.MaskedArray]]] | None = None,
+        reduce: ReduceOps | None = None,
         dst_crs: CRS | None = None,
         shape_crs: CRS = WGS84_CRS,
         max_size: int | None = None,
@@ -4023,7 +3990,7 @@ class GroupReader(BaseReader, GroupMixin):
         *,
         variables: Sequence[VariableType] | VariableType,
         expression: str | None = None,
-        reduce: list[tuple[str, Callable[..., numpy.ma.MaskedArray]]] | None = None,
+        reduce: ReduceOps | None = None,
         categorical: bool = False,
         categories: list[float] | None = None,
         percentiles: list[int] | None = None,
@@ -4074,7 +4041,7 @@ class GroupReader(BaseReader, GroupMixin):
         *,
         variables: Sequence[VariableType] | VariableType,
         expression: str | None = None,
-        reduce: list[tuple[str, Callable[..., numpy.ma.MaskedArray]]] | None = None,
+        reduce: ReduceOps | None = None,
         tilesize: int | None = None,
         nodata: NoData | None = None,
         reproject_method: WarpResampling = "nearest",
@@ -4134,7 +4101,7 @@ class GroupReader(BaseReader, GroupMixin):
         *,
         variables: Sequence[VariableType] | VariableType,
         expression: str | None = None,
-        reduce: list[tuple[str, Callable[..., numpy.ma.MaskedArray]]] | None = None,
+        reduce: ReduceOps | None = None,
         dst_crs: CRS | None = None,
         bounds_crs: CRS = WGS84_CRS,
         max_size: int | None = None,
@@ -4248,7 +4215,7 @@ class GroupReader(BaseReader, GroupMixin):
         *,
         variables: Sequence[VariableType] | VariableType,
         expression: str | None = None,
-        reduce: list[tuple[str, Callable[..., numpy.ma.MaskedArray]]] | None = None,
+        reduce: ReduceOps | None = None,
         dst_crs: CRS | None = None,
         max_size: int | None = 1024,
         height: int | None = None,
@@ -4352,7 +4319,7 @@ class GroupReader(BaseReader, GroupMixin):
         *,
         variables: Sequence[VariableType] | VariableType,
         expression: str | None = None,
-        reduce: list[tuple[str, Callable[..., numpy.ma.MaskedArray]]] | None = None,
+        reduce: ReduceOps | None = None,
         coord_crs: CRS = WGS84_CRS,
         nodata: NoData | None = None,
         **kwargs: Any,
@@ -4437,7 +4404,7 @@ class GroupReader(BaseReader, GroupMixin):
         *,
         variables: Sequence[VariableType] | VariableType,
         expression: str | None = None,
-        reduce: list[tuple[str, Callable[..., numpy.ma.MaskedArray]]] | None = None,
+        reduce: ReduceOps | None = None,
         dst_crs: CRS | None = None,
         shape_crs: CRS = WGS84_CRS,
         max_size: int | None = None,
