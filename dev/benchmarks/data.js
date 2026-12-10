@@ -1,697 +1,8 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796897905500,
+  "lastUpdate": 1796898085719,
   "repoUrl": "https://github.com/cogeotiff/rio-tiler",
   "entries": {
     "rio-tiler Benchmarks": [
-      {
-        "commit": {
-          "author": {
-            "email": "vincent.sarago@gmail.com",
-            "name": "Vincent Sarago",
-            "username": "vincentsarago"
-          },
-          "committer": {
-            "email": "noreply@github.com",
-            "name": "GitHub",
-            "username": "web-flow"
-          },
-          "distinct": true,
-          "id": "0083fc7325d10c9f34f4b3e6ad7ef39a95a1e30f",
-          "message": "ci: update lock file (#1016)\n\n* ci: update lockfile\n\n* fix: adapt for rasterio 1.5",
-          "timestamp": "2026-10-09T16:21:14-06:00",
-          "tree_id": "ffb5172c4525015475b9c093b02bdfb28a141c31",
-          "url": "https://github.com/cogeotiff/rio-tiler/commit/0083fc7325d10c9f34f4b3e6ad7ef39a95a1e30f"
-        },
-        "date": 1791584707051,
-        "tool": "pytest",
-        "benches": [
-          {
-            "name": "equator-int8-nodata",
-            "value": 43.21615031142939,
-            "unit": "iter/sec",
-            "range": "stddev: 0.00042778569965732873",
-            "extra": "mean: 23.13949745161659 msec\nrounds: 31"
-          },
-          {
-            "name": "dateline-int8-nodata",
-            "value": 53.64885728470686,
-            "unit": "iter/sec",
-            "range": "stddev: 0.0004917923316791907",
-            "extra": "mean: 18.639725999999257 msec\nrounds: 40"
-          },
-          {
-            "name": "equator-uint8-nodata",
-            "value": 55.045727223008875,
-            "unit": "iter/sec",
-            "range": "stddev: 0.00038896906409578166",
-            "extra": "mean: 18.166714301886895 msec\nrounds: 53"
-          },
-          {
-            "name": "dateline-uint8-nodata",
-            "value": 67.50493027512825,
-            "unit": "iter/sec",
-            "range": "stddev: 0.00008134013788158186",
-            "extra": "mean: 14.813732803283015 msec\nrounds: 61"
-          },
-          {
-            "name": "equator-uint16-nodata",
-            "value": 50.41829652898159,
-            "unit": "iter/sec",
-            "range": "stddev: 0.00039147023632606033",
-            "extra": "mean: 19.834069551024538 msec\nrounds: 49"
-          },
-          {
-            "name": "dateline-uint16-nodata",
-            "value": 63.10906233340584,
-            "unit": "iter/sec",
-            "range": "stddev: 0.0006205046666340955",
-            "extra": "mean: 15.845584818183315 msec\nrounds: 55"
-          },
-          {
-            "name": "equator-int16-nodata",
-            "value": 48.08895742898966,
-            "unit": "iter/sec",
-            "range": "stddev: 0.00034959530469359714",
-            "extra": "mean: 20.794794760868864 msec\nrounds: 46"
-          },
-          {
-            "name": "dateline-int16-nodata",
-            "value": 63.73384241312627,
-            "unit": "iter/sec",
-            "range": "stddev: 0.000583703811832853",
-            "extra": "mean: 15.690251240744988 msec\nrounds: 54"
-          },
-          {
-            "name": "equator-uint32-nodata",
-            "value": 41.35638734453762,
-            "unit": "iter/sec",
-            "range": "stddev: 0.0002763354379298411",
-            "extra": "mean: 24.180061756097285 msec\nrounds: 41"
-          },
-          {
-            "name": "dateline-uint32-nodata",
-            "value": 47.67682392675325,
-            "unit": "iter/sec",
-            "range": "stddev: 0.00047979530621261953",
-            "extra": "mean: 20.974551524999185 msec\nrounds: 40"
-          },
-          {
-            "name": "equator-int32-nodata",
-            "value": 37.62388788719419,
-            "unit": "iter/sec",
-            "range": "stddev: 0.0004759552615440319",
-            "extra": "mean: 26.57885870270105 msec\nrounds: 37"
-          },
-          {
-            "name": "dateline-int32-nodata",
-            "value": 52.0954564447776,
-            "unit": "iter/sec",
-            "range": "stddev: 0.0002802293473619608",
-            "extra": "mean: 19.19553197619112 msec\nrounds: 42"
-          },
-          {
-            "name": "equator-float16-nodata",
-            "value": 27.793480349706098,
-            "unit": "iter/sec",
-            "range": "stddev: 0.0001791834499631403",
-            "extra": "mean: 35.97966096428706 msec\nrounds: 28"
-          },
-          {
-            "name": "dateline-float16-nodata",
-            "value": 22.17298437692008,
-            "unit": "iter/sec",
-            "range": "stddev: 0.0005035451289300402",
-            "extra": "mean: 45.099928047615585 msec\nrounds: 21"
-          },
-          {
-            "name": "equator-float32-nodata",
-            "value": 40.2339622203712,
-            "unit": "iter/sec",
-            "range": "stddev: 0.0010437364835482656",
-            "extra": "mean: 24.854623925000396 msec\nrounds: 40"
-          },
-          {
-            "name": "dateline-float32-nodata",
-            "value": 58.91447256406584,
-            "unit": "iter/sec",
-            "range": "stddev: 0.0004052451214969259",
-            "extra": "mean: 16.97375799999842 msec\nrounds: 45"
-          },
-          {
-            "name": "equator-float64-nodata",
-            "value": 35.718471946776695,
-            "unit": "iter/sec",
-            "range": "stddev: 0.0017037441789745755",
-            "extra": "mean: 27.99671837838074 msec\nrounds: 37"
-          },
-          {
-            "name": "dateline-float64-nodata",
-            "value": 49.837350885538356,
-            "unit": "iter/sec",
-            "range": "stddev: 0.0005478745587344976",
-            "extra": "mean: 20.065271974361238 msec\nrounds: 39"
-          },
-          {
-            "name": "equator-int64-nodata",
-            "value": 44.7438777215753,
-            "unit": "iter/sec",
-            "range": "stddev: 0.0008526024383933253",
-            "extra": "mean: 22.349426355548175 msec\nrounds: 45"
-          },
-          {
-            "name": "dateline-int64-nodata",
-            "value": 71.89432484401196,
-            "unit": "iter/sec",
-            "range": "stddev: 0.00026791129661624347",
-            "extra": "mean: 13.909303720004118 msec\nrounds: 50"
-          },
-          {
-            "name": "equator-uint64-nodata",
-            "value": 44.12757909729447,
-            "unit": "iter/sec",
-            "range": "stddev: 0.0015665951938685088",
-            "extra": "mean: 22.661564954541355 msec\nrounds: 44"
-          },
-          {
-            "name": "dateline-uint64-nodata",
-            "value": 75.08801955570699,
-            "unit": "iter/sec",
-            "range": "stddev: 0.0005743054823730599",
-            "extra": "mean: 13.317703755099185 msec\nrounds: 49"
-          },
-          {
-            "name": "equator-int8-alpha",
-            "value": 58.023128752698554,
-            "unit": "iter/sec",
-            "range": "stddev: 0.0007451028576732716",
-            "extra": "mean: 17.234506678571545 msec\nrounds: 56"
-          },
-          {
-            "name": "dateline-int8-alpha",
-            "value": 140.00741217732931,
-            "unit": "iter/sec",
-            "range": "stddev: 0.00016055490555255529",
-            "extra": "mean: 7.1424789905653645 msec\nrounds: 106"
-          },
-          {
-            "name": "equator-uint8-alpha",
-            "value": 66.08612724254802,
-            "unit": "iter/sec",
-            "range": "stddev: 0.00025718630971954056",
-            "extra": "mean: 15.131768825396886 msec\nrounds: 63"
-          },
-          {
-            "name": "dateline-uint8-alpha",
-            "value": 160.76720075233342,
-            "unit": "iter/sec",
-            "range": "stddev: 0.00010874758565127365",
-            "extra": "mean: 6.220174235293984 msec\nrounds: 119"
-          },
-          {
-            "name": "equator-uint16-alpha",
-            "value": 63.8364248859178,
-            "unit": "iter/sec",
-            "range": "stddev: 0.001154727091082629",
-            "extra": "mean: 15.665037661289803 msec\nrounds: 62"
-          },
-          {
-            "name": "dateline-uint16-alpha",
-            "value": 147.33975795522923,
-            "unit": "iter/sec",
-            "range": "stddev: 0.0004942720708816947",
-            "extra": "mean: 6.787034361111553 msec\nrounds: 108"
-          },
-          {
-            "name": "equator-int16-alpha",
-            "value": 58.73066259704445,
-            "unit": "iter/sec",
-            "range": "stddev: 0.00030318866934506735",
-            "extra": "mean: 17.026880947369456 msec\nrounds: 57"
-          },
-          {
-            "name": "dateline-int16-alpha",
-            "value": 140.40524867398875,
-            "unit": "iter/sec",
-            "range": "stddev: 0.000347852574965572",
-            "extra": "mean: 7.122240866663971 msec\nrounds: 105"
-          },
-          {
-            "name": "equator-uint32-alpha",
-            "value": 52.27910885650941,
-            "unit": "iter/sec",
-            "range": "stddev: 0.0014521646434192004",
-            "extra": "mean: 19.128099576920913 msec\nrounds: 52"
-          },
-          {
-            "name": "dateline-uint32-alpha",
-            "value": 120.19137826536145,
-            "unit": "iter/sec",
-            "range": "stddev: 0.00026520314297547834",
-            "extra": "mean: 8.320064337661355 msec\nrounds: 77"
-          },
-          {
-            "name": "equator-int32-alpha",
-            "value": 46.73734042172847,
-            "unit": "iter/sec",
-            "range": "stddev: 0.00023423940261595868",
-            "extra": "mean: 21.39616826667129 msec\nrounds: 45"
-          },
-          {
-            "name": "dateline-int32-alpha",
-            "value": 121.33716546092799,
-            "unit": "iter/sec",
-            "range": "stddev: 0.00031002046742143596",
-            "extra": "mean: 8.241497946661791 msec\nrounds: 75"
-          },
-          {
-            "name": "equator-float16-alpha",
-            "value": 47.70970107825599,
-            "unit": "iter/sec",
-            "range": "stddev: 0.0006892250464208192",
-            "extra": "mean: 20.960097787235068 msec\nrounds: 47"
-          },
-          {
-            "name": "dateline-float16-alpha",
-            "value": 128.01308232263037,
-            "unit": "iter/sec",
-            "range": "stddev: 0.00033873331535517505",
-            "extra": "mean: 7.811701599995131 msec\nrounds: 85"
-          },
-          {
-            "name": "equator-float32-alpha",
-            "value": 48.07374605930883,
-            "unit": "iter/sec",
-            "range": "stddev: 0.0005594942289715805",
-            "extra": "mean: 20.80137459573662 msec\nrounds: 47"
-          },
-          {
-            "name": "dateline-float32-alpha",
-            "value": 126.38708079297062,
-            "unit": "iter/sec",
-            "range": "stddev: 0.00046457912224337245",
-            "extra": "mean: 7.912201102564098 msec\nrounds: 78"
-          },
-          {
-            "name": "equator-float64-alpha",
-            "value": 42.72852293763521,
-            "unit": "iter/sec",
-            "range": "stddev: 0.0003604552110999552",
-            "extra": "mean: 23.403570524999395 msec\nrounds: 40"
-          },
-          {
-            "name": "dateline-float64-alpha",
-            "value": 105.22694439786952,
-            "unit": "iter/sec",
-            "range": "stddev: 0.000217077402780971",
-            "extra": "mean: 9.503269392855682 msec\nrounds: 56"
-          },
-          {
-            "name": "equator-int64-alpha",
-            "value": 42.89775732004388,
-            "unit": "iter/sec",
-            "range": "stddev: 0.000511688557471209",
-            "extra": "mean: 23.311241950001715 msec\nrounds: 40"
-          },
-          {
-            "name": "dateline-int64-alpha",
-            "value": 96.70955239827445,
-            "unit": "iter/sec",
-            "range": "stddev: 0.0004108834235703013",
-            "extra": "mean: 10.340240185186119 msec\nrounds: 54"
-          },
-          {
-            "name": "equator-uint64-alpha",
-            "value": 47.99877711915479,
-            "unit": "iter/sec",
-            "range": "stddev: 0.00042897357599893277",
-            "extra": "mean: 20.833864111111527 msec\nrounds: 45"
-          },
-          {
-            "name": "dateline-uint64-alpha",
-            "value": 103.35065561248868,
-            "unit": "iter/sec",
-            "range": "stddev: 0.00028896129609717663",
-            "extra": "mean: 9.675797352940663 msec\nrounds: 34"
-          },
-          {
-            "name": "equator-int8-mask",
-            "value": 61.33237618235423,
-            "unit": "iter/sec",
-            "range": "stddev: 0.00023255713550705468",
-            "extra": "mean: 16.304602271185235 msec\nrounds: 59"
-          },
-          {
-            "name": "dateline-int8-mask",
-            "value": 134.79845909401624,
-            "unit": "iter/sec",
-            "range": "stddev: 0.0002976804755873398",
-            "extra": "mean: 7.41848242718073 msec\nrounds: 103"
-          },
-          {
-            "name": "equator-uint8-mask",
-            "value": 65.56524158502566,
-            "unit": "iter/sec",
-            "range": "stddev: 0.0003102530321668453",
-            "extra": "mean: 15.251983761902103 msec\nrounds: 63"
-          },
-          {
-            "name": "dateline-uint8-mask",
-            "value": 140.77573846148252,
-            "unit": "iter/sec",
-            "range": "stddev: 0.00014366972861544304",
-            "extra": "mean: 7.1034967454538265 msec\nrounds: 110"
-          },
-          {
-            "name": "equator-uint16-mask",
-            "value": 63.34620105830335,
-            "unit": "iter/sec",
-            "range": "stddev: 0.0001916988858998793",
-            "extra": "mean: 15.78626631579071 msec\nrounds: 57"
-          },
-          {
-            "name": "dateline-uint16-mask",
-            "value": 134.06391504467922,
-            "unit": "iter/sec",
-            "range": "stddev: 0.0001715953530703584",
-            "extra": "mean: 7.459128727269615 msec\nrounds: 88"
-          },
-          {
-            "name": "equator-int16-mask",
-            "value": 60.603637537122594,
-            "unit": "iter/sec",
-            "range": "stddev: 0.0004911428568664145",
-            "extra": "mean: 16.500659706893877 msec\nrounds: 58"
-          },
-          {
-            "name": "dateline-int16-mask",
-            "value": 129.44383513150805,
-            "unit": "iter/sec",
-            "range": "stddev: 0.00021923948639051882",
-            "extra": "mean: 7.7253582527437725 msec\nrounds: 91"
-          },
-          {
-            "name": "equator-uint32-mask",
-            "value": 57.39500643214411,
-            "unit": "iter/sec",
-            "range": "stddev: 0.0007286787076994734",
-            "extra": "mean: 17.4231185283037 msec\nrounds: 53"
-          },
-          {
-            "name": "dateline-uint32-mask",
-            "value": 118.44847808595587,
-            "unit": "iter/sec",
-            "range": "stddev: 0.00041193343555064136",
-            "extra": "mean: 8.44248922535179 msec\nrounds: 71"
-          },
-          {
-            "name": "equator-int32-mask",
-            "value": 51.18245108930216,
-            "unit": "iter/sec",
-            "range": "stddev: 0.00024502687289118156",
-            "extra": "mean: 19.53794667346468 msec\nrounds: 49"
-          },
-          {
-            "name": "dateline-int32-mask",
-            "value": 120.70723985661601,
-            "unit": "iter/sec",
-            "range": "stddev: 0.00020860928452054423",
-            "extra": "mean: 8.284507219184745 msec\nrounds: 73"
-          },
-          {
-            "name": "equator-float16-mask",
-            "value": 51.542665184268884,
-            "unit": "iter/sec",
-            "range": "stddev: 0.0003993463015345957",
-            "extra": "mean: 19.401402632652484 msec\nrounds: 49"
-          },
-          {
-            "name": "dateline-float16-mask",
-            "value": 120.8894652845552,
-            "unit": "iter/sec",
-            "range": "stddev: 0.0002494955755158675",
-            "extra": "mean: 8.272019382715888 msec\nrounds: 81"
-          },
-          {
-            "name": "equator-float32-mask",
-            "value": 50.812587865486336,
-            "unit": "iter/sec",
-            "range": "stddev: 0.00023790753693327067",
-            "extra": "mean: 19.68016277083251 msec\nrounds: 48"
-          },
-          {
-            "name": "dateline-float32-mask",
-            "value": 115.26871269396028,
-            "unit": "iter/sec",
-            "range": "stddev: 0.0002118747743261101",
-            "extra": "mean: 8.675381000003107 msec\nrounds: 69"
-          },
-          {
-            "name": "equator-float64-mask",
-            "value": 46.92050123939452,
-            "unit": "iter/sec",
-            "range": "stddev: 0.0005093945346207432",
-            "extra": "mean: 21.312645295451336 msec\nrounds: 44"
-          },
-          {
-            "name": "dateline-float64-mask",
-            "value": 101.62746116350108,
-            "unit": "iter/sec",
-            "range": "stddev: 0.00026294193424046666",
-            "extra": "mean: 9.839860098356409 msec\nrounds: 61"
-          },
-          {
-            "name": "equator-int64-mask",
-            "value": 46.35487472389296,
-            "unit": "iter/sec",
-            "range": "stddev: 0.0001935166408833135",
-            "extra": "mean: 21.572704186051098 msec\nrounds: 43"
-          },
-          {
-            "name": "dateline-int64-mask",
-            "value": 102.182294580623,
-            "unit": "iter/sec",
-            "range": "stddev: 0.00021588859100621293",
-            "extra": "mean: 9.786431241382905 msec\nrounds: 58"
-          },
-          {
-            "name": "equator-uint64-mask",
-            "value": 49.39495226348282,
-            "unit": "iter/sec",
-            "range": "stddev: 0.00022988607739683777",
-            "extra": "mean: 20.24498363042836 msec\nrounds: 46"
-          },
-          {
-            "name": "dateline-uint64-mask",
-            "value": 104.08693394358434,
-            "unit": "iter/sec",
-            "range": "stddev: 0.00026887236212196823",
-            "extra": "mean: 9.607353796606262 msec\nrounds: 59"
-          },
-          {
-            "name": "equator-int8-none",
-            "value": 60.13372513742972,
-            "unit": "iter/sec",
-            "range": "stddev: 0.0003292837246666963",
-            "extra": "mean: 16.629603399998892 msec\nrounds: 60"
-          },
-          {
-            "name": "dateline-int8-none",
-            "value": 130.9483345871284,
-            "unit": "iter/sec",
-            "range": "stddev: 0.00012732088918666098",
-            "extra": "mean: 7.636599603598894 msec\nrounds: 111"
-          },
-          {
-            "name": "equator-uint8-none",
-            "value": 68.11241304019825,
-            "unit": "iter/sec",
-            "range": "stddev: 0.000426657312902121",
-            "extra": "mean: 14.681611696972546 msec\nrounds: 66"
-          },
-          {
-            "name": "dateline-uint8-none",
-            "value": 151.80769697853563,
-            "unit": "iter/sec",
-            "range": "stddev: 0.0002186032987226563",
-            "extra": "mean: 6.58728127692624 msec\nrounds: 130"
-          },
-          {
-            "name": "equator-uint16-none",
-            "value": 63.1052747356255,
-            "unit": "iter/sec",
-            "range": "stddev: 0.001171662970680558",
-            "extra": "mean: 15.846535875002843 msec\nrounds: 64"
-          },
-          {
-            "name": "dateline-uint16-none",
-            "value": 155.00339995652791,
-            "unit": "iter/sec",
-            "range": "stddev: 0.00035461563418074353",
-            "extra": "mean: 6.451471388888624 msec\nrounds: 108"
-          },
-          {
-            "name": "equator-int16-none",
-            "value": 61.23877465624301,
-            "unit": "iter/sec",
-            "range": "stddev: 0.0004139299743644949",
-            "extra": "mean: 16.3295233389856 msec\nrounds: 59"
-          },
-          {
-            "name": "dateline-int16-none",
-            "value": 152.01946241237823,
-            "unit": "iter/sec",
-            "range": "stddev: 0.00030984178379087714",
-            "extra": "mean: 6.578105093460551 msec\nrounds: 107"
-          },
-          {
-            "name": "equator-uint32-none",
-            "value": 53.55602210155129,
-            "unit": "iter/sec",
-            "range": "stddev: 0.00023817767678019675",
-            "extra": "mean: 18.672036509803334 msec\nrounds: 51"
-          },
-          {
-            "name": "dateline-uint32-none",
-            "value": 115.63508731989859,
-            "unit": "iter/sec",
-            "range": "stddev: 0.00017988053319170194",
-            "extra": "mean: 8.647894191782386 msec\nrounds: 73"
-          },
-          {
-            "name": "equator-int32-none",
-            "value": 48.24323679963448,
-            "unit": "iter/sec",
-            "range": "stddev: 0.00017301832001643486",
-            "extra": "mean: 20.7282940851012 msec\nrounds: 47"
-          },
-          {
-            "name": "dateline-int32-none",
-            "value": 113.4175213426493,
-            "unit": "iter/sec",
-            "range": "stddev: 0.0002467968322420837",
-            "extra": "mean: 8.816979847221914 msec\nrounds: 72"
-          },
-          {
-            "name": "equator-float16-none",
-            "value": 48.264432815501735,
-            "unit": "iter/sec",
-            "range": "stddev: 0.0002818576288320551",
-            "extra": "mean: 20.719190958332707 msec\nrounds: 48"
-          },
-          {
-            "name": "dateline-float16-none",
-            "value": 98.06051455818587,
-            "unit": "iter/sec",
-            "range": "stddev: 0.00023545413927937963",
-            "extra": "mean: 10.19778454667024 msec\nrounds: 75"
-          },
-          {
-            "name": "equator-float32-none",
-            "value": 51.28273705058729,
-            "unit": "iter/sec",
-            "range": "stddev: 0.0001381176562293649",
-            "extra": "mean: 19.49973924000119 msec\nrounds: 50"
-          },
-          {
-            "name": "dateline-float32-none",
-            "value": 139.8411566174526,
-            "unit": "iter/sec",
-            "range": "stddev: 0.00023714171540683442",
-            "extra": "mean: 7.150970602564344 msec\nrounds: 78"
-          },
-          {
-            "name": "equator-float64-none",
-            "value": 45.50003994800539,
-            "unit": "iter/sec",
-            "range": "stddev: 0.00015345819569042893",
-            "extra": "mean: 21.978002681816054 msec\nrounds: 44"
-          },
-          {
-            "name": "dateline-float64-none",
-            "value": 102.95332501429064,
-            "unit": "iter/sec",
-            "range": "stddev: 0.0001659070591718714",
-            "extra": "mean: 9.713139423726167 msec\nrounds: 59"
-          },
-          {
-            "name": "equator-int64-none",
-            "value": 45.76394883671001,
-            "unit": "iter/sec",
-            "range": "stddev: 0.00015013474167026552",
-            "extra": "mean: 21.85126120930019 msec\nrounds: 43"
-          },
-          {
-            "name": "dateline-int64-none",
-            "value": 100.90501899669341,
-            "unit": "iter/sec",
-            "range": "stddev: 0.00023936826490771884",
-            "extra": "mean: 9.910309813556145 msec\nrounds: 59"
-          },
-          {
-            "name": "equator-uint64-none",
-            "value": 48.16009346442007,
-            "unit": "iter/sec",
-            "range": "stddev: 0.00017777329866868884",
-            "extra": "mean: 20.764079304347376 msec\nrounds: 46"
-          },
-          {
-            "name": "dateline-uint64-none",
-            "value": 102.07557117635383,
-            "unit": "iter/sec",
-            "range": "stddev: 0.00013823826127623638",
-            "extra": "mean: 9.796663280701324 msec\nrounds: 57"
-          },
-          {
-            "name": "STACReader",
-            "value": 11.481413512364083,
-            "unit": "iter/sec",
-            "range": "stddev: 0.0026877878691435393",
-            "extra": "mean: 87.09728979999909 msec\nrounds: 5"
-          },
-          {
-            "name": "STACReader-With-Threads",
-            "value": 11.363431152747907,
-            "unit": "iter/sec",
-            "range": "stddev: 0.008000722913444176",
-            "extra": "mean: 88.00158918181853 msec\nrounds: 11"
-          },
-          {
-            "name": "XarrayReader",
-            "value": 50.368344965943955,
-            "unit": "iter/sec",
-            "range": "stddev: 0.00022474592902459864",
-            "extra": "mean: 19.853739500000245 msec\nrounds: 40"
-          },
-          {
-            "name": "Mosaic-FirstMethod",
-            "value": 36.28628542362384,
-            "unit": "iter/sec",
-            "range": "stddev: 0.0002865976903441548",
-            "extra": "mean: 27.558621344827973 msec\nrounds: 29"
-          },
-          {
-            "name": "Mosaic-FirstMethod-With-Threads",
-            "value": 9.207342499134729,
-            "unit": "iter/sec",
-            "range": "stddev: 0.002962374863432354",
-            "extra": "mean: 108.60897160000036 msec\nrounds: 10"
-          },
-          {
-            "name": "Mosaic-MeanMethod",
-            "value": 11.443635263299724,
-            "unit": "iter/sec",
-            "range": "stddev: 0.005216009536570385",
-            "extra": "mean: 87.38481933333257 msec\nrounds: 12"
-          },
-          {
-            "name": "Mosaic-MeanMethod-With-Threads",
-            "value": 8.521589099913685,
-            "unit": "iter/sec",
-            "range": "stddev: 0.0027574430774287622",
-            "extra": "mean: 117.34900477777425 msec\nrounds: 9"
-          }
-        ]
-      },
       {
         "commit": {
           "author": {
@@ -68900,6 +68211,695 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.005422469156344287",
             "extra": "mean: 78.53587733332763 msec\nrounds: 12"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "vincent.sarago@gmail.com",
+            "name": "github-actions",
+            "username": "vincentsarago"
+          },
+          "committer": {
+            "email": "vincent.sarago@gmail.com",
+            "name": "github-actions",
+            "username": "vincentsarago"
+          },
+          "distinct": true,
+          "id": "01b56dc603acb375233b2ab24f9e7de29abfa4b6",
+          "message": "Bump version: 10.0.0b4 → 10.0.0b5",
+          "timestamp": "2026-12-10T11:17:36+01:00",
+          "tree_id": "e9cdcc805bbdebfcdeef9455a909c4a4b1796e65",
+          "url": "https://github.com/cogeotiff/rio-tiler/commit/01b56dc603acb375233b2ab24f9e7de29abfa4b6"
+        },
+        "date": 1796898081576,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "equator-int8-nodata",
+            "value": 65.02275024500562,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00019555267178614084",
+            "extra": "mean: 15.379232595237843 msec\nrounds: 42"
+          },
+          {
+            "name": "dateline-int8-nodata",
+            "value": 87.83360739103817,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00014679042663381874",
+            "extra": "mean: 11.385163716980978 msec\nrounds: 53"
+          },
+          {
+            "name": "equator-uint8-nodata",
+            "value": 70.20776740625878,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00020879464166013886",
+            "extra": "mean: 14.243438253968085 msec\nrounds: 63"
+          },
+          {
+            "name": "dateline-uint8-nodata",
+            "value": 103.14662154083172,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00021099523989252003",
+            "extra": "mean: 9.694937023256152 msec\nrounds: 86"
+          },
+          {
+            "name": "equator-uint16-nodata",
+            "value": 62.94664622580757,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00036694939667506805",
+            "extra": "mean: 15.886469890909117 msec\nrounds: 55"
+          },
+          {
+            "name": "dateline-uint16-nodata",
+            "value": 100.95245049626254,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00011613832147979457",
+            "extra": "mean: 9.905653553570966 msec\nrounds: 56"
+          },
+          {
+            "name": "equator-int16-nodata",
+            "value": 50.67343921147656,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00033970659696466184",
+            "extra": "mean: 19.734204260868864 msec\nrounds: 46"
+          },
+          {
+            "name": "dateline-int16-nodata",
+            "value": 100.94437778495575,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00019689675314905227",
+            "extra": "mean: 9.906445727272937 msec\nrounds: 55"
+          },
+          {
+            "name": "equator-uint32-nodata",
+            "value": 50.89669599849346,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0005294182645105009",
+            "extra": "mean: 19.64764078260797 msec\nrounds: 46"
+          },
+          {
+            "name": "dateline-uint32-nodata",
+            "value": 80.1214864548704,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0003819439607598488",
+            "extra": "mean: 12.481046523809372 msec\nrounds: 42"
+          },
+          {
+            "name": "equator-int32-nodata",
+            "value": 41.2044784267119,
+            "unit": "iter/sec",
+            "range": "stddev: 0.000646316020352633",
+            "extra": "mean: 24.26920660526365 msec\nrounds: 38"
+          },
+          {
+            "name": "dateline-int32-nodata",
+            "value": 84.30292344930237,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0002156409952278011",
+            "extra": "mean: 11.861984840909752 msec\nrounds: 44"
+          },
+          {
+            "name": "equator-float16-nodata",
+            "value": 40.62200560809683,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0004347652171967654",
+            "extra": "mean: 24.61719910256422 msec\nrounds: 39"
+          },
+          {
+            "name": "dateline-float16-nodata",
+            "value": 44.96444024032617,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0003361885885609906",
+            "extra": "mean: 22.239796484848803 msec\nrounds: 33"
+          },
+          {
+            "name": "equator-float32-nodata",
+            "value": 42.358354773543695,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0004459524939344542",
+            "extra": "mean: 23.608093500000216 msec\nrounds: 40"
+          },
+          {
+            "name": "dateline-float32-nodata",
+            "value": 95.22286468096996,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00021615988686465322",
+            "extra": "mean: 10.501679437500133 msec\nrounds: 48"
+          },
+          {
+            "name": "equator-float64-nodata",
+            "value": 37.48570197596014,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0004860267070116434",
+            "extra": "mean: 26.676838028571737 msec\nrounds: 35"
+          },
+          {
+            "name": "dateline-float64-nodata",
+            "value": 85.91347028144264,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00027997682497422704",
+            "extra": "mean: 11.639618289473294 msec\nrounds: 38"
+          },
+          {
+            "name": "equator-int64-nodata",
+            "value": 35.636224528094054,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0006604992472310824",
+            "extra": "mean: 28.061334028570933 msec\nrounds: 35"
+          },
+          {
+            "name": "dateline-int64-nodata",
+            "value": 69.8137901456266,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00038069514919243836",
+            "extra": "mean: 14.323817657142968 msec\nrounds: 35"
+          },
+          {
+            "name": "equator-uint64-nodata",
+            "value": 35.229159063882655,
+            "unit": "iter/sec",
+            "range": "stddev: 0.000403721935452599",
+            "extra": "mean: 28.385576794116886 msec\nrounds: 34"
+          },
+          {
+            "name": "dateline-uint64-nodata",
+            "value": 71.92014518056352,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00031210150258257567",
+            "extra": "mean: 13.904310085712268 msec\nrounds: 35"
+          },
+          {
+            "name": "equator-int8-alpha",
+            "value": 62.97237289313685,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0003357373551930371",
+            "extra": "mean: 15.879979649123031 msec\nrounds: 57"
+          },
+          {
+            "name": "dateline-int8-alpha",
+            "value": 130.0354903109978,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00018857350160157802",
+            "extra": "mean: 7.690208247059031 msec\nrounds: 85"
+          },
+          {
+            "name": "equator-uint8-alpha",
+            "value": 69.9378172038078,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0002957443242680015",
+            "extra": "mean: 14.298415935485538 msec\nrounds: 62"
+          },
+          {
+            "name": "dateline-uint8-alpha",
+            "value": 141.48639270675895,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00012414069709450277",
+            "extra": "mean: 7.067817483145353 msec\nrounds: 89"
+          },
+          {
+            "name": "equator-uint16-alpha",
+            "value": 66.52099710807676,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00025030710278623163",
+            "extra": "mean: 15.03284742372846 msec\nrounds: 59"
+          },
+          {
+            "name": "dateline-uint16-alpha",
+            "value": 140.99916985505976,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00012957689723499445",
+            "extra": "mean: 7.092240337499511 msec\nrounds: 80"
+          },
+          {
+            "name": "equator-int16-alpha",
+            "value": 48.246976400856795,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0002736229993382144",
+            "extra": "mean: 20.72668744444349 msec\nrounds: 45"
+          },
+          {
+            "name": "dateline-int16-alpha",
+            "value": 133.18001877229105,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00019963666412257857",
+            "extra": "mean: 7.508633871795613 msec\nrounds: 78"
+          },
+          {
+            "name": "equator-uint32-alpha",
+            "value": 50.12100153538532,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0006279466514558203",
+            "extra": "mean: 19.951716234042177 msec\nrounds: 47"
+          },
+          {
+            "name": "dateline-uint32-alpha",
+            "value": 113.79776725664237,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0003101585016952295",
+            "extra": "mean: 8.787518631580445 msec\nrounds: 57"
+          },
+          {
+            "name": "equator-int32-alpha",
+            "value": 39.46167185027506,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0005658444542474661",
+            "extra": "mean: 25.341044945946194 msec\nrounds: 37"
+          },
+          {
+            "name": "dateline-int32-alpha",
+            "value": 118.6534000646755,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0002431432369740572",
+            "extra": "mean: 8.427908508773628 msec\nrounds: 57"
+          },
+          {
+            "name": "equator-float16-alpha",
+            "value": 42.677780006101855,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0004091973114665787",
+            "extra": "mean: 23.431396850000752 msec\nrounds: 40"
+          },
+          {
+            "name": "dateline-float16-alpha",
+            "value": 122.8167432593254,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00015316355639183053",
+            "extra": "mean: 8.142212319443429 msec\nrounds: 72"
+          },
+          {
+            "name": "equator-float32-alpha",
+            "value": 40.50778102505969,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0003667212155641725",
+            "extra": "mean: 24.686615131580794 msec\nrounds: 38"
+          },
+          {
+            "name": "dateline-float32-alpha",
+            "value": 122.25943544430392,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00038978949903680676",
+            "extra": "mean: 8.179327807018678 msec\nrounds: 57"
+          },
+          {
+            "name": "equator-float64-alpha",
+            "value": 31.746917938569066,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0004948980148329537",
+            "extra": "mean: 31.499120700000564 msec\nrounds: 30"
+          },
+          {
+            "name": "dateline-float64-alpha",
+            "value": 97.60216372286278,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0004578931702406522",
+            "extra": "mean: 10.245674499998358 msec\nrounds: 40"
+          },
+          {
+            "name": "equator-int64-alpha",
+            "value": 32.839835042795734,
+            "unit": "iter/sec",
+            "range": "stddev: 0.000411247457632123",
+            "extra": "mean: 30.450822870968583 msec\nrounds: 31"
+          },
+          {
+            "name": "dateline-int64-alpha",
+            "value": 101.69434602444672,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0003584032114670021",
+            "extra": "mean: 9.833388374999785 msec\nrounds: 40"
+          },
+          {
+            "name": "equator-uint64-alpha",
+            "value": 40.49087729399619,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0005259065429277461",
+            "extra": "mean: 24.696921055555283 msec\nrounds: 36"
+          },
+          {
+            "name": "dateline-uint64-alpha",
+            "value": 92.7961949791059,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0003612306947851198",
+            "extra": "mean: 10.776303923077462 msec\nrounds: 39"
+          },
+          {
+            "name": "equator-int8-mask",
+            "value": 68.90083946898363,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0003066132630188494",
+            "extra": "mean: 14.513611266669102 msec\nrounds: 60"
+          },
+          {
+            "name": "dateline-int8-mask",
+            "value": 128.56982373473204,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00014515639919054698",
+            "extra": "mean: 7.777874861703325 msec\nrounds: 94"
+          },
+          {
+            "name": "equator-uint8-mask",
+            "value": 69.99519475083785,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0001897994201416298",
+            "extra": "mean: 14.28669501613223 msec\nrounds: 62"
+          },
+          {
+            "name": "dateline-uint8-mask",
+            "value": 131.84493494711867,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00019716045174198783",
+            "extra": "mean: 7.58466755208372 msec\nrounds: 96"
+          },
+          {
+            "name": "equator-uint16-mask",
+            "value": 66.33168815036947,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00021719067839226784",
+            "extra": "mean: 15.075750789472858 msec\nrounds: 57"
+          },
+          {
+            "name": "dateline-uint16-mask",
+            "value": 121.3548634606489,
+            "unit": "iter/sec",
+            "range": "stddev: 0.000688454011568389",
+            "extra": "mean: 8.240296033329267 msec\nrounds: 60"
+          },
+          {
+            "name": "equator-int16-mask",
+            "value": 50.90524684264141,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00024459591061259717",
+            "extra": "mean: 19.64434045651926 msec\nrounds: 46"
+          },
+          {
+            "name": "dateline-int16-mask",
+            "value": 122.27687938856793,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00033602739419355575",
+            "extra": "mean: 8.178160949154 msec\nrounds: 59"
+          },
+          {
+            "name": "equator-uint32-mask",
+            "value": 54.301152902323594,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00038196233889589015",
+            "extra": "mean: 18.415815255318623 msec\nrounds: 47"
+          },
+          {
+            "name": "dateline-uint32-mask",
+            "value": 118.02433234955122,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00015043049455582385",
+            "extra": "mean: 8.472829120001393 msec\nrounds: 50"
+          },
+          {
+            "name": "equator-int32-mask",
+            "value": 43.40816687154718,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0006705993616390208",
+            "extra": "mean: 23.037139600001666 msec\nrounds: 40"
+          },
+          {
+            "name": "dateline-int32-mask",
+            "value": 115.85329006661055,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00015306490659497215",
+            "extra": "mean: 8.631606399999896 msec\nrounds: 50"
+          },
+          {
+            "name": "equator-float16-mask",
+            "value": 46.720693089603245,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0007741595070997218",
+            "extra": "mean: 21.40379206451734 msec\nrounds: 31"
+          },
+          {
+            "name": "dateline-float16-mask",
+            "value": 118.65948827279531,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00017993858749024052",
+            "extra": "mean: 8.427476087719374 msec\nrounds: 57"
+          },
+          {
+            "name": "equator-float32-mask",
+            "value": 44.93847662236239,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0003933798117738766",
+            "extra": "mean: 22.252645731706394 msec\nrounds: 41"
+          },
+          {
+            "name": "dateline-float32-mask",
+            "value": 117.5409727025946,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00022012955710902935",
+            "extra": "mean: 8.507671640001035 msec\nrounds: 50"
+          },
+          {
+            "name": "equator-float64-mask",
+            "value": 37.94070854382606,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0004757549215003206",
+            "extra": "mean: 26.356914205882063 msec\nrounds: 34"
+          },
+          {
+            "name": "dateline-float64-mask",
+            "value": 103.41725460844197,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00043452618397036116",
+            "extra": "mean: 9.669566299997001 msec\nrounds: 40"
+          },
+          {
+            "name": "equator-int64-mask",
+            "value": 37.636455646827656,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0009616282695639169",
+            "extra": "mean: 26.569983352943307 msec\nrounds: 34"
+          },
+          {
+            "name": "dateline-int64-mask",
+            "value": 101.94620140936333,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00027513466743277155",
+            "extra": "mean: 9.809095249998734 msec\nrounds: 40"
+          },
+          {
+            "name": "equator-uint64-mask",
+            "value": 44.707239610793934,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0005190024708048456",
+            "extra": "mean: 22.367741974357195 msec\nrounds: 39"
+          },
+          {
+            "name": "dateline-uint64-mask",
+            "value": 103.75940640304314,
+            "unit": "iter/sec",
+            "range": "stddev: 0.000301041896280328",
+            "extra": "mean: 9.637680424997797 msec\nrounds: 40"
+          },
+          {
+            "name": "equator-int8-none",
+            "value": 65.0425789005786,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00020180990481450363",
+            "extra": "mean: 15.374544135597061 msec\nrounds: 59"
+          },
+          {
+            "name": "dateline-int8-none",
+            "value": 128.50995404449324,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00015511278002425496",
+            "extra": "mean: 7.781498386138834 msec\nrounds: 101"
+          },
+          {
+            "name": "equator-uint8-none",
+            "value": 71.27130778800553,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00017655379653444854",
+            "extra": "mean: 14.030891687500269 msec\nrounds: 64"
+          },
+          {
+            "name": "dateline-uint8-none",
+            "value": 150.67900977833105,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00026726226212589504",
+            "extra": "mean: 6.636624447367511 msec\nrounds: 114"
+          },
+          {
+            "name": "equator-uint16-none",
+            "value": 63.15644825932121,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0002471143074972794",
+            "extra": "mean: 15.833695965517043 msec\nrounds: 58"
+          },
+          {
+            "name": "dateline-uint16-none",
+            "value": 144.29190961895335,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00012128027456655827",
+            "extra": "mean: 6.930395492310026 msec\nrounds: 65"
+          },
+          {
+            "name": "equator-int16-none",
+            "value": 49.201626755102936,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0007821192448328507",
+            "extra": "mean: 20.324531239127882 msec\nrounds: 46"
+          },
+          {
+            "name": "dateline-int16-none",
+            "value": 143.8266618853184,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00012551159719506992",
+            "extra": "mean: 6.952813803030205 msec\nrounds: 66"
+          },
+          {
+            "name": "equator-uint32-none",
+            "value": 50.26710101638126,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00043817227953542553",
+            "extra": "mean: 19.893727304347944 msec\nrounds: 46"
+          },
+          {
+            "name": "dateline-uint32-none",
+            "value": 115.69441545118111,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0002385273642473736",
+            "extra": "mean: 8.643459549021742 msec\nrounds: 51"
+          },
+          {
+            "name": "equator-int32-none",
+            "value": 40.83883186842657,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0004398816456386217",
+            "extra": "mean: 24.48649861538089 msec\nrounds: 39"
+          },
+          {
+            "name": "dateline-int32-none",
+            "value": 111.12052993416857,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0002631307225642899",
+            "extra": "mean: 8.999237139999536 msec\nrounds: 50"
+          },
+          {
+            "name": "equator-float16-none",
+            "value": 43.34152584721599,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0003177575111823287",
+            "extra": "mean: 23.072561024388445 msec\nrounds: 41"
+          },
+          {
+            "name": "dateline-float16-none",
+            "value": 104.94728424453503,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00014430439355500783",
+            "extra": "mean: 9.528593399996184 msec\nrounds: 55"
+          },
+          {
+            "name": "equator-float32-none",
+            "value": 43.71223158574644,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0003356277792624737",
+            "extra": "mean: 22.876891975610718 msec\nrounds: 41"
+          },
+          {
+            "name": "dateline-float32-none",
+            "value": 133.13181088943904,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00017258005376916252",
+            "extra": "mean: 7.511352796293459 msec\nrounds: 54"
+          },
+          {
+            "name": "equator-float64-none",
+            "value": 35.220501825940296,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0004630325219509806",
+            "extra": "mean: 28.392553999996924 msec\nrounds: 34"
+          },
+          {
+            "name": "dateline-float64-none",
+            "value": 95.9017654314952,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0003596259112122437",
+            "extra": "mean: 10.427336717949395 msec\nrounds: 39"
+          },
+          {
+            "name": "equator-int64-none",
+            "value": 34.49480628321866,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0006054521838884277",
+            "extra": "mean: 28.989871454546737 msec\nrounds: 33"
+          },
+          {
+            "name": "dateline-int64-none",
+            "value": 93.1799575864983,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0002858349198836014",
+            "extra": "mean: 10.731921605262665 msec\nrounds: 38"
+          },
+          {
+            "name": "equator-uint64-none",
+            "value": 39.93493489334896,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0003066346330720696",
+            "extra": "mean: 25.04073194736939 msec\nrounds: 38"
+          },
+          {
+            "name": "dateline-uint64-none",
+            "value": 90.35948345817496,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00026012595450400545",
+            "extra": "mean: 11.066907000003754 msec\nrounds: 38"
+          },
+          {
+            "name": "STACReader",
+            "value": 11.058325398947224,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0034011131293028257",
+            "extra": "mean: 90.42960520000634 msec\nrounds: 5"
+          },
+          {
+            "name": "STACReader-With-Threads",
+            "value": 10.573611125383245,
+            "unit": "iter/sec",
+            "range": "stddev: 0.010343981400910562",
+            "extra": "mean: 94.57506883333149 msec\nrounds: 12"
+          },
+          {
+            "name": "XarrayReader",
+            "value": 43.352773881716914,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00042814633696477706",
+            "extra": "mean: 23.06657476470561 msec\nrounds: 34"
+          },
+          {
+            "name": "Mosaic-FirstMethod",
+            "value": 43.19332011377706,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0006314424271685288",
+            "extra": "mean: 23.1517280303034 msec\nrounds: 33"
+          },
+          {
+            "name": "Mosaic-FirstMethod-With-Threads",
+            "value": 9.95213698853817,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0021950526238621185",
+            "extra": "mean: 100.48093200000115 msec\nrounds: 9"
+          },
+          {
+            "name": "Mosaic-MeanMethod",
+            "value": 12.92746398664414,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0014700515498942074",
+            "extra": "mean: 77.35469238461143 msec\nrounds: 13"
+          },
+          {
+            "name": "Mosaic-MeanMethod-With-Threads",
+            "value": 9.537549317356655,
+            "unit": "iter/sec",
+            "range": "stddev: 0.005413929285443111",
+            "extra": "mean: 104.84873699999397 msec\nrounds: 8"
           }
         ]
       }
