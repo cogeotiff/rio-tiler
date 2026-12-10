@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-## [10.0.0b5](https://github.com/cogeotiff/rio-tiler/compare/10.0.0b5...10.0.0b5) (2026-12-10)
+## [10.0.0b5](https://github.com/cogeotiff/rio-tiler/compare/10.0.0b4...10.0.0b5) (2026-12-10)
 
 * fix: move zarr types/models definitions to `rio_tiler.types` and `rio_tiler.models`
 * fix `rio_tiler.io.xarray.XarrayReader` to raise `rioxarray.exceptions.InvalidDimensionOrder` when Y/X are not the last two dimensions (e.g. `(x, y)` or `(y, x, time)`). `point()` and `preview()` were returning transposed data for `(x, y)` arrays
