@@ -1983,3 +1983,160 @@ async def test_async_group_reader_root_without_spatial_dimensions(
         )
         assert img.array.shape == (1, 80, 80)
         assert not img.array.mask.any()
+
+
+def _create_multiscale_store(
+    root_attributes: dict[str, Any],
+    level_proj: bool = True,
+    reverse: bool = False,
+) -> zarr.storage.MemoryStore:
+    """Create a 2 levels multiscale store, `spatial:transform` only set in the layout."""
+    store = zarr.storage.MemoryStore()
+
+    levels = [
+        ("0", 100, Affine.translation(500000, 4200000) @ Affine.scale(10, -10)),
+        ("1", 10, Affine.translation(500000, 4200000) @ Affine.scale(100, -100)),
+    ]
+    if reverse:
+        levels = levels[::-1]
+
+    attributes: dict[str, Any] = {
+        "zarr_conventions": [
+            spatial_conventions,
+            multiscale_conventions,
+            *([proj_conventions] if "proj:code" in root_attributes else []),
+        ],
+        "spatial:dimensions": ["y", "x"],
+        "multiscales": {
+            "layout": [
+                {
+                    "asset": name,
+                    "spatial:shape": [size, size],
+                    "spatial:transform": list(transform)[:6],
+                }
+                for name, size, transform in levels
+            ]
+        },
+        **root_attributes,
+    }
+    root = zarr.open_group(store, mode="w", zarr_format=3, attributes=attributes)
+
+    for name, size, _ in levels:
+        level_attributes: dict[str, Any] = {
+            "zarr_conventions": [spatial_conventions],
+            "spatial:dimensions": ["y", "x"],
+        }
+        if level_proj:
+            level_attributes["zarr_conventions"].append(proj_conventions)
+            level_attributes["proj:code"] = "EPSG:32633"
+
+        level = root.create_group(name=name, attributes=level_attributes)
+        arr = level.create_array(
+            "data",
+            shape=(size, size),
+            dtype="float32",
+            fill_value=0,
+            dimension_names=["y", "x"],
+        )
+        arr[:] = numpy.ones((size, size), dtype="float32")
+
+    return store
+
+
+def test_group_reader_multiscale_level_proj():
+    """`proj` declared only on the multiscale level groups (direct parents of the arrays)."""
+    store = _create_multiscale_store({}, level_proj=True)
+    with GroupReader(input=zarr.open_group(store, mode="r")) as src:
+        arrays = src.get_group_metadata()["arrays"]
+        assert len(arrays["data"]) == 2
+        assert all(a["crs"] == CRS.from_epsg(32633) for a in arrays["data"])
+
+    # No CRS anywhere
+    GroupReader.get_group_metadata.cache_clear()
+    store = _create_multiscale_store({}, level_proj=False)
+    with pytest.warns(UserWarning, match="Could not determine CRS"):
+        with GroupReader(input=zarr.open_group(store, mode="r")) as src:
+            assert src.get_group_metadata()["arrays"] == {}
+
+
+@pytest.mark.asyncio
+async def test_async_group_reader_multiscale_level_proj():
+    """`proj` declared only on the multiscale level groups (direct parents of the arrays)."""
+    store = _create_multiscale_store({}, level_proj=True)
+    group = await zarr.api.asynchronous.open_group(store=store, mode="r")
+    async with AsyncGroupReader(input=group) as src:
+        arrays = (await src.get_group_metadata())["arrays"]
+        assert len(arrays["data"]) == 2
+        assert all(a["crs"] == CRS.from_epsg(32633) for a in arrays["data"])
+
+
+def test_group_reader_multiscale_node_registration():
+    """`spatial:registration` set at root applies to the layout transforms, only once."""
+    store = _create_multiscale_store(
+        {"proj:code": "EPSG:32633", "spatial:registration": "node"}
+    )
+    group = zarr.open_group(store, mode="r")
+    with GroupReader(input=group) as src:
+        # Highest resolution level, shifted by half a pixel
+        assert src.transform.c == 500000 - 5
+        assert src.transform.f == 4200000 + 5
+        assert src.bounds == (499995, 4199005, 500995, 4200005)
+
+        for _ in range(2):
+            GroupReader.get_group_metadata.cache_clear()
+            transforms = [
+                a["transform"] for a in src.get_group_metadata()["arrays"]["data"]
+            ]
+            assert sorted((t.c, t.f) for t in transforms) == [
+                (500000 - 50, 4200000 + 50),
+                (500000 - 5, 4200000 + 5),
+            ]
+
+    # Attributes are not modified
+    assert group.attrs["multiscales"]["layout"][0]["spatial:transform"][2] == 500000
+
+
+@pytest.mark.asyncio
+async def test_async_group_reader_multiscale_node_registration():
+    """`spatial:registration` set at root applies to the layout transforms, only once."""
+    store = _create_multiscale_store(
+        {"proj:code": "EPSG:32633", "spatial:registration": "node"}
+    )
+    group = await zarr.api.asynchronous.open_group(store=store, mode="r")
+    async with AsyncGroupReader(input=group) as src:
+        assert src.transform.c == 500000 - 5
+        for _ in range(2):
+            AsyncGroupReader.get_group_metadata.cache_clear()
+            transforms = [
+                a["transform"] for a in (await src.get_group_metadata())["arrays"]["data"]
+            ]
+            assert sorted((t.c, t.f) for t in transforms) == [
+                (500000 - 50, 4200000 + 50),
+                (500000 - 5, 4200000 + 5),
+            ]
+
+
+def test_group_reader_multiscale_layout_order():
+    """Layout order is not defined by the convention."""
+    root_attributes = {
+        "proj:code": "EPSG:32633",
+        # NOTE: `spatial:bbox` is approximate, bounds are derived from the transform
+        "spatial:bbox": [499999, 4198999, 501001, 4200001],
+    }
+    with GroupReader(
+        input=zarr.open_group(_create_multiscale_store(root_attributes), mode="r")
+    ) as src:
+        bounds = src.bounds
+        minzoom = src.get_minzoom()
+        maxzoom = src.get_maxzoom()
+        assert bounds == (500000, 4199000, 501000, 4200000)
+        assert minzoom < maxzoom
+
+    with GroupReader(
+        input=zarr.open_group(
+            _create_multiscale_store(root_attributes, reverse=True), mode="r"
+        )
+    ) as src:
+        assert src.bounds == bounds
+        assert src.get_minzoom() == minzoom
+        assert src.get_maxzoom() == maxzoom
