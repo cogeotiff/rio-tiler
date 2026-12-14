@@ -3874,14 +3874,16 @@ class GroupReader(BaseReader, GroupMixin):
                 level_attributes: dict[str, Any]
                 layout_arrays: list[zarr.Array]
                 if isinstance(node, zarr.Group):
-                    level_attributes = node.attrs.asdict()
+                    level_attributes = cast(dict[str, Any], node.attrs.asdict())
                     layout_arrays = list(node.array_values())
 
                 # NOTE: `asset` can also reference an array, either within a level group
                 # (e.g. `0/data`) or directly within the multiscale group (e.g. `0`, COG-style)
                 # ref: https://github.com/zarr-conventions/multiscales#asset-path-syntax
                 elif parent := posixpath.dirname(asset):
-                    level_attributes = cast(zarr.Group, g[parent]).attrs.asdict()
+                    level_attributes = cast(
+                        dict[str, Any], cast(zarr.Group, g[parent]).attrs.asdict()
+                    )
                     layout_arrays = [node]
 
                 # NOTE: COG-style, the array's parent is the multiscale group itself (already used as fallback).
