@@ -2266,7 +2266,7 @@ class GroupMixin(SpatialMixin):
                     (
                         (tr, layout)
                         for layout in attributes["multiscales"]["layout"]
-                        if (tr := _get_transform(layout))
+                        if (tr := _get_transform({**attributes, **layout}))
                     ),
                     key=lambda x: min(
                         math.hypot(x[0].a, x[0].b), math.hypot(x[0].d, x[0].e)
@@ -2313,7 +2313,7 @@ class GroupMixin(SpatialMixin):
                 (
                     (tr, layout)
                     for layout in attributes["multiscales"]["layout"]
-                    if (tr := _get_transform(layout))
+                    if (tr := _get_transform({**attributes, **layout}))
                 ),
                 key=lambda x: min(math.hypot(x[0].a, x[0].b), math.hypot(x[0].d, x[0].e)),
                 default=(None, attributes["multiscales"]["layout"][-1]),
@@ -2349,7 +2349,7 @@ class GroupMixin(SpatialMixin):
                 (
                     (tr, layout)
                     for layout in attributes["multiscales"]["layout"]
-                    if (tr := _get_transform(layout))
+                    if (tr := _get_transform({**attributes, **layout}))
                 ),
                 key=lambda x: min(math.hypot(x[0].a, x[0].b), math.hypot(x[0].d, x[0].e)),
                 default=(None, attributes["multiscales"]["layout"][0]),
@@ -2825,8 +2825,11 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
                     level_spatial_dims = level_attributes.get("spatial:dimensions")
                     level_transform = _get_transform(level_attributes)
 
+                # NOTE: layout items and arrays inherit `spatial:*` from their parent group
+                # (e.g. `spatial:registration`), and can override them.
+                # ref: https://github.com/zarr-conventions/spatial#inheritance-model
                 layout_transform: Affine | None = level_transform or _get_transform(
-                    layout
+                    {**attributes, **layout}
                 )
                 layout_spatial_dims = level_spatial_dims or layout.get(
                     "spatial:dimensions"
@@ -2858,7 +2861,10 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
 
                     # NOTE: Transform from the array, the level group or the multiscale layout
                     # For Multiscale arrays, the transform metadata doesn't have to be set at array metadata level (no convention)
-                    array_transform = _get_transform(array_attributes) or layout_transform
+                    array_transform = (
+                        _get_transform({**level_attributes, **array_attributes})
+                        or layout_transform
+                    )
                     if not array_transform:
                         warnings.warn(
                             f"Could not determine transform for array {array.name}, skipping."
@@ -2943,7 +2949,7 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
                     array_crs = _get_proj_crs(array_attributes)
 
                 if find_convention(array_conventions, SPATIAL_CONVENTION_UUID):
-                    array_transform = _get_transform(array_attributes)
+                    array_transform = _get_transform({**attributes, **array_attributes})
 
                 if find_convention(array_conventions, COORDS_CONVENTION_UUID):
                     array_coordinates = cast(
@@ -3861,8 +3867,11 @@ class GroupReader(BaseReader, GroupMixin):
                     level_spatial_dims = level_attributes.get("spatial:dimensions")
                     level_transform = _get_transform(level_attributes)
 
+                # NOTE: layout items and arrays inherit `spatial:*` from their parent group
+                # (e.g. `spatial:registration`), and can override them.
+                # ref: https://github.com/zarr-conventions/spatial#inheritance-model
                 layout_transform: Affine | None = level_transform or _get_transform(
-                    layout
+                    {**attributes, **layout}
                 )
                 layout_spatial_dims = level_spatial_dims or layout.get(
                     "spatial:dimensions"
@@ -3894,7 +3903,10 @@ class GroupReader(BaseReader, GroupMixin):
 
                     # NOTE: Transform from the array, the level group or the multiscale layout
                     # For Multiscale arrays, the transform metadata doesn't have to be set at array metadata level (no convention)
-                    array_transform = _get_transform(array_attributes) or layout_transform
+                    array_transform = (
+                        _get_transform({**level_attributes, **array_attributes})
+                        or layout_transform
+                    )
                     if not array_transform:
                         warnings.warn(
                             f"Could not determine transform for array {array.name}, skipping."
@@ -3979,7 +3991,7 @@ class GroupReader(BaseReader, GroupMixin):
                     array_crs = _get_proj_crs(array_attributes)
 
                 if find_convention(array_conventions, SPATIAL_CONVENTION_UUID):
-                    array_transform = _get_transform(array_attributes)
+                    array_transform = _get_transform({**attributes, **array_attributes})
 
                 if find_convention(array_conventions, COORDS_CONVENTION_UUID):
                     array_coordinates = cast(

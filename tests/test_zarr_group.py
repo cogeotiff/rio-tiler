@@ -1990,7 +1990,6 @@ def _create_multiscale_store(
     root_attributes: dict[str, Any],
     level_proj: bool = True,
     reverse: bool = False,
-    layout_attributes: dict[str, Any] | None = None,
 ) -> zarr.storage.MemoryStore:
     """Create a 2 levels multiscale store, `spatial:transform` only set in the layout."""
     store = zarr.storage.MemoryStore()
@@ -2015,7 +2014,6 @@ def _create_multiscale_store(
                     "asset": name,
                     "spatial:shape": [size, size],
                     "spatial:transform": list(transform)[:6],
-                    **(layout_attributes or {}),
                 }
                 for name, size, transform in levels
             ]
@@ -2085,10 +2083,9 @@ def test_group_reader_proj_without_crs():
 
 
 def test_group_reader_multiscale_node_registration():
-    """`spatial:registration` set on the layout items is applied only once."""
+    """`spatial:registration` set on the parent group is applied, only once."""
     store = _create_multiscale_store(
-        {"proj:code": "EPSG:32633"},
-        layout_attributes={"spatial:registration": "node"},
+        {"proj:code": "EPSG:32633", "spatial:registration": "node"}
     )
     group = zarr.open_group(store, mode="r")
     with GroupReader(input=group) as src:
@@ -2113,10 +2110,9 @@ def test_group_reader_multiscale_node_registration():
 
 @pytest.mark.asyncio
 async def test_async_group_reader_multiscale_node_registration():
-    """`spatial:registration` set on the layout items is applied only once."""
+    """`spatial:registration` set on the parent group is applied, only once."""
     store = _create_multiscale_store(
-        {"proj:code": "EPSG:32633"},
-        layout_attributes={"spatial:registration": "node"},
+        {"proj:code": "EPSG:32633", "spatial:registration": "node"}
     )
     group = await zarr.api.asynchronous.open_group(store=store, mode="r")
     async with AsyncGroupReader(input=group) as src:
