@@ -8,6 +8,7 @@
   * `proj`/`spatial` metadata declared on multiscale level groups (direct parents of the arrays) are now used
   * group bounds are derived from `spatial:transform` + `spatial:shape` when available (`spatial:bbox` is only used as fallback)
   * multiscale min/max zoom no longer assume the `layout` is ordered from highest to lowest resolution
+  * a `proj` convention declared without any `proj:code`, `proj:wkt2` or `proj:projjson` now emits a `UserWarning` (instead of raising `StopIteration`)
 
 ## [10.0.0b5](https://github.com/cogeotiff/rio-tiler/compare/10.0.0b4...10.0.0b5) (2026-12-10)
 

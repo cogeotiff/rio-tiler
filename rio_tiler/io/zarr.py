@@ -111,15 +111,25 @@ def find_convention(conventions: list[dict], uuid: str) -> bool:
     )
 
 
-def _get_proj_crs(attributes: dict) -> CRS:
+def _get_proj_crs(attributes: dict) -> CRS | None:
     """Get CRS defined by PROJ conventions."""
     proj_string = next(
-        (  # type: ignore
+        (
             attributes.get(key)
             for key in ["proj:code", "proj:wkt2", "proj:projjson"]
             if key in attributes
-        )
+        ),
+        None,
     )
+    if proj_string is None:
+        # NOTE: At least one of `proj:code`, `proj:wkt2`, or `proj:projjson` MUST be provided
+        # ref: https://github.com/zarr-conventions/proj#properties
+        warnings.warn(
+            "`proj` convention declared but no `proj:code`, `proj:wkt2` or `proj:projjson` found.",
+            UserWarning,
+        )
+        return None
+
     return CRS.from_user_input(proj_string)
 
 
@@ -2297,7 +2307,7 @@ class GroupMixin(SpatialMixin):
             if all([width, height, transform]):
                 bounds = array_bounds(height, width, transform)
 
-            if bounds:
+            if bounds and crs:
                 self.crs = crs
                 self.bounds = bounds
                 if transform:
