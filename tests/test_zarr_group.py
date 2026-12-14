@@ -9,6 +9,7 @@ import zarr
 from affine import Affine
 from rasterio.crs import CRS
 
+from rio_tiler.errors import MissingCRS
 from rio_tiler.io.zarr import AsyncGroupReader, GroupReader
 
 from .utils import (
@@ -2071,17 +2072,14 @@ async def test_async_group_reader_multiscale_level_proj():
 
 
 def test_group_reader_proj_without_crs():
-    """`proj` convention declared without any `proj:*` key (invalid) should not raise."""
+    """`proj` convention declared without any `proj:*` key (invalid) should raise."""
     store = _create_multiscale_store({}, level_proj=False)
     root = zarr.open_group(store, mode="r+")
     conventions = root.attrs["zarr_conventions"]
     root.attrs["zarr_conventions"] = [*conventions, proj_conventions]
 
-    with pytest.warns(UserWarning, match="no `proj:code`"):
-        with GroupReader(input=zarr.open_group(store, mode="r")) as src:
-            assert src.crs == CRS.from_epsg(4326)
-            assert src.bounds == (-180.0, -90.0, 180.0, 90.0)
-            assert src.get_group_metadata()["arrays"] == {}
+    with pytest.raises(MissingCRS, match="no `proj:code`"):
+        GroupReader(input=zarr.open_group(store, mode="r"))
 
 
 def test_group_reader_multiscale_node_registration():

@@ -32,6 +32,7 @@ from rio_tiler.constants import MAX_ARRAY_SIZE, WEB_MERCATOR_TMS, WGS84_CRS
 from rio_tiler.errors import (
     InvalidBounds,
     MaxArraySizeError,
+    MissingCRS,
     PointOutsideBounds,
     TileOutsideBounds,
 )
@@ -111,7 +112,7 @@ def find_convention(conventions: list[dict], uuid: str) -> bool:
     )
 
 
-def _get_proj_crs(attributes: dict) -> CRS | None:
+def _get_proj_crs(attributes: dict) -> CRS:
     """Get CRS defined by PROJ conventions."""
     proj_string = next(
         (
@@ -124,11 +125,9 @@ def _get_proj_crs(attributes: dict) -> CRS | None:
     if proj_string is None:
         # NOTE: At least one of `proj:code`, `proj:wkt2`, or `proj:projjson` MUST be provided
         # ref: https://github.com/zarr-conventions/proj#properties
-        warnings.warn(
-            "`proj` convention declared but no `proj:code`, `proj:wkt2` or `proj:projjson` found.",
-            UserWarning,
+        raise MissingCRS(
+            "`proj` convention declared but no `proj:code`, `proj:wkt2` or `proj:projjson` found."
         )
-        return None
 
     return CRS.from_user_input(proj_string)
 
@@ -2307,7 +2306,7 @@ class GroupMixin(SpatialMixin):
             if all([width, height, transform]):
                 bounds = array_bounds(height, width, transform)
 
-            if bounds and crs:
+            if bounds:
                 self.crs = crs
                 self.bounds = bounds
                 if transform:
