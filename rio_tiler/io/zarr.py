@@ -2793,13 +2793,27 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
 
             async def _get_layout_arrays(
                 layout: dict,
-            ) -> tuple[dict[str, Any], list[zarr.AsyncArray]]:
-                # NOTE: `ms_group` reference group names so we know `getitem` return a group
-                msgroup = cast(zarr.AsyncGroup, await g.getitem(layout["asset"]))
-                return (
-                    cast(dict[str, Any], msgroup.attrs),
-                    [array async for array in msgroup.array_values()],
-                )
+            ) -> tuple[dict[str, Any], list[zarr.AsyncArray], str | None]:
+                asset = layout["asset"]
+                node = await g.getitem(asset)
+                if isinstance(node, zarr.AsyncGroup):
+                    return (
+                        cast(dict[str, Any], node.attrs),
+                        [array async for array in node.array_values()],
+                        None,
+                    )
+
+                # NOTE: `asset` can also reference an array, either within a level group
+                # (e.g. `0/data`) or directly within the multiscale group (e.g. `0`, COG-style)
+                # ref: https://github.com/zarr-conventions/multiscales#asset-path-syntax
+                if parent := posixpath.dirname(asset):
+                    level = cast(zarr.AsyncGroup, await g.getitem(parent))
+                    return cast(dict[str, Any], level.attrs), [node], None
+
+                # NOTE: COG-style, the array's parent is the multiscale group itself (already used as fallback).
+                # All the levels are exposed as one variable named after the multiscale group
+                # (or after the first layout asset for a root multiscale group).
+                return {}, [node], posixpath.basename(g.path) or layouts[0]["asset"]
 
             # NOTE: fetch all the multiscale levels concurrently
             # (`gather` keeps the layout order)
@@ -2807,7 +2821,7 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
                 *(_get_layout_arrays(layout) for layout in layouts)
             )
 
-            for layout, (level_attributes, layout_arrays) in zip(
+            for layout, (level_attributes, layout_arrays, level_variable_name) in zip(
                 layouts, layouts_arrays, strict=True
             ):
                 # NOTE: `proj` and `spatial` metadata only apply to direct children,
@@ -2910,7 +2924,7 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
                     height = array.shape[y_dim_pos]
                     width = array.shape[x_dim_pos]
 
-                    variable_name = array.name.split("/")[-1]
+                    variable_name = level_variable_name or array.name.split("/")[-1]
                     if variable_name not in arrays:
                         arrays[variable_name] = []
 
@@ -3852,11 +3866,35 @@ class GroupReader(BaseReader, GroupMixin):
         # 2. Arrays Metadata
         # 2.1 Multiscale group handling
         if find_convention(conventions, MULTISCALE_CONVENTION_UUID):
-            for layout in attributes["multiscales"]["layout"]:
-                msgroup = g[layout["asset"]]
+            layouts = attributes["multiscales"]["layout"]
+            for layout in layouts:
+                asset = layout["asset"]
+                node = g[asset]
+                level_variable_name: str | None = None
+                level_attributes: dict[str, Any]
+                layout_arrays: list[zarr.Array]
+                if isinstance(node, zarr.Group):
+                    level_attributes = cast(dict[str, Any], node.attrs.asdict())
+                    layout_arrays = list(node.array_values())
 
-                # NOTE: `ms_group` reference group names so we know `getitem` return a group
-                msgroup = cast(zarr.Group, msgroup)
+                # NOTE: `asset` can also reference an array, either within a level group
+                # (e.g. `0/data`) or directly within the multiscale group (e.g. `0`, COG-style)
+                # ref: https://github.com/zarr-conventions/multiscales#asset-path-syntax
+                elif parent := posixpath.dirname(asset):
+                    level_attributes = cast(
+                        dict[str, Any], cast(zarr.Group, g[parent]).attrs.asdict()
+                    )
+                    layout_arrays = [node]
+
+                # NOTE: COG-style, the array's parent is the multiscale group itself (already used as fallback).
+                # All the levels are exposed as one variable named after the multiscale group
+                # (or after the first layout asset for a root multiscale group).
+                else:
+                    level_attributes = {}
+                    layout_arrays = [node]
+                    level_variable_name = (
+                        posixpath.basename(g.path) or layouts[0]["asset"]
+                    )
 
                 # NOTE: `proj` and `spatial` metadata only apply to direct children,
                 # so each level group can (re-)declare them for its own arrays.
@@ -3865,7 +3903,6 @@ class GroupReader(BaseReader, GroupMixin):
                 level_crs: CRS | None = None
                 level_transform: Affine | None = None
                 level_spatial_dims: list[str] | None = None
-                level_attributes = cast(dict[str, Any], msgroup.attrs.asdict())
                 level_conventions = level_attributes.get("zarr_conventions", [])
                 if find_convention(level_conventions, PROJ_CONVENTION_UUID):
                     level_crs = _get_proj_crs(level_attributes)
@@ -3884,7 +3921,7 @@ class GroupReader(BaseReader, GroupMixin):
                     "spatial:dimensions"
                 )
 
-                for array in msgroup.array_values():
+                for array in layout_arrays:
                     array_crs = None
                     array_coordinates = None
 
@@ -3959,7 +3996,7 @@ class GroupReader(BaseReader, GroupMixin):
                     height = array.shape[y_dim_pos]
                     width = array.shape[x_dim_pos]
 
-                    variable_name = array.name.split("/")[-1]
+                    variable_name = level_variable_name or array.name.split("/")[-1]
                     if variable_name not in arrays:
                         arrays[variable_name] = []
 

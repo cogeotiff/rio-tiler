@@ -2152,3 +2152,148 @@ def test_group_reader_multiscale_layout_order():
         assert src.bounds == bounds
         assert src.get_minzoom() == minzoom
         assert src.get_maxzoom() == maxzoom
+
+
+def _create_array_asset_store(
+    nested: bool = False,
+    group: str | None = None,
+) -> zarr.storage.MemoryStore:
+    """Create a 2 levels multiscale store where the layout assets are arrays.
+
+    - nested=False: COG-style, `0` and `1` arrays are direct children of the multiscale group
+      (`proj` declared on the multiscale group)
+    - nested=True: `0/data` and `1/data` arrays within level groups
+      (`proj` declared on the level groups only)
+
+    Level `0` values are `1`, level `1` values are `2`.
+    """
+    store = zarr.storage.MemoryStore()
+    levels = [
+        ("0", 100, 1, Affine.translation(500000, 4200000) @ Affine.scale(10, -10)),
+        ("1", 10, 2, Affine.translation(500000, 4200000) @ Affine.scale(100, -100)),
+    ]
+
+    attributes: dict[str, Any] = {
+        "zarr_conventions": [spatial_conventions, multiscale_conventions],
+        "spatial:dimensions": ["y", "x"],
+        "multiscales": {
+            "layout": [
+                {
+                    "asset": f"{name}/data" if nested else name,
+                    "spatial:shape": [size, size],
+                    "spatial:transform": list(transform)[:6],
+                }
+                for name, size, _, transform in levels
+            ]
+        },
+    }
+    if not nested:
+        attributes["zarr_conventions"].append(proj_conventions)
+        attributes["proj:code"] = "EPSG:32633"
+
+    root = zarr.open_group(store, mode="w", zarr_format=3)
+    ms_group = root.create_group(group, attributes=attributes) if group else root
+    if not group:
+        ms_group.attrs.update(attributes)
+
+    for name, size, value, _ in levels:
+        parent = ms_group
+        array_name = name
+        if nested:
+            parent = ms_group.create_group(
+                name,
+                attributes={
+                    "zarr_conventions": [proj_conventions],
+                    "proj:code": "EPSG:32633",
+                },
+            )
+            array_name = "data"
+
+        arr = parent.create_array(
+            array_name,
+            shape=(size, size),
+            dtype="float32",
+            fill_value=0,
+            dimension_names=["y", "x"],
+        )
+        arr[:] = numpy.full((size, size), value, dtype="float32")
+
+    return store
+
+
+def test_group_reader_multiscale_direct_array_assets():
+    """COG-style layout: levels are arrays, directly within the multiscale group."""
+    store = _create_array_asset_store(group="elevation")
+    with GroupReader(input=zarr.open_group(store, mode="r")) as src:
+        assert [
+            (v["group"], v["name"], v["multiscale"]) for v in src.list_variables()
+        ] == [("elevation", "elevation", True)]
+
+        arrays = src.get_group_metadata("elevation")["arrays"]["elevation"]
+        assert len(arrays) == 2
+        assert all(a["crs"] == CRS.from_epsg(32633) for a in arrays)
+        assert src.select_variable(arrays, max_size=10)["width"] == 10
+
+        img = src.part(
+            (500000, 4199000, 501000, 4200000),
+            bounds_crs="EPSG:32633",
+            dst_crs="EPSG:32633",
+            variables=["elevation:elevation"],
+            max_size=10,
+        )
+        # Lowest resolution level
+        assert (img.array == 2).all()
+
+    # Multiscale root group: variable named after the first layout asset
+    GroupReader.get_group_metadata.cache_clear()
+    GroupReader.list_variables.cache_clear()
+    store = _create_array_asset_store()
+    with GroupReader(input=zarr.open_group(store, mode="r")) as src:
+        assert [v["name"] for v in src.list_variables()] == ["0"]
+        assert len(src.get_group_metadata()["arrays"]["0"]) == 2
+
+
+@pytest.mark.asyncio
+async def test_async_group_reader_multiscale_direct_array_assets():
+    """COG-style layout: levels are arrays, directly within the multiscale group."""
+    store = _create_array_asset_store(group="elevation")
+    group = await zarr.api.asynchronous.open_group(store=store, mode="r")
+    async with AsyncGroupReader(input=group) as src:
+        assert [
+            (v["group"], v["name"], v["multiscale"]) for v in await src.list_variables()
+        ] == [("elevation", "elevation", True)]
+
+        arrays = (await src.get_group_metadata("elevation"))["arrays"]["elevation"]
+        assert len(arrays) == 2
+        assert all(a["crs"] == CRS.from_epsg(32633) for a in arrays)
+
+        img = await src.part(
+            (500000, 4199000, 501000, 4200000),
+            bounds_crs="EPSG:32633",
+            dst_crs="EPSG:32633",
+            variables=["elevation:elevation"],
+            max_size=10,
+        )
+        assert (img.array == 2).all()
+
+
+def test_group_reader_multiscale_nested_array_assets():
+    """`0/data` layout: levels are arrays within level groups declaring `proj`."""
+    store = _create_array_asset_store(nested=True)
+    with GroupReader(input=zarr.open_group(store, mode="r")) as src:
+        arrays = src.get_group_metadata()["arrays"]
+        assert list(arrays) == ["data"]
+        assert len(arrays["data"]) == 2
+        assert all(a["crs"] == CRS.from_epsg(32633) for a in arrays["data"])
+
+
+@pytest.mark.asyncio
+async def test_async_group_reader_multiscale_nested_array_assets():
+    """`0/data` layout: levels are arrays within level groups declaring `proj`."""
+    store = _create_array_asset_store(nested=True)
+    group = await zarr.api.asynchronous.open_group(store=store, mode="r")
+    async with AsyncGroupReader(input=group) as src:
+        arrays = (await src.get_group_metadata())["arrays"]
+        assert list(arrays) == ["data"]
+        assert len(arrays["data"]) == 2
+        assert all(a["crs"] == CRS.from_epsg(32633) for a in arrays["data"])
