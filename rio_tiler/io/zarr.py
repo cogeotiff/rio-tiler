@@ -2851,6 +2851,11 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
                     if find_convention(array_conventions, PROJ_CONVENTION_UUID):
                         array_crs = _get_proj_crs(array_attributes)
 
+                    # NOTE: `proj` only applies to direct children, so strictly the root
+                    # (multiscale) group CRS doesn't apply to the level arrays. We still
+                    # use it as fallback because the `spatial` convention multiscales example
+                    # states that the "group-level `proj:code` defines the CRS for all resolution levels".
+                    # ref: https://github.com/zarr-conventions/spatial#composability-with-multiscales
                     array_crs = array_crs or level_crs or group_crs
                     if not array_crs:
                         warnings.warn(
@@ -2877,6 +2882,8 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
                             dict[str, Any], array_attributes["coords:coordinates"]
                         )
 
+                    # NOTE: same as for the CRS, root (multiscale) group `spatial:dimensions`
+                    # are used as fallback for the level arrays.
                     array_spatial_dims = (
                         array_attributes.get("spatial:dimensions")
                         or layout_spatial_dims
@@ -3893,6 +3900,11 @@ class GroupReader(BaseReader, GroupMixin):
                     if find_convention(array_conventions, PROJ_CONVENTION_UUID):
                         array_crs = _get_proj_crs(array_attributes)
 
+                    # NOTE: `proj` only applies to direct children, so strictly the root
+                    # (multiscale) group CRS doesn't apply to the level arrays. We still
+                    # use it as fallback because the `spatial` convention multiscales example
+                    # states that the "group-level `proj:code` defines the CRS for all resolution levels".
+                    # ref: https://github.com/zarr-conventions/spatial#composability-with-multiscales
                     array_crs = array_crs or level_crs or group_crs
                     if not array_crs:
                         warnings.warn(
@@ -3919,6 +3931,8 @@ class GroupReader(BaseReader, GroupMixin):
                             dict[str, Any], array_attributes["coords:coordinates"]
                         )
 
+                    # NOTE: same as for the CRS, root (multiscale) group `spatial:dimensions`
+                    # are used as fallback for the level arrays.
                     array_spatial_dims = (
                         array_attributes.get("spatial:dimensions")
                         or layout_spatial_dims
