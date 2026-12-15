@@ -8664,12 +8664,9 @@
 <h1 id="release-notes">Release Notes<a class="headerlink" href="#release-notes" title="Permanent link">&para;</a></h1>
 <h2 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
 <ul>
-<li>
-<p>feat(zarr): support multiscale <code>layout</code> items whose <code>asset</code> references an array, nested in a level group (e.g. <code>0/data</code>) or COG-style directly within the multiscale group (e.g. <code>0</code>). COG-style levels are exposed as one variable named after the multiscale group (or after the first layout asset for a root multiscale group)</p>
-</li>
-<li>
-<p>fix(zarr): align <code>GroupReader</code>/<code>AsyncGroupReader</code> with the GeoZarr <code>spatial</code>/<code>proj</code>/<code>multiscales</code> conventions (v0.1):</p>
-</li>
+<li>fix (xarray): ensure nodata values are written as floats</li>
+<li>feat(zarr): support multiscale <code>layout</code> items whose <code>asset</code> references an array, nested in a level group (e.g. <code>0/data</code>) or COG-style directly within the multiscale group (e.g. <code>0</code>). COG-style levels are exposed as one variable named after the multiscale group (or after the first layout asset for a root multiscale group)</li>
+<li>fix(zarr): align <code>GroupReader</code>/<code>AsyncGroupReader</code> with the GeoZarr <code>spatial</code>/<code>proj</code>/<code>multiscales</code> conventions (v0.1):</li>
 <li><code>spatial:registration: "node"</code> transform shift was applied in place on the zarr attributes (compounding on each read) and ignored rotation terms</li>
 <li><code>spatial:registration</code> and <code>spatial:transform_type</code> are now inherited from the parent group (e.g. for multiscale <code>layout</code> items)</li>
 <li><code>proj</code>/<code>spatial</code> metadata declared on multiscale level groups (direct parents of the arrays) are now used</li>
