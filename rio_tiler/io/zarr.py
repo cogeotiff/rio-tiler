@@ -32,6 +32,7 @@ from rio_tiler.constants import MAX_ARRAY_SIZE, WEB_MERCATOR_TMS, WGS84_CRS
 from rio_tiler.errors import (
     InvalidBounds,
     MaxArraySizeError,
+    MissingCRS,
     PointOutsideBounds,
     TileOutsideBounds,
 )
@@ -114,24 +115,35 @@ def find_convention(conventions: list[dict], uuid: str) -> bool:
 def _get_proj_crs(attributes: dict) -> CRS:
     """Get CRS defined by PROJ conventions."""
     proj_string = next(
-        (  # type: ignore
+        (
             attributes.get(key)
             for key in ["proj:code", "proj:wkt2", "proj:projjson"]
             if key in attributes
-        )
+        ),
+        None,
     )
+    if proj_string is None:
+        # NOTE: At least one of `proj:code`, `proj:wkt2`, or `proj:projjson` MUST be provided
+        # ref: https://github.com/zarr-conventions/proj#properties
+        raise MissingCRS(
+            "`proj` convention declared but no `proj:code`, `proj:wkt2` or `proj:projjson` found."
+        )
+
     return CRS.from_user_input(proj_string)
 
 
 def _get_transform(attributes: dict) -> Affine | None:
+    """Get Affine transform defined by SPATIAL conventions."""
     transform_type = attributes.get("spatial:transform_type") or "affine"
-    tr = attributes.get("spatial:transform")
-    if transform_type == "affine" and tr is not None:
+    # NOTE: copy so we never modify the zarr attributes in place
+    tr = list(attributes.get("spatial:transform") or [])
+    if transform_type == "affine" and tr:
         if attributes.get("spatial:registration", "pixel") == "node":
             # NOTE: If the registration is "node", we need to adjust the transform to
             # account for the fact that the coordinates refer to the center of the pixel rather than the edge.
-            tr[2] -= tr[0] / 2
-            tr[5] -= tr[4] / 2
+            # ref: https://github.com/zarr-conventions/spatial#coordinate-convention
+            tr[2] -= (tr[0] + tr[1]) / 2
+            tr[5] -= (tr[3] + tr[4]) / 2
 
         return Affine(*tr)
 
@@ -2248,20 +2260,34 @@ class GroupMixin(SpatialMixin):
 
             # Case 2: check multiscales for transform and shape
             if find_convention(conventions, MULTISCALE_CONVENTION_UUID):
-                # assume the first layout is the highest resolution
-                high_res = attributes["multiscales"]["layout"][0]
+                # NOTE: the layout order is not defined by the convention,
+                # find the highest resolution level using the transforms
+                high_res_transform, high_res = min(
+                    (
+                        (tr, layout)
+                        for layout in attributes["multiscales"]["layout"]
+                        if (tr := _get_transform({**attributes, **layout}))
+                    ),
+                    key=lambda x: min(
+                        math.hypot(x[0].a, x[0].b), math.hypot(x[0].d, x[0].e)
+                    ),
+                    default=(None, attributes["multiscales"]["layout"][0]),
+                )
 
                 if bbox := high_res.get("spatial:bbox"):
-                    bounds = bounds or bbox
+                    bounds = bounds or tuple(bbox)
 
-                transform = transform or _get_transform(high_res)
+                transform = transform or high_res_transform
 
                 if spatial_shape := high_res.get("spatial:shape"):
                     h, w = spatial_shape[-2:]
                     height = height or h
                     width = width or w
 
-            if not bounds and all([width, height, transform]):
+            # NOTE: `spatial:transform` is authoritative, `spatial:bbox` is only
+            # an approximate extent (and can cross the antimeridian).
+            # ref: https://github.com/zarr-conventions/spatial#which-one-should-i-use-when-spatialbbox-and-spatialtransform-do-not-agree
+            if all([width, height, transform]):
                 bounds = array_bounds(height, width, transform)
 
             if bounds:
@@ -2281,12 +2307,20 @@ class GroupMixin(SpatialMixin):
 
         conventions: list[dict] = attributes.get("zarr_conventions", [])
         if find_convention(conventions, MULTISCALE_CONVENTION_UUID):
-            # NOTE: assume the last layout is the lowest resolution
-            low_res = attributes["multiscales"]["layout"][-1]
+            # NOTE: the layout order is not defined by the convention,
+            # find the lowest resolution level using the transforms
+            transform, low_res = max(
+                (
+                    (tr, layout)
+                    for layout in attributes["multiscales"]["layout"]
+                    if (tr := _get_transform({**attributes, **layout}))
+                ),
+                key=lambda x: min(math.hypot(x[0].a, x[0].b), math.hypot(x[0].d, x[0].e)),
+                default=(None, attributes["multiscales"]["layout"][-1]),
+            )
 
             # NOTE: assume `spatial:shape` and `spatial:transform` are provided
             # at the layout level (if not present at group level)
-            transform = _get_transform(low_res)
             if transform and (spatial_shape := low_res.get("spatial:shape")):
                 height, width = spatial_shape[-2:]
                 return _get_zoom(
@@ -2309,12 +2343,20 @@ class GroupMixin(SpatialMixin):
 
         conventions: list[dict] = attributes.get("zarr_conventions", [])
         if find_convention(conventions, MULTISCALE_CONVENTION_UUID):
-            # NOTE: assume the first layout is the highest resolution
-            high_res = attributes["multiscales"]["layout"][0]
+            # NOTE: the layout order is not defined by the convention,
+            # find the highest resolution level using the transforms
+            transform, high_res = min(
+                (
+                    (tr, layout)
+                    for layout in attributes["multiscales"]["layout"]
+                    if (tr := _get_transform({**attributes, **layout}))
+                ),
+                key=lambda x: min(math.hypot(x[0].a, x[0].b), math.hypot(x[0].d, x[0].e)),
+                default=(None, attributes["multiscales"]["layout"][0]),
+            )
 
             # NOTE: assume `spatial:shape` and `spatial:transform` are provided
             # at the layout level (if not present at group level)
-            transform = _get_transform(high_res)
             if transform and (spatial_shape := high_res.get("spatial:shape")):
                 height, width = spatial_shape[-2:]
                 return _get_zoom(
@@ -2749,20 +2791,63 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
         if find_convention(conventions, MULTISCALE_CONVENTION_UUID):
             layouts = attributes["multiscales"]["layout"]
 
-            async def _get_layout_arrays(layout: dict) -> list[zarr.AsyncArray]:
-                # NOTE: `ms_group` reference group names so we know `getitem` return a group
-                msgroup = cast(zarr.AsyncGroup, await g.getitem(layout["asset"]))
-                return [array async for array in msgroup.array_values()]
+            async def _get_layout_arrays(
+                layout: dict,
+            ) -> tuple[dict[str, Any], list[zarr.AsyncArray], str | None]:
+                asset = layout["asset"]
+                node = await g.getitem(asset)
+                if isinstance(node, zarr.AsyncGroup):
+                    return (
+                        cast(dict[str, Any], node.attrs),
+                        [array async for array in node.array_values()],
+                        None,
+                    )
+
+                # NOTE: `asset` can also reference an array, either within a level group
+                # (e.g. `0/data`) or directly within the multiscale group (e.g. `0`, COG-style)
+                # ref: https://github.com/zarr-conventions/multiscales#asset-path-syntax
+                if parent := posixpath.dirname(asset):
+                    level = cast(zarr.AsyncGroup, await g.getitem(parent))
+                    return cast(dict[str, Any], level.attrs), [node], None
+
+                # NOTE: COG-style, the array's parent is the multiscale group itself (already used as fallback).
+                # All the levels are exposed as one variable named after the multiscale group
+                # (or after the first layout asset for a root multiscale group).
+                return {}, [node], posixpath.basename(g.path) or layouts[0]["asset"]
 
             # NOTE: fetch all the multiscale levels concurrently
-            # (`gather` keeps the layout order: highest resolution first)
+            # (`gather` keeps the layout order)
             layouts_arrays = await asyncio.gather(
                 *(_get_layout_arrays(layout) for layout in layouts)
             )
 
-            for layout, layout_arrays in zip(layouts, layouts_arrays, strict=True):
-                layout_transform: Affine | None = _get_transform(layout)
-                layout_spatial_dims = layout.get("spatial:dimensions")
+            for layout, (level_attributes, layout_arrays, level_variable_name) in zip(
+                layouts, layouts_arrays, strict=True
+            ):
+                # NOTE: `proj` and `spatial` metadata only apply to direct children,
+                # so each level group can (re-)declare them for its own arrays.
+                # We resolve them from: array -> level group -> layout -> root group.
+                # ref: https://github.com/zarr-conventions/multiscales#geospatial-data
+                level_crs: CRS | None = None
+                level_transform: Affine | None = None
+                level_spatial_dims: list[str] | None = None
+                level_conventions = level_attributes.get("zarr_conventions", [])
+                if find_convention(level_conventions, PROJ_CONVENTION_UUID):
+                    level_crs = _get_proj_crs(level_attributes)
+
+                if find_convention(level_conventions, SPATIAL_CONVENTION_UUID):
+                    level_spatial_dims = level_attributes.get("spatial:dimensions")
+                    level_transform = _get_transform(level_attributes)
+
+                # NOTE: layout items and arrays inherit `spatial:*` from their parent group
+                # (e.g. `spatial:registration`), and can override them.
+                # ref: https://github.com/zarr-conventions/spatial#inheritance-model
+                layout_transform: Affine | None = level_transform or _get_transform(
+                    {**attributes, **layout}
+                )
+                layout_spatial_dims = level_spatial_dims or layout.get(
+                    "spatial:dimensions"
+                )
 
                 for array in layout_arrays:
                     array_crs = None
@@ -2780,7 +2865,12 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
                     if find_convention(array_conventions, PROJ_CONVENTION_UUID):
                         array_crs = _get_proj_crs(array_attributes)
 
-                    array_crs = array_crs or group_crs
+                    # NOTE: `proj` only applies to direct children, so strictly the root
+                    # (multiscale) group CRS doesn't apply to the level arrays. We still
+                    # use it as fallback because the `spatial` convention multiscales example
+                    # states that the "group-level `proj:code` defines the CRS for all resolution levels".
+                    # ref: https://github.com/zarr-conventions/spatial#composability-with-multiscales
+                    array_crs = array_crs or level_crs or group_crs
                     if not array_crs:
                         warnings.warn(
                             f"Could not determine CRS for array {array.name}, skipping."
@@ -2788,9 +2878,12 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
                         invalid_arrays += 1
                         continue
 
-                    # NOTE: Transform from the array or the multiscale layout
+                    # NOTE: Transform from the array, the level group or the multiscale layout
                     # For Multiscale arrays, the transform metadata doesn't have to be set at array metadata level (no convention)
-                    array_transform = _get_transform(array_attributes) or layout_transform
+                    array_transform = (
+                        _get_transform({**level_attributes, **array_attributes})
+                        or layout_transform
+                    )
                     if not array_transform:
                         warnings.warn(
                             f"Could not determine transform for array {array.name}, skipping."
@@ -2803,6 +2896,8 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
                             dict[str, Any], array_attributes["coords:coordinates"]
                         )
 
+                    # NOTE: same as for the CRS, root (multiscale) group `spatial:dimensions`
+                    # are used as fallback for the level arrays.
                     array_spatial_dims = (
                         array_attributes.get("spatial:dimensions")
                         or layout_spatial_dims
@@ -2829,7 +2924,7 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
                     height = array.shape[y_dim_pos]
                     width = array.shape[x_dim_pos]
 
-                    variable_name = array.name.split("/")[-1]
+                    variable_name = level_variable_name or array.name.split("/")[-1]
                     if variable_name not in arrays:
                         arrays[variable_name] = []
 
@@ -2875,7 +2970,7 @@ class AsyncGroupReader(AsyncBaseReader, GroupMixin):
                     array_crs = _get_proj_crs(array_attributes)
 
                 if find_convention(array_conventions, SPATIAL_CONVENTION_UUID):
-                    array_transform = _get_transform(array_attributes)
+                    array_transform = _get_transform({**attributes, **array_attributes})
 
                 if find_convention(array_conventions, COORDS_CONVENTION_UUID):
                     array_coordinates = cast(
@@ -3771,16 +3866,62 @@ class GroupReader(BaseReader, GroupMixin):
         # 2. Arrays Metadata
         # 2.1 Multiscale group handling
         if find_convention(conventions, MULTISCALE_CONVENTION_UUID):
-            for layout in attributes["multiscales"]["layout"]:
-                layout_transform: Affine | None = _get_transform(layout)
-                layout_spatial_dims = layout.get("spatial:dimensions")
+            layouts = attributes["multiscales"]["layout"]
+            for layout in layouts:
+                asset = layout["asset"]
+                node = g[asset]
+                level_variable_name: str | None = None
+                level_attributes: dict[str, Any]
+                layout_arrays: list[zarr.Array]
+                if isinstance(node, zarr.Group):
+                    level_attributes = cast(dict[str, Any], node.attrs.asdict())
+                    layout_arrays = list(node.array_values())
 
-                msgroup = g[layout["asset"]]
+                # NOTE: `asset` can also reference an array, either within a level group
+                # (e.g. `0/data`) or directly within the multiscale group (e.g. `0`, COG-style)
+                # ref: https://github.com/zarr-conventions/multiscales#asset-path-syntax
+                elif parent := posixpath.dirname(asset):
+                    level_attributes = cast(
+                        dict[str, Any], cast(zarr.Group, g[parent]).attrs.asdict()
+                    )
+                    layout_arrays = [node]
 
-                # NOTE: `ms_group` reference group names so we know `getitem` return a group
-                msgroup = cast(zarr.Group, msgroup)
+                # NOTE: COG-style, the array's parent is the multiscale group itself (already used as fallback).
+                # All the levels are exposed as one variable named after the multiscale group
+                # (or after the first layout asset for a root multiscale group).
+                else:
+                    level_attributes = {}
+                    layout_arrays = [node]
+                    level_variable_name = (
+                        posixpath.basename(g.path) or layouts[0]["asset"]
+                    )
 
-                for array in msgroup.array_values():
+                # NOTE: `proj` and `spatial` metadata only apply to direct children,
+                # so each level group can (re-)declare them for its own arrays.
+                # We resolve them from: array -> level group -> layout -> root group.
+                # ref: https://github.com/zarr-conventions/multiscales#geospatial-data
+                level_crs: CRS | None = None
+                level_transform: Affine | None = None
+                level_spatial_dims: list[str] | None = None
+                level_conventions = level_attributes.get("zarr_conventions", [])
+                if find_convention(level_conventions, PROJ_CONVENTION_UUID):
+                    level_crs = _get_proj_crs(level_attributes)
+
+                if find_convention(level_conventions, SPATIAL_CONVENTION_UUID):
+                    level_spatial_dims = level_attributes.get("spatial:dimensions")
+                    level_transform = _get_transform(level_attributes)
+
+                # NOTE: layout items and arrays inherit `spatial:*` from their parent group
+                # (e.g. `spatial:registration`), and can override them.
+                # ref: https://github.com/zarr-conventions/spatial#inheritance-model
+                layout_transform: Affine | None = level_transform or _get_transform(
+                    {**attributes, **layout}
+                )
+                layout_spatial_dims = level_spatial_dims or layout.get(
+                    "spatial:dimensions"
+                )
+
+                for array in layout_arrays:
                     array_crs = None
                     array_coordinates = None
 
@@ -3796,7 +3937,12 @@ class GroupReader(BaseReader, GroupMixin):
                     if find_convention(array_conventions, PROJ_CONVENTION_UUID):
                         array_crs = _get_proj_crs(array_attributes)
 
-                    array_crs = array_crs or group_crs
+                    # NOTE: `proj` only applies to direct children, so strictly the root
+                    # (multiscale) group CRS doesn't apply to the level arrays. We still
+                    # use it as fallback because the `spatial` convention multiscales example
+                    # states that the "group-level `proj:code` defines the CRS for all resolution levels".
+                    # ref: https://github.com/zarr-conventions/spatial#composability-with-multiscales
+                    array_crs = array_crs or level_crs or group_crs
                     if not array_crs:
                         warnings.warn(
                             f"Could not determine CRS for array {array.name}, skipping."
@@ -3804,9 +3950,12 @@ class GroupReader(BaseReader, GroupMixin):
                         invalid_arrays += 1
                         continue
 
-                    # NOTE: Transform from the array or the multiscale layout
+                    # NOTE: Transform from the array, the level group or the multiscale layout
                     # For Multiscale arrays, the transform metadata doesn't have to be set at array metadata level (no convention)
-                    array_transform = _get_transform(array_attributes) or layout_transform
+                    array_transform = (
+                        _get_transform({**level_attributes, **array_attributes})
+                        or layout_transform
+                    )
                     if not array_transform:
                         warnings.warn(
                             f"Could not determine transform for array {array.name}, skipping."
@@ -3819,6 +3968,8 @@ class GroupReader(BaseReader, GroupMixin):
                             dict[str, Any], array_attributes["coords:coordinates"]
                         )
 
+                    # NOTE: same as for the CRS, root (multiscale) group `spatial:dimensions`
+                    # are used as fallback for the level arrays.
                     array_spatial_dims = (
                         array_attributes.get("spatial:dimensions")
                         or layout_spatial_dims
@@ -3845,7 +3996,7 @@ class GroupReader(BaseReader, GroupMixin):
                     height = array.shape[y_dim_pos]
                     width = array.shape[x_dim_pos]
 
-                    variable_name = array.name.split("/")[-1]
+                    variable_name = level_variable_name or array.name.split("/")[-1]
                     if variable_name not in arrays:
                         arrays[variable_name] = []
 
@@ -3891,7 +4042,7 @@ class GroupReader(BaseReader, GroupMixin):
                     array_crs = _get_proj_crs(array_attributes)
 
                 if find_convention(array_conventions, SPATIAL_CONVENTION_UUID):
-                    array_transform = _get_transform(array_attributes)
+                    array_transform = _get_transform({**attributes, **array_attributes})
 
                 if find_convention(array_conventions, COORDS_CONVENTION_UUID):
                     array_coordinates = cast(

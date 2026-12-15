@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+* feat(zarr): support multiscale `layout` items whose `asset` references an array, nested in a level group (e.g. `0/data`) or COG-style directly within the multiscale group (e.g. `0`). COG-style levels are exposed as one variable named after the multiscale group (or after the first layout asset for a root multiscale group)
+
+* fix(zarr): align `GroupReader`/`AsyncGroupReader` with the GeoZarr `spatial`/`proj`/`multiscales` conventions (v0.1):
+  * `spatial:registration: "node"` transform shift was applied in place on the zarr attributes (compounding on each read) and ignored rotation terms
+  * `spatial:registration` and `spatial:transform_type` are now inherited from the parent group (e.g. for multiscale `layout` items)
+  * `proj`/`spatial` metadata declared on multiscale level groups (direct parents of the arrays) are now used
+  * group bounds are derived from `spatial:transform` + `spatial:shape` when available (`spatial:bbox` is only used as fallback)
+  * multiscale min/max zoom no longer assume the `layout` is ordered from highest to lowest resolution
+  * a `proj` convention declared without any `proj:code`, `proj:wkt2` or `proj:projjson` now raises `MissingCRS` (instead of a bare `StopIteration`)
+
 ## [10.0.0b5](https://github.com/cogeotiff/rio-tiler/compare/10.0.0b4...10.0.0b5) (2026-12-10)
 
 * fix: move zarr types/models definitions to `rio_tiler.types` and `rio_tiler.models`
