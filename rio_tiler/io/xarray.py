@@ -277,9 +277,9 @@ class XarrayReader(BaseReader):
         da, band_descriptions = self._sel_indexes(indexes)
 
         if nodata is not None:
-            da = da.rio.write_nodata(nodata)
+            da = da.rio.write_nodata(float(nodata))
         elif (nodata := self.options.get("nodata")) is not None:
-            da = da.rio.write_nodata(nodata)
+            da = da.rio.write_nodata(float(nodata))
 
         data = da.to_masked_array()
         data.mask |= data.data == da.rio.nodata
@@ -392,9 +392,9 @@ class XarrayReader(BaseReader):
         da, band_descriptions = self._sel_indexes(indexes)
 
         if nodata is not None:
-            da = da.rio.write_nodata(nodata)
+            da = da.rio.write_nodata(float(nodata))
         elif (nodata := self.options.get("nodata")) is not None:
-            da = da.rio.write_nodata(nodata)
+            da = da.rio.write_nodata(float(nodata))
 
         nodata = da.rio.nodata
 
@@ -505,7 +505,7 @@ class XarrayReader(BaseReader):
 
         arr.mask |= arr.data == nodata
         if out_dtype:
-            arr = arr.astype(out_dtype)
+            arr = arr.astype(out_dtype)  # type: ignore [assignment]
 
         output_bounds = da.rio._unordered_bounds()
         output_transform = da.rio.transform()
@@ -561,9 +561,9 @@ class XarrayReader(BaseReader):
             )
 
         if nodata is not None:
-            da = da.rio.write_nodata(nodata)
+            da = da.rio.write_nodata(float(nodata))
         elif (nodata := self.options.get("nodata")) is not None:
-            da = da.rio.write_nodata(nodata)
+            da = da.rio.write_nodata(float(nodata))
 
         nodata = da.rio.nodata
         src_dtype = da.dtype
@@ -720,9 +720,9 @@ class XarrayReader(BaseReader):
         da, band_descriptions = self._sel_indexes(indexes)
 
         if nodata is not None:
-            da = da.rio.write_nodata(nodata)
+            da = da.rio.write_nodata(float(nodata))
         elif (nodata := self.options.get("nodata")) is not None:
-            da = da.rio.write_nodata(nodata)
+            da = da.rio.write_nodata(float(nodata))
 
         y, x = rowcol(da.rio.transform(), da_lon, da_lat)
 
