@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## [10.0.0b6](https://github.com/cogeotiff/rio-tiler/compare/10.0.0b5...10.0.0b6) (2026-12-17)
+
 * fix (xarray): ensure nodata values are written as floats
 * fix(zarr): south-up grids (positive y step in the transform) in `ArrayReader`/`AsyncArrayReader`/`GroupReader`/`AsyncGroupReader`: `bounds` were inverted (south > north), `preview()` returned rows south to north, and multiscale `preview()`/`statistics()` raised `WindowError`. Data is now returned north-up, as in `XarrayReader`
 * feat(zarr): support multiscale `layout` items whose `asset` references an array, nested in a level group (e.g. `0/data`) or COG-style directly within the multiscale group (e.g. `0`). COG-style levels are exposed as one variable named after the multiscale group (or after the first layout asset for a root multiscale group)

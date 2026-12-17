@@ -261,6 +261,7 @@ or missing.
 
 | Version | Date | Changes |
 | --- | --- | --- |
+| `10.0.0b6` | 2026-12-17 | [10.0.0b5...10.0.0b6](https://github.com/cogeotiff/rio-tiler/compare/10.0.0b5...10.0.0b6) |
 | `10.0.0b5` | 2026-12-10 | [10.0.0b4...10.0.0b5](https://github.com/cogeotiff/rio-tiler/compare/10.0.0b4...10.0.0b5) |
 | `10.0.0b4` | 2026-12-09 | [10.0.0b3...10.0.0b4](https://github.com/cogeotiff/rio-tiler/compare/10.0.0b3...10.0.0b4) |
 | `10.0.0b3` | 2026-12-07 | [10.0.0b2...10.0.0b3](https://github.com/cogeotiff/rio-tiler/compare/10.0.0b2...10.0.0b3) |
