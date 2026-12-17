@@ -8665,6 +8665,7 @@
 <h2 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
 <ul>
 <li>fix (xarray): ensure nodata values are written as floats</li>
+<li>fix(zarr): south-up grids (positive y step in the transform) in <code>ArrayReader</code>/<code>AsyncArrayReader</code>/<code>GroupReader</code>/<code>AsyncGroupReader</code>: <code>bounds</code> were inverted (south &gt; north), <code>preview()</code> returned rows south to north, and multiscale <code>preview()</code>/<code>statistics()</code> raised <code>WindowError</code>. Data is now returned north-up, as in <code>XarrayReader</code></li>
 <li>feat(zarr): support multiscale <code>layout</code> items whose <code>asset</code> references an array, nested in a level group (e.g. <code>0/data</code>) or COG-style directly within the multiscale group (e.g. <code>0</code>). COG-style levels are exposed as one variable named after the multiscale group (or after the first layout asset for a root multiscale group)</li>
 <li>fix(zarr): align <code>GroupReader</code>/<code>AsyncGroupReader</code> with the GeoZarr <code>spatial</code>/<code>proj</code>/<code>multiscales</code> conventions (v0.1):</li>
 <li><code>spatial:registration: "node"</code> transform shift was applied in place on the zarr attributes (compounding on each read) and ignored rotation terms</li>
