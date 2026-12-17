@@ -504,7 +504,7 @@ class ArrayMixin(SpatialMixin):
         self.width = shape[x_index]
 
         # [xmin, ymin, xmax, ymax]
-        self.bounds = array_bounds(self.height, self.width, self.transform)
+        self.bounds = _ordered_bounds(self.height, self.width, self.transform)
 
         # Coordinates
         _has_coords = find_convention(conventions, COORDS_CONVENTION_UUID)
@@ -1347,6 +1347,10 @@ class AsyncArrayReader(AsyncBaseReader, ArrayMixin):
         y_start, _, _ = y_slice.indices(self.height)
         x_start, _, _ = x_slice.indices(self.width)
         read_transform = self.transform @ Affine.translation(x_start, y_start)
+        if read_transform.b == read_transform.d == 0 and read_transform.e > 0:
+            # Rows stored south to north: return them north-up, as XarrayReader does
+            masked_data = cast(numpy.ma.MaskedArray, numpy.flip(masked_data, axis=-2))
+            read_transform = read_transform @ Affine(1, 0, 0, 0, -1, read_height)
         read_bounds = array_bounds(read_height, read_width, read_transform)
 
         img_meta = {
@@ -1933,6 +1937,10 @@ class ArrayReader(BaseReader, ArrayMixin):
         y_start, _, _ = y_slice.indices(self.height)
         x_start, _, _ = x_slice.indices(self.width)
         read_transform = self.transform @ Affine.translation(x_start, y_start)
+        if read_transform.b == read_transform.d == 0 and read_transform.e > 0:
+            # Rows stored south to north: return them north-up, as XarrayReader does
+            masked_data = cast(numpy.ma.MaskedArray, numpy.flip(masked_data, axis=-2))
+            read_transform = read_transform @ Affine(1, 0, 0, 0, -1, read_height)
         read_bounds = array_bounds(read_height, read_width, read_transform)
 
         img_meta = {
@@ -1973,6 +1981,12 @@ class ArrayReader(BaseReader, ArrayMixin):
             nodata=nodata,
             metadata=img_meta if sel else {},
         )
+
+
+def _ordered_bounds(height: int, width: int, transform: Affine) -> BBox:
+    """Array bounds as (west, south, east, north), also for a south-up transform (positive y step)."""
+    west, south, east, north = array_bounds(height, width, transform)
+    return min(west, east), min(south, north), max(west, east), max(south, north)
 
 
 def _get_zoom(
@@ -2132,7 +2146,7 @@ def get_target_resolution(
     output_width: int | None = None,
 ) -> float:
     """Get Target Resolution."""
-    input_bounds = array_bounds(input_height, input_width, input_transform)
+    input_bounds = _ordered_bounds(input_height, input_width, input_transform)
 
     # Get Target expected resolution in Dataset CRS
     # 1. Reprojection
@@ -2288,7 +2302,7 @@ class GroupMixin(SpatialMixin):
             # an approximate extent (and can cross the antimeridian).
             # ref: https://github.com/zarr-conventions/spatial#which-one-should-i-use-when-spatialbbox-and-spatialtransform-do-not-agree
             if all([width, height, transform]):
-                bounds = array_bounds(height, width, transform)
+                bounds = _ordered_bounds(height, width, transform)
 
             if bounds:
                 self.crs = crs
