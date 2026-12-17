@@ -151,7 +151,7 @@ class MedianMethod(MosaicMethodBase):
         if self.stack:
             array = numpy.ma.median(numpy.ma.stack(self.stack, axis=0), axis=0)
             if self.enforce_data_type:
-                array = array.astype(self.stack[0].dtype)
+                array = array.astype(self.stack[0].dtype)  # type: ignore [assignment]
 
             return array
 
