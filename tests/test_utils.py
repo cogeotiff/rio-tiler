@@ -944,3 +944,31 @@ def test_estimate_output_outside_crs_validity_area():
             output_bounds=(78.75, 0.0, 81.5625, 2.8125),
             output_crs=CRS.from_epsg(4326),
         )
+
+
+def test_crs_authority_info_cache():
+    """CRS authority info is cached by the CRS's WKT2."""
+    utils._cached_authority_info.cache_clear()
+
+    iau = CRS.from_user_input("IAU_2015:30100")
+    assert utils.CRS_to_uri(iau) == "http://www.opengis.net/def/crs/IAU/2015/30100"
+    assert utils.CRS_to_urn(iau) == "urn:ogc:def:crs:IAU:2015:30100"
+    # an equal CRS object hits the cache
+    info = utils._CRS_authority_info(iau)
+    assert utils._CRS_authority_info(CRS.from_user_input("IAU_2015:30100")) is info
+
+    # same WKT1, hash and equality, but WKT1 drops the identifier
+    iau_wkt1 = CRS.from_wkt(iau.to_wkt())
+    assert iau_wkt1 == iau
+    assert utils.CRS_to_uri(iau_wkt1) is None
+    assert len(utils._cached_authority_info.cache) == 2
+
+    # built from an EPSG code: answered by rasterio, not cached
+    assert utils.CRS_to_uri(WGS84_CRS) == "http://www.opengis.net/def/crs/EPSG/0/4326"
+    assert utils.CRS_to_urn(WGS84_CRS) == "urn:ogc:def:crs:EPSG::4326"
+    assert len(utils._cached_authority_info.cache) == 2
+
+    # the same CRS read from a WKT has no stored code: cached
+    wgs84_wkt = CRS.from_wkt(WGS84_CRS.to_wkt(version="WKT2_2019"))
+    assert utils.CRS_to_uri(wgs84_wkt) == "http://www.opengis.net/def/crs/EPSG/0/4326"
+    assert len(utils._cached_authority_info.cache) == 3
