@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* perf: cache the CRS authority lookup of `CRS_to_uri`/`CRS_to_urn` (`CRS.to_authority`), keyed by the CRS's WKT2
+
 ## [10.0.0b6](https://github.com/cogeotiff/rio-tiler/compare/10.0.0b5...10.0.0b6) (2026-12-17)
 
 * fix (xarray): ensure nodata values are written as floats

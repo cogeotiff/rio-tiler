@@ -7,12 +7,14 @@ import warnings
 from collections.abc import Callable, Generator
 from functools import wraps
 from io import BytesIO
+from threading import Lock
 from typing import Any, ParamSpec, Sequence, TypeVar, cast
 
 import numpy
 import rasterio
 import rasterio.env
 from affine import Affine
+from cachetools import LRUCache, cached
 from numpy.typing import NDArray
 from rasterio import windows
 from rasterio.crs import CRS
@@ -891,7 +893,7 @@ def cast_to_sequence(val: Any | None = None) -> Sequence:
     return val
 
 
-def _CRS_authority_info(crs: CRS) -> tuple[str, str, str] | None:
+def _authority_info(crs: CRS) -> tuple[str, str, str] | None:
     """Convert CRS to URI.
 
     Code adapted from https://github.com/developmentseed/morecantile/blob/1829fe12408e4a1feee7493308f3f02257ef4caf/morecantile/models.py#L148-L161
@@ -907,6 +909,25 @@ def _CRS_authority_info(crs: CRS) -> tuple[str, str, str] | None:
         return authority, version, code
 
     return None
+
+
+# `to_authority` is slow for CRS without EPSG code
+# WKT2 as key, CRS equality and WKT1 ignore the authority identifiers
+_cached_authority_info = cached(  # type: ignore
+    LRUCache(maxsize=512),
+    key=lambda crs: crs.to_wkt(version="WKT2_2019"),
+    lock=Lock(),
+)(_authority_info)
+
+
+def _CRS_authority_info(crs: CRS) -> tuple[str, str, str] | None:
+    """Get the authority, version and code of a CRS."""
+    # CRS created from an EPSG code: rasterio returns the code directly
+    # Ref: https://github.com/rasterio/rasterio/pull/3216
+    if getattr(crs, "_epsg", None) is not None:
+        return _authority_info(crs)
+
+    return _cached_authority_info(crs)
 
 
 def CRS_to_uri(crs: CRS) -> str | None:
