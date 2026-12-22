@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* fix(expression): report non-numeric band tokens (e.g. `b1A`) as `InvalidExpression` instead of a raw `ValueError` when parsing expressions with band indexes
+
 ## [10.0.0b6](https://github.com/cogeotiff/rio-tiler/compare/10.0.0b5...10.0.0b6) (2026-12-17)
 
 * fix (xarray): ensure nodata values are written as floats
