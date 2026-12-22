@@ -77,7 +77,15 @@ def parse_expression(
         re.findall(rf"\b(?:{dimension})(?P<bands>[0-9A-Z]+)\b", expression, re.IGNORECASE)
     )
 
-    output_bands = tuple(map(int, bands)) if cast else tuple(bands)
+    if cast:
+        try:
+            output_bands = tuple(map(int, bands))
+        except ValueError as e:
+            raise InvalidExpression(
+                f"Could not parse band indexes in '{expression}' expression."
+            ) from e
+    else:
+        output_bands = tuple(bands)
     if not output_bands:
         raise InvalidExpression(
             f"Could not find any valid bands in '{expression}' expression."

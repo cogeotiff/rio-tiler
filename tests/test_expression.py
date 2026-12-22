@@ -190,6 +190,25 @@ def test_parse_expression():
 
 
 @pytest.mark.parametrize(
+    "expr",
+    [
+        "b1A",
+        "b1+bA",
+        "b2A+b1",
+    ],
+)
+def test_parse_expression_non_numeric_band(expr):
+    """parsing a band token with non-numeric characters raises InvalidExpression."""
+    with pytest.raises(InvalidExpression):
+        parse_expression(expr)
+
+
+def test_parse_expression_cast_false_keeps_non_numeric_token():
+    """with cast=False, band tokens are returned as strings without error."""
+    assert parse_expression("b1A", cast=False) == ("1A",)
+
+
+@pytest.mark.parametrize(
     "expr,dtype",
     [
         # bitwise operators: valid on integer arrays, unsupported on floats
