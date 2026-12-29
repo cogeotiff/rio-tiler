@@ -54,7 +54,7 @@ dev = [
     "async-lru>=2.4",
     "obstore",
     "isochron",
-    "async-geotiff>=0.3,<0.6",
+    "async-geotiff>=0.3,<0.7",
     "tilebench",
     "pre-commit",
     "IPython",
@@ -108,7 +108,7 @@ geoarray = [
 ]
 # for rio_tiler.io.geotiff Reader
 geotiff = [
-    "async-geotiff>=0.5,<0.6",
+    "async-geotiff>=0.5,<0.7",
     "obstore",
 ]
 
